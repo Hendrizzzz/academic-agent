@@ -26,4 +26,7 @@ Sanitized read-only reconnaissance of **8 enrolled courses** found **48 formal c
 
 The 316 canonical reports are research artifacts, **not** 316 implementation dependencies. Synthetic benchmark successes do not prove a connected working app, and the research's preference for a small read-only companion was a hypothesis, **not** a constraint on the approved autonomous-preparation product.
 
+**2026-10-26 owner decisions override historical research routing opinions:** ChatGPT web-chat workforce is the preferred *supported* execution path, operated through available Chrome/Brave/native browser harnesses by lightweight roles; OpenCode free models must independently execute the full workflow; Codex is optional. User grants standing transfer authority for **relevant** school rubrics, PDFs, drafts and supporting docs to permitted AI workers. First-release configured school submission is an intended feature, disabled by default and restricted to authorized, verifiable destinations. Historical Luna lane results prove a past research workflow's file completion, not current consumer-chat automation entitlement.
+
+
 **Privacy:** the original unredacted Classroom research report stays exclusively in the old private research archive. Never migrate it, identifiable links, account details, grades or raw teacher names into this repository or model prompts without explicit authorized need.

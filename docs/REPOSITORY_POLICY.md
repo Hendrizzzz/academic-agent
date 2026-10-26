@@ -8,4 +8,7 @@ The only migrated research input is [sanitized findings](RECONNAISSANCE_FINDINGS
 
 Don't copy Git history from the research repo: even if the visible checkout contains only safe files, ancestors may contain confidential research content. Initialize a **fresh repository history** for the application. Keep both repositories private.
 
+**Runtime data-sharing scope:** The owner has granted standing authority to transfer complete task-relevant academic documents (including PDFs, rubrics, drafts and prior files) to permitted ChatGPT browser workers/OpenCode/Codex when the school/provider data policy allows it. This is **not** permission to commit those files, cookies or credentials here, nor to send unrelated class/account contents. A separately configured school submission capability may send final verified deliverables to exact authorized destinations; all other external school writes remain off. Follow required platform approval prompts and preserve receipts.
+
+
 No deploy keys, GitHub Actions with secrets, cloud deployment or publishing required for the initial autonomous local application.

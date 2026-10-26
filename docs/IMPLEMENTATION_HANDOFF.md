@@ -11,7 +11,7 @@
 
 ## Mission
 
-**Build an actual, beautiful Windows-first personal autonomous academic agent, using the best practical implementation choices.** It discovers assignment requirements; selects *currently available OpenCode free models*; independently prepares, verifies and saves editable academic work locally; persists project memory so a fresh worker can resume; and provides simple review/revision/control in a premium desktop UI. Codex can be added as a second optional worker. Classroom sources are READ-ONLY; the app has **no auto-attach/turn-in/submit path**. Never spend additional money.
+**Build an actual, beautiful Windows-first personal autonomous academic agent.** An intelligent lead **prefers supported ChatGPT web-chat workers**, with Sol-like planning and Luna-like Chrome/Brave/native browser operators as a starting pattern; it can dynamically choose free OpenCode, optional enabled Codex or combinations. It must **independently run current OpenCode free models** end-to-end, prepare and verify genuine editable local files, give permitted chat workers necessary complete task documents, preserve durable project state and provide calm review/revision UI. **Private preparation is default; opt-in configured school submission is a first-release product capability** through a separately authorized executor and verified receipts. Never add spending or pretend unsupported browser features work.
 
 **Do not build only a prototype dashboard, another chat UI or an elaborate generic agent framework.** Use the preferred Electron/React/TypeScript + separately running local Node agent + SQLite/local-folder approach as a starting point, but you may improve engineering details and even key technology choices with a short documented rationale when genuinely advantageous.
 
@@ -25,9 +25,9 @@ Deliver **one honest working vertical slice** before adding dozens of peripheral
 4. Have OpenCode **actually perform the substantive task**, e.g. research and write a report/DOCX from the requirements using an approved free model. Use real file-generation tools, not mocked completed outputs; verify the produced file at least structurally and render it where reasonable.
 5. Show the actual document/project result in a polished Today/Folio experience. Make "open file," "request revision," and "pause/resume" usable, not decorative. Keep status truthful (LOCAL READY, not submitted).
 6. Kill and restart the worker, then demonstrate persisted state and continued progress. Simulate model unavailable/missing and prove alternate eligible free model or WAITING_MODEL without erasing work.
-7. Show that Classroom remains unchanged: no mutation scopes, submit controls, or worker school-browser access. Verify no paid inference path was selected.
+7. Show that **unconfigured** Classroom writes are impossible and free-only execution cannot silently bill. Separately prototype configured school-submit preflight/receipt with a permitted test target or synthetic destination, without modifying real coursework.
 
-This is the **first useful milestone, not the ceiling**. Then expand source coverage to Stream/PDF/linked documents across all authorized courses, changes, multi-month projects, PPTX/XLSX/code/image handling, more polished previews and optional Codex worker routing.
+This is the **first useful milestone, not the ceiling**. Immediately pursue a supported real **ChatGPT web-chat document dispatch/result-return proof** and a genuinely authorized **configured school submission proof** with destination verification, neither allowed to break the independently complete OpenCode-free-only path. Then expand course/Stream/PDF coverage, long-term projects, output types, UI and optional Codex routing.
 
 ## Engineer's discretion
 
@@ -41,13 +41,19 @@ State: what actually runs, how to launch it, what source access/AI accounts were
 
 ## Final implementation refinements
 
-1. **Agent intelligence:** Prefer native OpenCode primary agent, subagents, tools, permissions and compaction instead of duplicating a general agent engine. The academic app owns durable source/project context, credential boundaries, user workflow, files and verification. Use another orchestration component only if actual integration needs it.
+1. **Agent intelligence:** Prefer a capable lead dynamically orchestrating supported ChatGPT web workers (Sol-like lead, Luna-like browser operators) and/or native OpenCode primary agents/subagents/tools, optional Codex; don't build duplicate generic planning engines. The academic app owns durable source/project context, credential boundaries, user workflow, files and verification. Use another orchestration component only if actual integration needs it.
 2. **Entire-session free-only accounting:** inspect installed OpenCode version and effective merged configuration. Verify **main, inherited/overridden subagents, small/helper/maintenance/compaction and fallback** model routes. Never assume an explicitly free main model makes every internal call free.
 3. **Quality:** Review substantive rubric criteria, source/citation truth, calculations, code tests and rendered visual/readability where appropriate. Let the lead spend more model effort if it genuinely improves quality.
 4. **Learning:** Remember genuine student corrections, course-specific instructor feedback and current project decisions in a light sourced, reversible student/course/project structure.
 5. **UX:** Calm Today/Folio/Needs you, but always make Upcoming/Next 7 days accessible.
-6. **Decision boundaries:** Product and observable SDD contracts are binding; library/config/process/model decisions can change as implementers discover better ways. Fix problems, refine tests and keep going. No new research tournament or architecture-freeze ceremony.
+6. **Decision boundaries:** Browser-chat preference, standing permissioned file handoff, OpenCode-free-only independence and configured first-release submission are now product requirements; library/config/process/model/browser harness choices can change as implementers discover better ways. Fix problems, refine tests and keep going. No new research tournament or architecture-freeze ceremony.
 
+
+### Owner's standing document and submission authority — 2026-10-26
+
+Do not create an approval ritual for every rubric/PDF/draft/attachment. The owner authorizes delivering complete **task-relevant** files to permitted AI workers where the school/provider rules allow the transmission and the platform permits it; protect unrelated classes and credentials. The browser-chat worker path must use supported interfaces, not unapproved consumer website harvesting. When no AI use policy is stated, prepare full private drafts normally; an explicit teacher prohibition still limits permitted assistance.
+
+Automatic submission is **optional, explicitly configured and part of the first-release scope**, not a default right of any agent: verify exact account/course/assignment and the final artifact hash/current requirements, ensure user/group/policy permission, and obtain destination-native receipts. Where APIs/browser controls cannot legally or technically submit, keep manual handoff with honest status. No unattended arbitrary social/email posting.
 
 ## Historic research ownership
 
@@ -59,9 +65,9 @@ Do not interpret "efficient usage" as "minimal AI." Build an **agentic lead** th
 
 - Give workers **enough relevant context** for quality: exact instructions, full rubric where necessary, relevant source revisions, saved project decisions, existing artifacts and pointers to files. Do not arbitrarily truncate essential material. Don't resend irrelevant full course histories or old agent transcripts if a checkpoint or relevant file reference suffices.
 - **Favor outcome/quality per unit of usage**, especially with Codex. Avoid repeated expensive generation on unchanged sources, unnecessary multi-agent debates and redundant reviews. Do not forbid useful parallel subtasks, rechecks or extended thinking merely to hit an arbitrary call limit. Stop when the required output is genuinely good enough or more work has no clear marginal value.
-- **OpenCode free models must be capable of the full workflow**; choose among currently eligible models intelligently and recover when one disappears. The optional Codex worker may assist when enabled and strategically justified; don't require Codex and don't assume its remaining quota can be precisely measured. Never silently fall back to paid routes.
-- **Luna-like low-usage execution** can be reused for suitable mechanical work only if actually accessible by a supported authorized workflow. It is not a guaranteed machine-callable service just because existing Luna operator prompts work in chats.
+- **ChatGPT web is a preferred supported workforce**, not a mandatory dependency, and **OpenCode free models must remain capable of the full workflow**; choose among currently eligible models intelligently and recover when one disappears. The optional Codex worker may assist when enabled and strategically justified; don't require Codex and don't assume its remaining quota can be precisely measured. Never silently fall back to paid routes.
+- **Luna-like browser operators** are preferred for supported low-usage Chrome/Brave/browser dispatch, task monitoring and file/result collection when executable through a supported authorized workflow. It is not a guaranteed machine-callable service just because existing Luna operator prompts work in chats.
 - Keep the architecture lean: the first slice needs direct OpenCode CLI, saved state, a simple planner/worker interface and the basic quality checks. No mandated OmniRoute/9Router, model gateway, standing swarm, vector context server or elaborate optimizer. Add a specialist component only when it solves an observed need.
 - **Coding implementer context:** repository instructions plus the actual assigned change, relevant source code and the current build state. Longer context is welcome when justified; mechanical orchestration need only route tasks and preserve results, not micromanage engineering reasoning.
 
-**Operational examples:** New unchanged Classroom poll → deterministic check; new hidden Stream instruction → AI requirement interpretation; difficult semester presentation → rich rubric/files, suitable free-model work, optional extra critic/worker, Codex if enabled and beneficial; uncertain source → source recheck; no suitable free model → preserve checkpoint and wait.
+**Operational examples:** unchanged Classroom poll → deterministic check; new Stream task → AI understanding; semester presentation → full relevant teacher PDFs and drafts sent to eligible ChatGPT web workers via supported browser operator, or independent free OpenCode/Codex as appropriate; final file receives actual quality checks; configured eligible school submission → trusted executor checks policy/version/destination and confirms receipt; unavailable capability → private saved output and honest fallback.

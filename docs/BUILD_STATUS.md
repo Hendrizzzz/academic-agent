@@ -6,18 +6,21 @@
 |---|---|---|
 | Electron desktop UI | Not implemented | Launch window with actual Today/Folio data |
 | Persistent local background agent | Not implemented | Job survives window closure and resumes on restart |
+| Browser-chat workforce | Not implemented | Confirm supported Chrome/Brave/native browser harness, real permissioned document attachment and verified artifact/result return |
+| Standing document handoff | Specified, not implemented | Give relevant rubrics/PDFs/prior files to eligible workers with no unnecessary approval loops |
 | OpenCode free-model discovery | Not implemented | Fetch live configured model list; verify all effective routes are free |
 | Autonomous assignment execution | Not implemented | Real OpenCode-free-only editable artifact saved locally |
 | Classroom source access | Not verified on user's device | Authorized read-only Classwork + Stream + PDF source or explicit access blocker |
 | Project memory and revision | Not implemented | Persist instructions/artifact/progress and resume after interruption |
 | Real quality verification | Not implemented | Format/render + task-specific rubric and source checks |
-| Cost and external-action boundaries | Specified, not tested | No unapproved paid route and no Classroom writes |
+| Configured school submission | Specified, not implemented | Safe scoped account/assignment/file/hash preflight; supported test destination; native submission receipt; no blind retry |
+| Cost and external-action boundaries | Specified, not tested | No unapproved paid route, no unconfigured school write, no data leakage |
 
 **Current implementation issue:** [#1 — First real OpenCode-free-only academic workflow](https://github.com/Hendrizzzz/academic-agent/issues/1). No code is claimed implemented by opening this issue.
 
 ## Current implementation objective
 
-Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free-only mode, durable saved work and usable student-facing review. Do not stop at a pretty UI mockup or a synthetic-model demo.
+Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free-only mode, durable saved work and student review. Then prove supported ChatGPT web-chat delegation with authorized documents and configured school submission against a permitted test destination; don't claim a real school integration until tested. Do not stop at a pretty UI mockup or a synthetic-model demo.
 
 ## Updating this file
 
