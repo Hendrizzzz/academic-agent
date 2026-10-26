@@ -1,12 +1,12 @@
 # SDD — System/Software Design and Implementation Contracts v1.1
 
-**Date:** 2026-10-26. **Purpose:** make `PRD.md` implementable *without prescribing every internal algorithm*. **Status:** approved product behavior + preferred starting architecture, revisable engineering internals. The app is an autonomous **local-preparation** academic agent, not a submission bot or just a read-only tracker.
+**Date:** 2026-10-26. **Purpose:** make `PRD.md` implementable *without prescribing every internal algorithm*. **Status:** approved product behavior + preferred starting architecture, revisable engineering internals. The app is an autonomous academic assistant: **private local preparation by default**, with a separately configured first-release submission capability where authorized and supported—not merely a tracker or unconditional submission bot.
 
 ## 1. Architectural decision boundary
 
 **Preferred starting product shape:** Windows-first Electron shell (tray/window/notifications) hosting a React + TypeScript interface; a **separate local Node.js/TypeScript background agent process**; SQLite and organized local project files; **browser-chat-preferred agent workforce** (supported Chrome/Brave or native browser harness where available), with OpenCode CLI as an **independently functional free-only executor**; optional Codex CLI adapter; authorized Classroom/Drive sources through official read APIs when available and constrained browser access when needed; specialist document/rendering tools. **This is a pragmatic default, not a permanent dependency list.** First reuse OpenCode's native primary agents, subagents, permissions and context handling; the app adds academic evidence, semester state, execution boundaries, artifact checks and UI instead of building another general agent framework.
 
-Responsibilities and durable data boundaries matter more than the exact implementation. An equivalent better design may consolidate processes or use different frameworks if it still survives window closure, resumes after restart, delivers a premium UI, respects read-only external access, and supports dynamic OpenCode free models. Do not create separate services/microservices/agent frameworks only to match a diagram.
+Responsibilities and durable data boundaries matter more than the exact implementation. An equivalent better design may consolidate processes or use different frameworks if it still survives window closure, resumes after restart, delivers a premium UI, keeps source reads isolated from authorized submission writes, supports standing document handoff and independently functional OpenCode free models. Do not create separate services/microservices/agent frameworks only to match a diagram.
 
 ```text
  Student UI (Today / Folio / projects / settings)
@@ -14,12 +14,15 @@ Responsibilities and durable data boundaries matter more than the exact implemen
           ▼
  Background engine (jobs, sources, orchestration, recovery)
      ├─ Classroom/source reader (READ ONLY)
-     ├─ Model catalog + free-cost gate
-     ├─ OpenCode CLI worker │ optional Codex CLI worker
+     ├─ Academic document broker → scoped worker packets
+     ├─ Intelligent lead → supported ChatGPT browser-chat workforce
+     ├─ OpenCode free-only worker │ optional enabled Codex worker
+     ├─ Free-cost / account / permission gates
      ├─ Specialized local tools + artifact validation
+     ├─ Trusted opt-in school submission executor (separate authority)
      └─ SQLite job/observation state + student project folders
                          │
-                     Local outputs ONLY
+         Local outputs by default; configured verified submission only
 ```
 
 ## 2. Simple module responsibilities
