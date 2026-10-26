@@ -1,0 +1,62 @@
+# Academic Agent
+
+### An autonomous academic workspace that quietly prepares real work.
+
+**Windows-first · Local-first · Free-model-first · Student-controlled**
+
+The Academic Agent is a desktop application **to be built**: it discovers and understands authorized Google Classroom coursework—including requirements buried in Stream posts, attached guides and later updates—then plans, researches, drafts, codes, builds editable deliverables, checks the results and saves everything locally. It remembers semester-long projects and continues after interruptions.
+
+The experience is designed around **finished work, clear evidence and minimal interruption**, rather than maintaining AI conversations or supervising agents. Think *Today → Folio → Review → Revise*.
+
+> **Current status:** implementation starter, **not a working app**. The underlying research is complete; engineering has not yet produced a connected, runnable product.
+
+## The product at a glance
+
+| You want | What we are building |
+|---|---|
+| Know what actually needs doing | Source-aware work discovery across Classwork, Stream, PDFs and changes; visible coverage gaps |
+| Make substantial progress automatically | Adaptive OpenCode free-model agents, optional user-enabled Codex, and specialist tools |
+| Get real deliverables | Editable documents, presentations, spreadsheets, code and research artifacts, with substance and format checks |
+| Continue semester-long projects | Durable student/course/project context, artifact versions and recoverable checkpoints |
+| Avoid unnecessary interaction | Beautiful, calm **Today / Folio / Needs you / Upcoming** interface; actionable exceptions, not endless logs |
+| Keep control | Pause, correct, revise, take over and hand back; see how requirements were interpreted |
+
+**Non-negotiable:** the app **never automatically attaches, uploads, turns in or submits** school work in v1. The student reviews and submits prepared local outputs. No new paid APIs, hosting or billing routes. Real human participation or personal evidence is never fabricated.
+
+## Execution philosophy
+
+- **Native OpenCode agents first.** Reuse existing primary agents, subagents, tools and context handling rather than create an unnecessary second AI framework.
+- **Free-only means all calls.** An eligible zero-charge model must be selected for the primary run **and** any inherited/overridden subagents, helper/maintenance/compaction and fallbacks. Models and free offers are dynamic.
+- **Quality and usage together.** The lead agent uses sufficient relevant context, appropriate specialist help and adaptive verification. Avoid repeated processing of unchanged material, not useful reasoning.
+- **Optional Codex.** Consume available plan allowance only when enabled and useful, not mechanically for every task.
+- **State belongs to the student.** SQLite + local project folders are the preferred starting point; project facts and artifacts outlive sessions and model changes.
+
+## Get oriented
+
+**Coding implementers start at [AGENTS.md](AGENTS.md).** For the first substantial design/build task, read [Decisions](docs/DECISIONS.md), [Implementation handoff](docs/IMPLEMENTATION_HANDOFF.md), and the relevant [PRD](docs/PRD.md) / [SDD](docs/SDD.md) / [TDD](docs/TDD.md). Subsequent narrow tasks should load **only relevant sections**.
+
+| Resource | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Concise instructions and non-negotiable outcomes |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Product contracts vs implementation freedom |
+| [docs/PRD.md](docs/PRD.md) | What the student should experience |
+| [docs/SDD.md](docs/SDD.md) | Observable system contracts and recommended architecture |
+| [docs/TDD.md](docs/TDD.md) | Focused development checks, not a months-long test program |
+| [docs/IMPLEMENTATION_HANDOFF.md](docs/IMPLEMENTATION_HANDOFF.md) | First honest end-to-end implementation goal |
+| [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) | Evidence of what actually works |
+| [docs/RESEARCH_HANDOFF.md](docs/RESEARCH_HANDOFF.md) | Sanitized lessons and research-reference pointers |
+
+### Technical direction (preferred, not sacred)
+
+A **thin Electron desktop shell + React/TypeScript UI**, separately managed **Node/TypeScript local background agent**, **SQLite + local project folders**, direct **OpenCode CLI** with dynamic eligible-free model discovery, optional **Codex CLI**, authorized **read-only** Classroom API/browser sources, and existing tools for generating/verifying documents, slides, spreadsheets and code.
+
+Implementers are free to change internals when concrete evidence supports a better method **without weakening the locked outcomes**. No OmniRoute/9Router, model gateway, vector-memory service, standing agent swarm, or elaborate monorepo is required.
+
+## Repository boundaries
+
+This is the **application repository**. The historical research workspace is a separate private repo:
+[academic-agent-research](https://github.com/Hendrizzzz/academic-agent-research).
+
+The app repository intentionally excludes the raw private Classroom reconnaissance, 316 reports, research prompts and experimental archives. Refer to the sanitized [research handoff](docs/RESEARCH_HANDOFF.md), and consult individual historical reports only when they answer a concrete development question.
+
+**Privacy:** keep project files, credentials, school data, browser profiles, generated coursework and caches out of Git. `.gitignore` is only the first layer; use scoped tools and deliberate packaging.
