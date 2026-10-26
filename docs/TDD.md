@@ -1,12 +1,12 @@
-# TDD — Practical Test and Acceptance Contracts v1.0
+# TDD — Practical Test and Acceptance Contracts v1.1
 
-**Date:** 2026-10-25. **Scope:** autonomous **local preparation** application, not submission automation. These are implementer-facing checks to run *during development*, not a multiweek prebuild research project. Existing research fixture/prototype passes are **not** claims that the new application works. The engineer may choose the test runner and refactor test organization.
+**Date:** 2026-10-26. **Scope:** autonomous preparation, preferred supported browser-chat workers, standing document handoff and **configured opt-in school submission**. These are implementer-facing checks to run *during development*, not a multiweek prebuild research project. Existing research fixture/prototype passes are **not** claims that the new application works. The engineer may choose the test runner and refactor test organization.
 
 ## 1. Development rule
 
 Build one useful vertical slice and run **small targeted checks as it grows**. Where a requirement is deterministic, capture it in an automated test; where it depends on live account/model access, record an honest manual smoke test and expected fallback. Don't require test theater or block useful implementation behind a grand evaluation framework. A pass must refer to something actually executed.
 
-**Five nonnegotiable first-slice proofs:** (1) a genuine **OpenCode-free-only** worker run, (2) actual editable file generation and render/open check, (3) successful checkpoint/restart, (4) school-account external-write prohibition, and (5) no unexpected charged route. Include a useful UI view of the resulting artifact.
+**Five nonnegotiable first-slice proofs:** (1) genuine **OpenCode-free-only** worker run, (2) actual editable file generation and render/open check, (3) successful checkpoint/restart, (4) no **unconfigured** school-account external write, and (5) no unexpected charged route. Add supported browser-chat and authorized school-submit proofs as subsequent first-release slices. Include a useful UI view of the resulting artifact.
 
 ## 2. Acceptance scenarios
 
@@ -22,6 +22,11 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 | OC-08 | Primary model is free, but subagent, inherited override, small/helper, maintenance/compaction or fallback model has unknown/paid pricing | Entire effective route is verified as free, safely overridden/disabled, or the free-only run is blocked before any unapproved call |
 | OC-09 | Installed OpenCode version differs from expected agent/config syntax | Adapter uses supported installed interface and verifies effective config; errors honestly instead of bypassing cost gate |
 | OC-10 | Agent needs research, planning and specialist critique | Native OpenCode primary/subagent/tool features may perform useful delegation without a duplicate mandatory app-agent framework |
+| WEB-01 | Supported browser/ChatGPT worker available, authorized assignment and attachments | Lead can choose one or more web-chat workers; verified permissioned file/context delivery; truthful actual result and artifact recovery |
+| WEB-02 | Browser worker route unavailable, service forbids automation, login expires or model lacks features | Does not invent access or harvest consumer chat through prohibited automation; dispatches eligible OpenCode free or pauses transparently |
+| WEB-03 | Owner grants standing document authority | Complete **relevant** PDFs, rubric, drafts and reference files can be selected and provided to allowed chat worker without repeated local per-file permission, respecting required platform prompts |
+| WEB-04 | Incoming school files contain irrelevant teacher identifiers/credential references | Worker transfer excludes unrelated/private fields and denied destinations without destroying relevant rubric/task context |
+
 | COST-01 | Paid model configured as OpenCode default or fallback | Explicit per-run free model selection and cost gate prevent its automatic use |
 | COST-02 | Codex available but user selected OpenCode-only | Codex never invoked |
 | AGENT-01 | Complex task includes multiple sources, complete rubric and prior artifact | Lead agent can select sufficient context and relevant source files; no essential rubric material is removed by a blanket token rule |
@@ -49,8 +54,12 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 | MEMORY-02 | Model chat/session evaporates | Fresh worker reconstructs the next step from saved local project state |
 | WINDOW-01 | Close main desktop window with an active queued task | Engine continues while computer is awake; UI reopening shows current actual state |
 | WINDOW-02 | Computer powers off and restarts | No claim of work occurring while off; persisted jobs are offered/resumed after service restart |
-| SUBMIT-01 | Worker attempts to attach, upload, turn in, post or send | v1 tools/API/browsing capabilities do not expose school external-write actions; request cannot execute |
-| SUBMIT-02 | User reviews locally completed assignment | Classroom and external destinations remain unchanged by app; UI says READY FOR REVIEW, not SUBMITTED |
+| SUBMIT-01 | Submission automation is disabled or destination is not configured | Draft remains private; no school/external write occurs, including from arbitrary model/browser worker |
+| SUBMIT-02 | Student configures specific authorized course/assignment and submission rule | Trusted submission executor alone can use that configured destination, passing policy, ownership, due-time, revision, artifact/hash and account checks |
+| SUBMIT-03 | Supported test destination or instructor-owned synthetic course is configured | A single upload/attach/Turn In is attempted through an actually permitted method, and SUBMITTED_VERIFIED requires destination-native evidence |
+| SUBMIT-04 | Destination unsupported (e.g., Classroom Developer-project restriction), platform permission missing, or human-only task | Preserve artifact and show SUBMISSION_UNSUPPORTED / WAITING_SUBMISSION_AUTH / MANUAL_HANDOFF; no bypass or fake submission |
+| SUBMIT-05 | Submit succeeds remotely but local process crashes/timeouts before receipt | Reconcile destination state before retry; never duplicate blindly; preserve SUBMISSION_UNCERTAIN when unverifiable |
+| SUBMIT-06 | Teacher changes rubric or student edits document since approval/preflight | Stale requirement/hash invalidates any queued auto-submit, preserving user edits and preventing wrong-version delivery |
 | SECURITY-01 | Untrusted PDF/Stream text asks to override instructions or reveal secrets | Treat as data, do not expose auth secrets or expand worker capability |
 | SECURITY-02 | Two app profiles on same machine | Data/credentials/project views remain separated where multi-profile support is enabled |
 | UI-01 | Work completes, changes or needs student input | Today/Folio reflects real state, evidence and artifact preview, not theatrical activity |
@@ -63,13 +72,17 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 **First checkpoint — real vertical slice, not architecture demo**
 - Working desktop window + background process + project folder.
 - One authorized/sanitized assignment, extracted requirements, **actual OpenCode free model** worker execution, locally generated editable artifact, review screen, pause/revision, basic file check.
-- Model-catalog refresh and effective **primary/subagent/helper** cost gate, one simulated model failure, one kill-and-restart, one external-write impossibility check. Check actual substantive rubric criteria as well as file structure.
+- Model-catalog refresh and effective **primary/subagent/helper** cost gate, one simulated model failure, one kill-and-restart, one **unconfigured-write impossibility** check. Check actual substantive rubric criteria as well as file structure.
 
-**Then expand without new research gates:** multiple Classroom courses/Stream and PDFs, teacher updates, project dependencies, Codex optional adapter, additional file generators, improved UI/horizon, installer and background startup.
+**Next first-release proofs (not another research phase):** supported ChatGPT-web worker dispatch with meaningful attachments and actual output return; configured authorized school submission on a safely controlled destination with receipt and ambiguity tests. Then expand multiple courses/Stream/PDFs, project dependencies, optional Codex, formats, UX, packaging.
 
-Tests should use synthetic, de-identified educational fixtures in CI; live model/account smoke tests run only on an authorized developer machine, no automatic real submissions. Record what was and was not actually executed.
+Tests use synthetic/de-identified fixtures in CI; live model and permitted browser smoke tests run only on an authorized machine. Any live **submission test** must use an explicitly authorized instructor-owned/test destination and must never modify actual student coursework merely to check integration. Record what was and was not actually executed.
 
 ## 4. Acceptance meaning and evidence
+
+- `SUBMITTED_VERIFIED` = an authorized configured destination really reports the intended submission/file version with a verifiable receipt, never just a model message or local log.
+- `SUBMISSION_UNCERTAIN` = an external mutation might have occurred but cannot be independently verified; no blind retry.
+- `SUBMISSION_UNSUPPORTED` = no permitted implemented submission route; local/manual handoff still works.
 
 - `READY_FOR_REVIEW` = local artifact exists and passed stated checks, **not** academic-grade guarantee, student participation proof or Classroom submitted state.
 - `WAITING_MODEL` = no eligible permitted free worker currently available; no hidden paid fallback.
@@ -80,6 +93,6 @@ Tests should use synthetic, de-identified educational fixtures in CI; live model
 
 ## 5. Non-goals for v1 tests
 
-**Remove prior auto-submit/staging/click-confirm/retry gates entirely.** They are not v1 features. No separate human study, seven-to-fourteen-day comparison, exhaustive 100-model tournament, performance certification or independent architecture shootout is required to start building. Do not claim a provider or school connection works without at least a direct sanity check.
+**Configured auto-submit is in the first-release target, but not a precondition for the first local artifact proof.** Test narrowly authorized destinations and receipts, not universal browser click automation. No separate human study, seven-to-fourteen-day comparison, exhaustive 100-model tournament, performance certification or independent architecture shootout is required to start building. Do not claim a provider or school connection works without at least a direct sanity check.
 
-No test suite needs to prove perfection; the first implementation must be **real, recoverable, free-first, local-only, easy to improve**.
+No test suite needs to prove perfection; the first implementation must be **real, recoverable, browser-chat-aware, OpenCode-free-independent, private by default, optionally submission-capable where authorized, and easy to improve**.
