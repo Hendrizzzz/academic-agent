@@ -1,0 +1,24 @@
+# Implementation status
+
+**Status:** Repository starter prepared. **No runnable academic agent implemented yet.**
+
+| Capability | Actual verified state | Next proof |
+|---|---|---|
+| Electron desktop UI | Not implemented | Launch window with actual Today/Folio data |
+| Persistent local background agent | Not implemented | Job survives window closure and resumes on restart |
+| OpenCode free-model discovery | Not implemented | Fetch live configured model list; verify all effective routes are free |
+| Autonomous assignment execution | Not implemented | Real OpenCode-free-only editable artifact saved locally |
+| Classroom source access | Not verified on user's device | Authorized read-only Classwork + Stream + PDF source or explicit access blocker |
+| Project memory and revision | Not implemented | Persist instructions/artifact/progress and resume after interruption |
+| Real quality verification | Not implemented | Format/render + task-specific rubric and source checks |
+| Cost and external-action boundaries | Specified, not tested | No unapproved paid route and no Classroom writes |
+
+## Current implementation objective
+
+Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free-only mode, durable saved work and usable student-facing review. Do not stop at a pretty UI mockup or a synthetic-model demo.
+
+## Updating this file
+
+Change a status only when supported by a runnable command, artifact, test, or observed authorized integration. Record command/path, known limitations and next useful step. Be brief. This is a continuity note, not a bureaucratic progress system.
+
+**Research source:** [Private academic-agent-research](https://github.com/Hendrizzzz/academic-agent-research) (historical evidence; not the active build).

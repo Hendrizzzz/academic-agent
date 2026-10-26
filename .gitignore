@@ -1,0 +1,52 @@
+# Node / JS tooling
+node_modules/
+.pnpm-store/
+npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+dist/
+build/
+out/
+release/
+coverage/
+.vite/
+.cache/
+.tmp/
+tmp/
+# Python tooling
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+# Editor and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Secrets and signed-in sessions
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+**/auth/
+**/credentials/
+**/browser-profile/
+**/chrome-profile/
+# Never commit actual coursework and private data
+/data/
+/storage/
+/workspace/
+/workspaces/
+/outputs/
+/downloads/
+/coursework/
+/user-data/
+/generated/
