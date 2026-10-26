@@ -11,9 +11,15 @@
 
 ## Mission
 
-**Build an actual, beautiful Windows-first personal autonomous academic agent.** An intelligent lead **prefers supported ChatGPT web-chat workers**, with Sol-like planning and Luna-like Chrome/Brave/native browser operators as a starting pattern; it can dynamically choose free OpenCode, optional enabled Codex or combinations. It must **independently run current OpenCode free models** end-to-end, prepare and verify genuine editable local files, give permitted chat workers necessary complete task documents, preserve durable project state and provide calm review/revision UI. **Private preparation is default; opt-in configured school submission is a first-release product capability** through a separately authorized executor and verified receipts. Never add spending or pretend unsupported browser features work.
+**Build an actual, beautiful Windows-first, proactive autonomous academic agent that works without the student supervising or individually prompting routine coursework.** An intelligent lead **prefers supported ChatGPT web-chat workers**, with Sol-like planning and Luna-like Chrome/Brave/native browser operators as a starting pattern; it can dynamically choose free OpenCode, optional enabled Codex or combinations. It must **independently run current OpenCode free models** end-to-end, prepare and verify genuine editable local files, give permitted chat workers necessary complete task documents, preserve durable project state and provide calm review/revision UI. **Private preparation is default; opt-in configured school submission is a first-release product capability** through a separately authorized executor and verified receipts. Never add spending or pretend unsupported browser features work.
 
 **Do not build only a prototype dashboard, another chat UI or an elaborate generic agent framework.** Use the preferred Electron/React/TypeScript + separately running local Node agent + SQLite/local-folder approach as a starting point, but you may improve engineering details and even key technology choices with a short documented rationale when genuinely advantageous.
+
+## Explicit autonomy boundary
+
+The agent must independently discover assigned work, reason/plan, delegate, prepare, verify, improve, save and resume work once authorized sources and worker tools are configured. Don't replace it with a reactive chat assistant, approval-per-step workflow, or compulsory review queue. **Submission controls are distinct:** `LOCAL_ONLY` (default, auto-submit OFF; optional student review/manual submission), `REVIEW_THEN_SUBMIT` (agent completes work, trusted school write waits for file/destination-specific approval), and `AUTO_SUBMIT` (scoped preauthorized eligible school write without routine per-task approval, with verified destination receipt). Require student input only for genuine personal/human-only work, missing authorization, unavailable tools, or a deliberately configured review gate.
+
+
 
 ## First end-to-end implementation assignment
 

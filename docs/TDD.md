@@ -54,7 +54,13 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 | MEMORY-02 | Model chat/session evaporates | Fresh worker reconstructs the next step from saved local project state |
 | WINDOW-01 | Close main desktop window with an active queued task | Engine continues while computer is awake; UI reopening shows current actual state |
 | WINDOW-02 | Computer powers off and restarts | No claim of work occurring while off; persisted jobs are offered/resumed after service restart |
-| SUBMIT-01 | Submission automation is disabled or destination is not configured | Draft remains private; no school/external write occurs, including from arbitrary model/browser worker |
+| SUBMIT-01 | LOCAL_ONLY is the default, auto-submit OFF, destination not configured | Agent still automatically discovers, plans, generates, verifies and saves work privately; no school/external write occurs, including from arbitrary model/browser workers; human review is optional rather than mandatory |
+| AUTONOMY-01 | Sources and execution workers are authorized and a new coursework task appears | Without a student chat prompt or per-stage approval, agent independently discovers, plans, dispatches, creates, revises/verifies and saves the real local work |
+| AUTONOMY-02 | Student closes desktop window but leaves background engine running, or enables LOCAL_ONLY | Existing permitted work continues without a review-gate bottleneck; restart resumes saved work; actual computer shutdown is not misrepresented as running |
+| SUBMIT-07 | REVIEW_THEN_SUBMIT enabled for a permitted destination | Preparation finishes autonomously; only the school mutation waits for explicit approval of exact final hash/destination; a changed file invalidates approval |
+| SUBMIT-08 | AUTO_SUBMIT enabled for a permitted scoped destination | After current-source, artifact/hash, group/teacher-policy and eligibility checks, trusted executor can submit without routine per-task review; receipt required, unavailable route stays manual |
+
+
 | SUBMIT-02 | Student configures specific authorized course/assignment and submission rule | Trusted submission executor alone can use that configured destination, passing policy, ownership, due-time, revision, artifact/hash and account checks |
 | SUBMIT-03 | Supported test destination or instructor-owned synthetic course is configured | A single upload/attach/Turn In is attempted through an actually permitted method, and SUBMITTED_VERIFIED requires destination-native evidence |
 | SUBMIT-04 | Destination unsupported (e.g., Classroom Developer-project restriction), platform permission missing, or human-only task | Preserve artifact and show SUBMISSION_UNSUPPORTED / WAITING_SUBMISSION_AUTH / MANUAL_HANDOFF; no bypass or fake submission |
@@ -84,7 +90,7 @@ Tests use synthetic/de-identified fixtures in CI; live model and permitted brows
 - `SUBMISSION_UNCERTAIN` = an external mutation might have occurred but cannot be independently verified; no blind retry.
 - `SUBMISSION_UNSUPPORTED` = no permitted implemented submission route; local/manual handoff still works.
 
-- `READY_FOR_REVIEW` = local artifact exists and passed stated checks, **not** academic-grade guarantee, student participation proof or Classroom submitted state.
+- `PREPARED_PRIVATE` = autonomous local preparation is complete with known checks/evidence; **not** submitted. `READY_FOR_REVIEW` may indicate optional student inspection or an expressly selected review gate; never imply student approval is always necessary to continue work.
 - `WAITING_MODEL` = no eligible permitted free worker currently available; no hidden paid fallback.
 - `WAITING_SOURCE` = permission or unavailable data; preserve previous useful outputs, disclose gaps.
 - `FAILED` = attempt failed with a recorded reason, resumable when sensible.

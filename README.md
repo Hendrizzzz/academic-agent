@@ -1,12 +1,12 @@
 # Academic Agent
 
-### An autonomous academic workspace that quietly prepares real work.
+### A proactive autonomous academic agent that completes real work without supervision.
 
 **Windows-first · Local-first · ChatGPT-web-preferred · OpenCode-free-independent · Student-controlled**
 
 The Academic Agent is a desktop application **to be built**: it discovers and understands authorized Google Classroom coursework—including requirements buried in Stream posts, attached guides and later updates—then plans, researches, drafts, codes, builds editable deliverables, checks the results and saves everything locally. It remembers semester-long projects and continues after interruptions.
 
-The experience is designed around **finished work, clear evidence and minimal interruption**, rather than maintaining AI conversations or supervising agents. Think *Today → Folio → Review → Revise*.
+The experience is designed around **the agent independently completing work while the computer and required services are running**, with finished artifacts, clear evidence and minimal interruption—not a chatbot waiting for instructions or a workflow requiring the student to approve each step. Think *Today → Folio → Upcoming*, with optional review and takeover.
 
 > **Current status:** implementation starter, **not a working app**. The underlying research is complete; engineering has not yet produced a connected, runnable product.
 
@@ -21,7 +21,7 @@ The experience is designed around **finished work, clear evidence and minimal in
 | Avoid unnecessary interaction | Beautiful, calm **Today / Folio / Needs you / Upcoming** interface; actionable exceptions, not endless logs |
 | Keep control | Pause, correct, revise, take over and hand back; see how requirements were interpreted |
 
-**Submission policy:** The app **prepares and saves privately by default**. The **first release targets optional configured school submission/attachment** for eligible assignments, with an independently authorized destination, current final file/version and verifiable receipt; unsupported school workflows keep manual handoff. Giving relevant source documents to permitted AI worker chats is authorized without repetitive local permission prompts. No paid APIs/hosting, unauthorized school writes, credential disclosure or fabricated student participation.
+**Autonomy and submission are separate.** The agent independently discovers, plans, generates, verifies, improves and saves work **without needing routine student prompts or approvals**. **LOCAL_ONLY** is the default: auto-submit OFF, finished files stay private for optional review and manual turn-in. Enable **REVIEW_THEN_SUBMIT** to require your approval of the exact final file/destination before an eligible school write, or **AUTO_SUBMIT** for configured eligible destinations without per-task approval. First-release submission remains conditional on actual school/platform authorization and genuine receipts; unsupported destinations stay manual. Giving relevant source documents to permitted AI worker chats is independently authorized without repeated per-file prompts. No new paid APIs/hosting, unconfigured school writes, credential disclosure or fabricated student participation.
 
 ## Execution philosophy
 
