@@ -33,6 +33,8 @@ The experience is designed around **finished work, clear evidence and minimal in
 
 ## Get oriented
 
+**Start implementation:** [Issue #1 — Build the first real OpenCode-free-only assignment workflow](https://github.com/Hendrizzzz/academic-agent/issues/1). This is the single initial build milestone, not a permanent implementation plan.
+
 **Coding implementers start at [AGENTS.md](AGENTS.md).** For the first substantial design/build task, read [Decisions](docs/DECISIONS.md), [Implementation handoff](docs/IMPLEMENTATION_HANDOFF.md), and the relevant [PRD](docs/PRD.md) / [SDD](docs/SDD.md) / [TDD](docs/TDD.md). Subsequent narrow tasks should load **only relevant sections**.
 
 | Resource | Purpose |

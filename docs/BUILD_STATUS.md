@@ -13,6 +13,8 @@
 | Real quality verification | Not implemented | Format/render + task-specific rubric and source checks |
 | Cost and external-action boundaries | Specified, not tested | No unapproved paid route and no Classroom writes |
 
+**Current implementation issue:** [#1 — First real OpenCode-free-only academic workflow](https://github.com/Hendrizzzz/academic-agent/issues/1). No code is claimed implemented by opening this issue.
+
 ## Current implementation objective
 
 Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free-only mode, durable saved work and usable student-facing review. Do not stop at a pretty UI mockup or a synthetic-model demo.
