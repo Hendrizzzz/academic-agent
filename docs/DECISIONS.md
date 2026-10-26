@@ -85,6 +85,15 @@ A school may block read-only API authorization or some linked files; free OpenCo
 
 **Default product behavior:** **Balanced / ChatGPT-web-preferred adaptive workforce** when supported and beneficial, with OpenCode free-only fully independent, and optional authorized Codex. "Balanced" is not "minimum tokens" and "free-only" is not "low intelligence."
 
+### Planned academic skills — not first-slice implementation
+
+**Product direction:** Academic Agent will progressively develop **reusable general academic skills** (e.g., sound research and citation practices, presentations, writing, quantitative work, coding and format-specific checks) and **course-specific skills** informed by the student's local student → course → project memory, authentic instructor materials, rubrics and feedback. The lead agent may combine, adapt, improve or ignore these skills as context and quality require; they are not a rigid task-to-prompt router. Source-specific instructions outrank generic skill defaults. Store learned conventions with provenance, scope, and correction/reversal rather than promoting untrusted teacher text into privileged agent instructions.
+
+**Timing:** This is an approved product capability to grow **from actual coursework and feedback**. Do not invent or implement a skill catalog, formal skill registry, dozens of SKILL.md files or a standalone academic skill framework before the first real agent-to-artifact workflow. Start with appropriate instructions, existing tools and durable context; extract reusable academic skills only when they solve observed work.
+
+**Development tooling is separate:** [Superpowers](https://github.com/obra/superpowers) is a coding-agent development plugin/workflow, **not** an Academic Agent academic skill, mandatory production plugin, runtime tool or model. Developers may use it in supported development harnesses according to [DEVELOPMENT_WORKFLOW.md](DEVELOPMENT_WORKFLOW.md). Never automatically load it into the product's OpenCode free-only worker execution environment.
+
+
 ### Standing document authority and first-release submission — owner-approved 2026-10-26
 
 **Document handoff:** The student grants standing permission for the agent to select and provide relevant academic documents to properly authorized ChatGPT web chats, OpenCode/Codex workers or document-generation tools as needed for quality. This includes whole instructions/rubrics, permitted attached PDFs and reference documents, prior drafts and deliverables. No routine per-file user confirmation is needed; mandatory site/harness consent prompts still apply. Do not send irrelevant courses, account cookies, secrets or content barred by school/provider rules; do not pretend standing consent overrides external terms.

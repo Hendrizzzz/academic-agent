@@ -84,6 +84,9 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 
 Tests use synthetic/de-identified fixtures in CI; live model and permitted browser smoke tests run only on an authorized machine. Any live **submission test** must use an explicitly authorized instructor-owned/test destination and must never modify actual student coursework merely to check integration. Record what was and was not actually executed.
 
+- Academic skills are a **planned capability, not a precondition for the initial vertical slice**. Do not score first-slice completion by whether a skill registry or general/course-specific SKILL.md library exists. When specific academic skills are added later, test that course-specific behavior is grounded in sourced, correctable memory and does not override current rubric or permissions.
+
+
 ## 4. Acceptance meaning and evidence
 
 - `SUBMITTED_VERIFIED` = an authorized configured destination really reports the intended submission/file version with a verifiable receipt, never just a model message or local log.

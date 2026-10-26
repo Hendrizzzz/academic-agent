@@ -61,6 +61,11 @@ Do not create an approval ritual for every rubric/PDF/draft/attachment. The owne
 
 Automatic submission is **optional, explicitly configured and part of the first-release scope**, not a default right of any agent: verify exact account/course/assignment and the final artifact hash/current requirements, ensure user/group/policy permission, and obtain destination-native receipts. Where APIs/browser controls cannot legally or technically submit, keep manual handoff with honest status. No unattended arbitrary social/email posting.
 
+### Academic skills: future product capability
+
+Document and eventually build general academic skills and course-specific skills informed by sourced, editable student/course/project memory. They should improve research, writing, presentations, spreadsheets, coding and course-specific rubric alignment as actual work demonstrates patterns. **Do not implement the skill registry or many academic SKILL.md files before the first real working workflow.** This is distinct from the coding team's optional **Superpowers development plugin**.
+
+
 ## Historic research ownership
 
 The historical **separate research repository** contains `manifest.csv`, `research/ACTIVE_MANIFEST.csv` and `LUNA_HANDOFF.md`; those are archived research/operator artifacts, NOT this application's implementation backlog or coding-agent instructions.

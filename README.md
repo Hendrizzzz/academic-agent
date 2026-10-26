@@ -32,6 +32,7 @@ The experience is designed around **the agent independently completing work whil
 - **Quality and usage together.** The lead agent uses sufficient relevant context, appropriate specialist help and adaptive verification. Avoid repeated processing of unchanged material, not useful reasoning.
 - **Optional Codex.** Consume available plan allowance only when enabled and useful, not mechanically for every task.
 - **State belongs to the student.** SQLite + local project folders are the preferred starting point; project facts and artifacts outlive sessions and model changes.
+- **Academic skills grow from experience.** Reusable general academic methods and verified course-specific skills will be informed by the student's saved context, rubrics and feedback. The first implementation does **not** need an academic skill framework.
 
 ## Get oriented
 
@@ -49,6 +50,11 @@ The experience is designed around **the agent independently completing work whil
 | [docs/IMPLEMENTATION_HANDOFF.md](docs/IMPLEMENTATION_HANDOFF.md) | First honest end-to-end implementation goal |
 | [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) | Evidence of what actually works |
 | [docs/RESEARCH_HANDOFF.md](docs/RESEARCH_HANDOFF.md) | Sanitized lessons and research-reference pointers |
+
+### Development workflow
+
+For coding the application, use the established requirements and the [Superpowers-aware development workflow](docs/DEVELOPMENT_WORKFLOW.md) when the development harness supports it. The Superpowers coding plugin is **not** a production academic skill or a dependency of the OpenCode-free-only runtime.
+
 
 ### Technical direction (preferred, not sacred)
 

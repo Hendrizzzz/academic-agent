@@ -82,6 +82,13 @@ The goal is **meaningful reduction of student effort**, not merely another task 
 - Implement with local files/SQLite and native agent file access first; no required vector database or second memory service.
 
 
+**Planned academic skills (develop later, grounded in actual use):**
+- Reusable **general academic skills** should help the agent with research, accurate citation, structured writing, presentations, spreadsheets/math, coding, source evaluation and checking deliverable quality.
+- **Course-specific skills** should adapt those capabilities to verified instructor rubrics, examples, course methods, actual feedback and the current project. Skills are informed by sourced student/course/project memory and remain editable/correctable; an assignment's current rules take precedence over a generic technique.
+- The intelligent lead decides which applicable skills and tools improve the task. Skills must not hardcode model routing, forbid useful context or override academic integrity/privacy permissions.
+- **Do not implement a separate academic skill framework or a library of skill files as a prerequisite to the first working artifact.** Capture real repeated needs and add skills progressively after the basic autonomous workflow works.
+
+
 ## 3. First implementation target (one useful vertical slice)
 
 A real Windows desktop experience with a functioning local background engine and durable project storage that:

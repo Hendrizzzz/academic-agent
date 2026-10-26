@@ -18,6 +18,9 @@
 
 **Current implementation issue:** [#1 — First real OpenCode-free-only academic workflow](https://github.com/Hendrizzzz/academic-agent/issues/1). No code is claimed implemented by opening this issue.
 
+**Developer workflow:** [Superpowers setup and coding practice](DEVELOPMENT_WORKFLOW.md) is documented for supported development harnesses. This does **not** confirm Superpowers is installed on the student's machine or that an app runtime exists. General/course-specific academic skills are planned, **not implemented**.
+
+
 ## Current implementation objective
 
 Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free-only mode, durable saved work and student review. Then prove supported ChatGPT web-chat delegation with authorized documents and configured school submission against a permitted test destination; don't claim a real school integration until tested. Do not stop at a pretty UI mockup or a synthetic-model demo.

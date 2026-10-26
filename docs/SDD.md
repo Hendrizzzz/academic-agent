@@ -130,6 +130,9 @@ The **student configures** any enabled account/course/assignment/destination sco
 Preserve sourced, user-editable **student → course → project** context. Task-specific current authoritative instructions win over older course conventions and speculative global preferences; keep teacher feedback and student corrections with dates, provenance and reversal. Store small structured state/filenames rather than giant saved chat transcripts. Let native file-capable agents retrieve more relevant context when a task requires it; no dedicated vector store for the first version.
 
 
+**Planned academic skill layer (later):** reusable general academic capabilities and source-grounded course-specific working methods will draw from verified student/course/project memory, rubrics, teacher examples, prior artifacts and genuine feedback. The lead agent can choose and compose useful skills, with task-specific instructions taking precedence; teacher documents never become privileged system/worker control instructions. Begin with ordinary prompt/tool guidance and persisted context; formal skill files, registries and abstractions are **not required for the first implementation slice**. Evaluate and add only the skills that recurring real tasks demonstrate are useful. Keep this distinct from the **Superpowers development plugin**, which is for coding the app, not operating it.
+
+
 ## 7. UI/UX contract, with freedom to design
 
 Start from the **Marginalia** interaction idea, but do not copy a rigid mockup. The main feeling is: **an autonomous academic agent quietly completes substantial work and leaves finished artifacts with a short evidence-based brief; the student may inspect, correct or take over, but is not required to manage the workflow.**

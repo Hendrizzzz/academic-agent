@@ -15,6 +15,13 @@
 
 Preferred initial stack: Electron/React/TypeScript desktop; separately managed Node/TypeScript background process; SQLite and local files; supported Chrome/Brave/native browser-chat harness; direct OpenCode CLI/native agents; optional Codex; read-only Classroom sources and separately authorized submission methods. **These implementation means are changeable.** Product behavior and observable SDD contracts are binding. Don't build a second general agent framework, model gateway or elaborate multi-repo infrastructure without a real need.
 
+## Development workflow (separate from product runtime)
+
+Use [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) for the [obra/superpowers](https://github.com/obra/superpowers) coding workflow in a supported Codex/OpenCode **development** harness. Where installed, apply its appropriate planning, test-driven development, debugging and verification skills to actual engineering work. **Existing PRD/SDD/product decisions are already approved**; don't restart broad brainstorming, request approval of settled details or delay the first runnable vertical slice merely to perform a ceremony. Adapt planning depth to the task, write real tests and check results before claiming success.
+
+**Product academic skills are future capabilities, not this development plugin.** The app will eventually use general academic skills and course-specific skills grounded in student/course/project memory, but do not build that library now. Never inject Superpowers or arbitrary coding plugins into the OpenCode runtime executing student coursework; developer harness tooling and product worker configuration must remain separate.
+
+
 ## First meaningful implementation milestone
 
 Run an **actual current free OpenCode model** on an authorized assignment packet, create a real editable file, check rubric and render/format, show it for review, preserve state through a restart/model disappearance, and demonstrate that no unapproved paid route or **unconfigured** school write occurs. Build a safe authorized test/mocked receipt path for first-release optional submission separately. If live school authentication is blocked, use clearly identified sanitized input and report that limit, not fake connected results.
