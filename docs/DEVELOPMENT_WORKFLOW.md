@@ -51,3 +51,7 @@ Before claiming vendor **Superpowers is installed and activated**:
 3. Running code/tests—not the presence of this file—establishes implementation progress.
 
 If Superpowers cannot be loaded on the developer's actual machine, use ordinary disciplined coding and tests while the issue is resolved. **Do not block the entire product on a developer plugin.**
+
+## Pinned repository-level vendor integration — 2026-10-27
+
+The official `obra/superpowers` v7.0.1 revision `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` is added as a Git submodule under `tools/development/obra-superpowers`. On a developer checkout, run `node tools/development/bootstrap-superpowers.mjs install` to initialize the vendor and link its skills for native project discovery (Windows junctions), then run `node tools/development/bootstrap-superpowers.mjs check`. For OpenCode developer sessions, use `node tools/development/bootstrap-superpowers.mjs opencode`; this loads the official pinned plugin only in that developer process with a temporary custom configuration. No root `opencode.json` or student-runtime plugin is committed. **The developer machine must still initialize/activate and verify** the vendor plugin using the actual coding harness. See [setup](../tools/development/README.md).

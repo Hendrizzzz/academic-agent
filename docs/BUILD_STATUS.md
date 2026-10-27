@@ -30,3 +30,10 @@ Deliver **one actual assignment-to-verified-local-file flow** with OpenCode free
 Change a status only when supported by a runnable command, artifact, test, or observed authorized integration. Record command/path, known limitations and next useful step. Be brief. This is a continuity note, not a bureaucratic progress system.
 
 **Research source:** [Private academic-agent-research](https://github.com/Hendrizzzz/academic-agent-research) (historical evidence; not the active build).
+
+## Developer Superpowers repository integration — 2026-10-27
+
+- Pinned the **official** `obra/superpowers` v7.0.1 commit `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` as a developer-only Git submodule at `tools/development/obra-superpowers`; no upstream code was copied into student runtime.
+- Added native skill-link activation/check command: `node tools/development/bootstrap-superpowers.mjs install` then `node tools/development/bootstrap-superpowers.mjs check`. Added an isolated OpenCode developer launcher: `node tools/development/bootstrap-superpowers.mjs opencode`.
+- Added four fixture-based bootstrap tests in `tests/superpowers-bootstrap.test.mjs` (link/idempotency, conflict safety, link verification, OpenCode config). Run: `node --test tests/superpowers-bootstrap.test.mjs`.
+- Verification limit: bootstrap logic was tested with local fixtures; **Windows plugin activation and real Codex/OpenCode skill invocation were not performed** here. The application itself is still not implemented.
