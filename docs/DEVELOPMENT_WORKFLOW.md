@@ -4,6 +4,18 @@
 
 **Official source:** [obra/superpowers](https://github.com/obra/superpowers) (coding-agent skills; install according to the current instructions for the selected harness). The app's product contracts remain in [DECISIONS.md](DECISIONS.md), [PRD.md](PRD.md), [SDD.md](SDD.md) and [TDD.md](TDD.md).
 
+## Automatic repository entry point
+
+**Committed native coding skill:** [`../.agents/skills/academic-agent-development/SKILL.md`](../.agents/skills/academic-agent-development/SKILL.md).
+
+- `AGENTS.md` tells each coding orchestrator to load this project development skill at session entry. Supported Codex and OpenCode harnesses can discover `.agents/skills/<name>/SKILL.md` natively; the skill's frontmatter advertises its use for build, review, debugging and testing.
+- Native **discovery does not guarantee automatic invocation by every client**. A competent orchestrator should explicitly load the skill on startup (or read the file if no skill loader exists), and check that the official **Superpowers plugin** itself is installed before claiming to use its `using-superpowers` or other vendor skills.
+- The project-local skill is small and version-controlled. **Do not duplicate the upstream Superpowers skill library** in this repository. Install it in the user's actual coding harness using the maintained vendor instructions below.
+- **The student's runtime is separate**: this skill governs *developers working in this repo* only. The packaged app's OpenCode workers must run with verified free-only models, independent permissions and no inherited development plugins.
+
+Official skill discovery: [Codex/VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) and [OpenCode](https://opencode.ai/v2/docs/skills). Adjust setup to the actual installed versions.
+
+
 ## Enable Superpowers in your coding harness
 
 Install **only in the developer's harness**. Merely adding this repository document does not install a plugin on someone's Windows PC.
@@ -33,8 +45,8 @@ Academic Agent will eventually have **general academic skills** plus **course-sp
 
 ## Setup verification checklist
 
-Before claiming Superpowers is **installed**:
-1. The selected **developer** harness actually loads Superpowers and can list/invoke a skill.
+Before claiming vendor **Superpowers is installed and activated**:
+1. The coding agent can load the repo's `academic-agent-development` skill (or read it as a fallback), and the selected **developer** harness separately loads the official Superpowers plugin with a visible `using-superpowers` or other vendor skill. Loading the repo skill alone does not prove the plugin is installed.
 2. The app's OpenCode **runtime** test environment does not inherit the Superpowers development plugin or unexpected paid/helper tools.
 3. Running code/tests—not the presence of this file—establishes implementation progress.
 

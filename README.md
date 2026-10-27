@@ -53,7 +53,7 @@ The experience is designed around **the agent independently completing work whil
 
 ### Development workflow
 
-For coding the application, use the established requirements and the [Superpowers-aware development workflow](docs/DEVELOPMENT_WORKFLOW.md) when the development harness supports it. The Superpowers coding plugin is **not** a production academic skill or a dependency of the OpenCode-free-only runtime.
+Every coding agent should begin with [AGENTS.md](AGENTS.md) and load the **native [academic-agent-development skill](.agents/skills/academic-agent-development/SKILL.md)**; it checks for the official [Superpowers](https://github.com/obra/superpowers) plugin and applies an appropriately sized coding/test workflow. [Installation and verification](docs/DEVELOPMENT_WORKFLOW.md) depend on the actual coding harness. These are **developer tools**, not production academic skills or OpenCode runtime dependencies.
 
 
 ### Technical direction (preferred, not sacred)

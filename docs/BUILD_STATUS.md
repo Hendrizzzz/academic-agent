@@ -18,7 +18,7 @@
 
 **Current implementation issue:** [#1 — First real OpenCode-free-only academic workflow](https://github.com/Hendrizzzz/academic-agent/issues/1). No code is claimed implemented by opening this issue.
 
-**Developer workflow:** [Superpowers setup and coding practice](DEVELOPMENT_WORKFLOW.md) is documented for supported development harnesses. This does **not** confirm Superpowers is installed on the student's machine or that an app runtime exists. General/course-specific academic skills are planned, **not implemented**.
+**Developer workflow:** The repository now includes a **discoverable native** [`academic-agent-development` skill](../.agents/skills/academic-agent-development/SKILL.md), with mandatory entry instructions in [AGENTS.md](../AGENTS.md) and [Superpowers installation/verification](DEVELOPMENT_WORKFLOW.md). The external vendor plugin is **not verified installed or activated on the student's machine**. General and course-specific **product academic skills** remain planned, **not implemented**. No application runtime has been created by this documentation change.
 
 
 ## Current implementation objective

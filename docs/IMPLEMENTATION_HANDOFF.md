@@ -9,6 +9,9 @@
 - **For later focused work**, read only the relevant spec sections and source files. Never automatically load the full 316-report research archive, all historical chats or the raw private Classroom reconnaissance. Consult selected research only if it answers a live technical question.
 - Share durable handoffs as real files/commits and concise status, not repeated giant prompt attachments. ChatGPT Projects and an extra retrieval service are optional, not dependencies.
 
+**Coding-session entry:** Load the repository-local [`academic-agent-development`](../.agents/skills/academic-agent-development/SKILL.md) skill through native Codex/OpenCode skill discovery (or read the file if unavailable). Verify official Superpowers installation separately in the development harness; never confuse that plugin with the planned student-facing academic skill layer. Do not redo already approved product decisions.
+
+
 ## Mission
 
 **Build an actual, beautiful Windows-first, proactive autonomous academic agent that works without the student supervising or individually prompting routine coursework.** An intelligent lead **prefers supported ChatGPT web-chat workers**, with Sol-like planning and Luna-like Chrome/Brave/native browser operators as a starting pattern; it can dynamically choose free OpenCode, optional enabled Codex or combinations. It must **independently run current OpenCode free models** end-to-end, prepare and verify genuine editable local files, give permitted chat workers necessary complete task documents, preserve durable project state and provide calm review/revision UI. **Private preparation is default; opt-in configured school submission is a first-release product capability** through a separately authorized executor and verified receipts. Never add spending or pretend unsupported browser features work.

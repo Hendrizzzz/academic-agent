@@ -2,6 +2,13 @@
 
 **Build the real application.** This is not a research task queue or a mock dashboard project. Read [docs/DECISIONS.md](docs/DECISIONS.md) and the assigned task/current code first. Use relevant portions of PRD, SDD and TDD when needed; broad first-architecture tasks can read them in full.
 
+## Start here — developer skill activation
+
+**For every new or resumed coding task, first load [`academic-agent-development`](.agents/skills/academic-agent-development/SKILL.md).** Codex and supported OpenCode versions discover this repository-local `.agents/skills/.../SKILL.md` using their native skill systems. Invoke it through the harness's skill tool; if the harness cannot load project skills, read the file directly before editing code.
+
+That skill checks whether the **official obra/superpowers** coding plugin is actually installed in the current *development* harness. When available, load the upstream `using-superpowers` entry (or the installed plugin's equivalent) and appropriate skills; when absent, follow [development setup](docs/DEVELOPMENT_WORKFLOW.md), report the missing integration honestly, and continue focused implementation/testing. **Repository skill discovery is not proof that an external plugin is installed or that every AI client auto-invokes it.** The orchestrator should verify activation at session start.
+
+
 ## Locked outcomes
 
 - A premium **proactive autonomous academic agent, not a prompt-by-prompt assistant**: independently discovers authorized Classroom work including Stream/PDFs, interprets changing requirements, plans/delegates/researches/builds **actual editable local artifacts**, checks/revises, preserves semester context and resumes after restarts. Do not require the student to initiate each task or review every deliverable; only genuine blockers or **their own configured submission/review policy** interrupt. Optionally submit eligible work when explicitly configured.
@@ -17,7 +24,7 @@ Preferred initial stack: Electron/React/TypeScript desktop; separately managed N
 
 ## Development workflow (separate from product runtime)
 
-Use [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) for the [obra/superpowers](https://github.com/obra/superpowers) coding workflow in a supported Codex/OpenCode **development** harness. Where installed, apply its appropriate planning, test-driven development, debugging and verification skills to actual engineering work. **Existing PRD/SDD/product decisions are already approved**; don't restart broad brainstorming, request approval of settled details or delay the first runnable vertical slice merely to perform a ceremony. Adapt planning depth to the task, write real tests and check results before claiming success.
+The repository-local [development skill](.agents/skills/academic-agent-development/SKILL.md) is the **actual discoverable entry point**; [docs/DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) documents external [obra/superpowers](https://github.com/obra/superpowers) installation, validation and isolation. Use relevant real Superpowers skills *when installed* and keep already-approved architecture settled. Don't block coding or claim vendor-plugin execution when only this local skill was loaded.
 
 **Product academic skills are future capabilities, not this development plugin.** The app will eventually use general academic skills and course-specific skills grounded in student/course/project memory, but do not build that library now. Never inject Superpowers or arbitrary coding plugins into the OpenCode runtime executing student coursework; developer harness tooling and product worker configuration must remain separate.
 
