@@ -31,6 +31,14 @@ Change a status only when supported by a runnable command, artifact, test, or ob
 
 **Research source:** [Private academic-agent-research](https://github.com/Hendrizzzz/academic-agent-research) (historical evidence; not the active build).
 
+## Implementation planning package — 2026-10-28
+
+- Added [implementation plan P1](implementation/MASTER_PLAN.md), six executable milestone plans, shared contracts, baseline/requirement mapping, blocker/resume protocol and independent-review/implementer prompts. **DRAFT — AWAITING INDEPENDENT REVIEW** by Claude Code Opus 5.5; no approval received and no application features implemented by this planning work.
+- Inspected base `e38c603`, Issue #1 and the approved specifications. Node v24.19.0 and OpenCode v2.1.4 are installed; CLI help was inspected, but no model inference, browser worker, Classroom connection, renderer or submission was exercised.
+- Ran `node tools/development/bootstrap-superpowers.mjs install` and `check`: 15 developer skill links are readable. Read pinned upstream entry/planning skills through the file fallback; native harness activation remains unverified.
+- Ran `node --test tests/superpowers-bootstrap.test.mjs`: **3 passed, 1 failed**. The missing/wrong-link fixture fails at line 38 with Windows `EPERM` creating a symlink. This does not establish application test coverage. See [baseline evidence](implementation/BASELINE.md) for commands, limits and the owning implementation task.
+- Next action: independently review the exact draft planning commit using [REVIEW_PACKET.md](implementation/REVIEW_PACKET.md). After actual approval, the separate implementer starts M1-01 and completes the real free-only artifact/desktop/recovery proof through M1-07.
+
 ## Developer Superpowers repository integration — 2026-10-27
 
 - Pinned the **official** `obra/superpowers` v7.0.1 commit `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` as a developer-only Git submodule at `tools/development/obra-superpowers`; no upstream code was copied into student runtime.
