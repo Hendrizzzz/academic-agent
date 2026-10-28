@@ -9,6 +9,7 @@
 | P1 | `66d321cfe466890014114e523c677fc13132745a` | Lead planner | **Independent** review by Claude Code Opus 5.5: REVISION REQUIRED ([report](reviews/66d321c-opus.md), commit `d0a849ab032ea8b602001781ff0e703f1cec7b8a`, preserved unchanged) |
 | P2 | `1abc99e83b920eb9e2711a2bfbae9476f5bb1d38` | Lead planner | Dispositions for F-01–F-24 in [reviews/66d321c-dispositions.md](reviews/66d321c-dispositions.md). Reconciled by the same reviewer in P3 |
 | P3 | `da0370bb0682b9e8661f0398e543f5f9560b7dc3` (+ a lineage-only commit recording this SHA) | Claude Code Opus 5.5, acting as **final plan editor** | **Self-check only.** [Final reconciliation](reviews/1abc99e-final-reconciliation.md) |
+| P3.1 | Head of `codex/implementation-planning` | Same editor, at the owner's request | Handoff-only: development orchestration, session protocol, Resume Prompt. **Self-check only** |
 
 ## What each judgement is, plainly
 
@@ -32,7 +33,7 @@ Before releasing, confirm that you accept:
 3. **Pending decision F-13.** If no supported browser-chat mechanism exists, the browser target stays an explicit release blocker while the independent OpenCode path proceeds. Changing release scope needs your explicit decision.
 4. **Answered decision F-14.** Unknown retention/training terms block real coursework.
 
-**To release:** reply with "Release <full commit SHA> to implementation", optionally with scope notes. Record it in IMPLEMENTER_HANDOFF's release table and use its Implementer Start Prompt.
+**To release:** reply with "Release <full head SHA of codex/implementation-planning> to implementation", optionally with scope notes. Record it in IMPLEMENTER_HANDOFF's release table and use its Implementer Start Prompt.
 
 ## Optional independent check of the P3 delta
 

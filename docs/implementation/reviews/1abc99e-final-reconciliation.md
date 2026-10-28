@@ -10,6 +10,7 @@
 | Original review | The same reviewer independently reviewed P1 (`66d321c`); that report is preserved unchanged in [66d321c-opus.md](66d321c-opus.md) |
 | This document | (1) reconciles the planner's P2 (`1abc99e`) against that review; (2) records the defects the reviewer then **corrected directly** as final plan editor (P3) |
 | P3 content commit | `da0370bb0682b9e8661f0398e543f5f9560b7dc3` |
+| P3.1 | Handoff-only addition at the owner's request: development orchestration (one lead, worktree-isolated helpers, risk-based assignment, cross-family review), OpenCode development cost safety, session stop/handoff protocol and Resume Prompt. No plan content changed; reviewer-authored, self-checked |
 | Independence | The P2 reconciliation is independent of P2's author. **The P3 edits are reviewer-authored and only self-checked; they were not independently reviewed.** |
 | Superpowers | Not natively active in this harness; vendor skill files were consulted by direct read only |
 | Not done | No model inference, login, account/permission change, shared-service start, package installation, school access or application code change |

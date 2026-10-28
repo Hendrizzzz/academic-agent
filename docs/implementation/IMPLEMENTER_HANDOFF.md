@@ -13,7 +13,7 @@
 
 | Field | Value |
 |---|---|
-| P3 content commit | `da0370bb0682b9e8661f0398e543f5f9560b7dc3`. The following lineage-only commit records this SHA and changes no plan content; release the branch head that contains both |
+| P3 content commit | `da0370bb0682b9e8661f0398e543f5f9560b7dc3`, followed by a lineage-only commit and the P3.1 handoff commit (development orchestration, session protocol and Resume Prompt; no plan content change). Release the **current head of `codex/implementation-planning`**, which contains all three |
 | Owner release of an exact commit | **not yet given** |
 | Released plan commit | **none** |
 | Implementation authorized | **no** |
@@ -114,6 +114,46 @@ Keep it short and update it as evidence arrives. It is not a second architecture
 7. Run the headless engine launch/reopen procedure; record the outputs and the DB location.
 8. Commit with evidence, then proceed to M1-02.
 
+## Development orchestration and session protocol
+
+These rules govern the **development** harness only (for example Codex CLI as lead, with helper agents from Codex, Claude Code or OpenCode). They never configure the product runtime, and no developer tool, skill or config is used to run student coursework.
+
+**One lead, many bounded helpers.**
+- One lead session owns the plan, the implementation branch, task notes, merges and BUILD_STATUS. Helpers never commit to the implementation branch directly.
+- Each helper gets one task slice, its own git worktree and branch, and a written brief: task ID, files it may change, the Done-when cases it must make pass, and the prohibitions below. Two helpers never write the same files at once.
+- The lead reviews every helper diff against the task's Done-when block, reruns the named command and merges only passing work.
+- If Superpowers is natively active in the lead harness, use `subagent-driven-development` and `using-git-worktrees` for this loop. Otherwise follow the same steps by hand. Report which applies; never claim plugin execution that did not happen.
+
+**Assignment by risk.**
+
+| Work | Who writes it | Review |
+|---|---|---|
+| M1-01 store/CAS/IPC, M1-02 private runtime/cost gate/DPAPI, M1-03 confinement, M1-05 publication, M2 recovery fencing, all of M6 | The lead (strongest available model) | A second reviewer from a different model family checks the diff against Done-when and CONTRACTS |
+| Fixtures, test scaffolding from named Done-when cases, UI components, docs, read-only investigation and schema/API lookups | Cheaper helpers | Lead review before merge |
+
+Never call a development helper "Luna" or "Sol" in commits, notes or code. Those names belong to the product's worker roles.
+
+**Prohibitions in every helper brief.**
+- No live model runs for the product, no provider sign-in, no OAuth, no Classroom access and no school writes. Live steps belong to the lead, with the owner present when a gate requires it.
+- Never touch the app's runtime profile, private evidence or the product's isolated OpenCode data.
+- Never commit credentials, private school data or runtime data.
+
+**OpenCode as a development helper (cost safety).**
+- On this machine the implicit OpenCode default model is **paid** (OpenRouter), and the shared background service ignores per-call environment, including the launcher's `OPENCODE_CONFIG`.
+- Always run development OpenCode with `--standalone` and an explicit `--model`; never rely on the default. The developer launcher accepts extra arguments after `opencode`.
+- Use a route listed as free at **every** cost tier. On 2026-10-28 the catalog listed `opencode/deepseek-v4.1-flash-free` and `opencode/mimo-v2.6-flash-free` as free. `openrouter/deepseek/deepseek-v4.1-flash-1017` and the other non-`-free` DeepSeek Flash routes are **paid**. Recheck the catalog before use, because free status changes.
+- Free providers may retain or train on prompts. Sending repository code to them is the owner's choice. Real coursework is never sent through development tooling.
+
+**Session boundaries.** The repository is the handoff; no chat transcript is needed.
+- **Stop** the session when any of these happens: a task's Done-when is met and committed; context is heavy (roughly two-thirds used) or the session starts losing detail; a step needs the owner (release, account, payment, OAuth, test course, scope decision); or BLOCKER_PROTOCOL applies.
+- **Before stopping:**
+  1. Commit or explicitly stash all work. Never leave uncommitted changes as the only record.
+  2. Update `docs/implementation/tasks/<task-id>.md` with the last verified checkpoint (commit SHA and evidence), what is in progress, the exact next step and open questions.
+  3. Update BUILD_STATUS only for verified behavior.
+  4. Push the implementation branch.
+  5. End with a short handoff message: branch, head SHA, task ID, checkpoint, next step, blockers and anything waiting on the owner.
+- A fresh session starts from the Resume Prompt below. It trusts committed evidence, not the previous session's claims.
+
 ## Implementer Start Prompt
 
 ```text
@@ -157,6 +197,35 @@ prohibited consumer scraping, shared OpenCode service, copied global auth, or
 unconfigured school writes. Unknown retention/training terms block real
 coursework. Escalate significant blockers with BLOCKER_PROTOCOL's prompt,
 continue safe independent work and resume from the last verified checkpoint.
+
+Your first commit on the implementation branch records the owner release in the
+IMPLEMENTER_HANDOFF release table (documentation only). You are the lead: follow
+"Development orchestration and session protocol" for helpers, OpenCode cost
+safety and stopping. Stop at a committed task boundary, heavy context or an
+owner-gated step, and end with the handoff message that section defines.
 ```
 
 The owner fills in the release placeholders. Change the checkpoint line only to reflect genuinely verified work.
+
+## Resume Prompt (every later session)
+
+```text
+You are continuing as the lead implementer of Academic Agent.
+Repository: https://github.com/Hendrizzzz/academic-agent
+Released plan commit: <full SHA from the release table>
+Implementation branch: <branch>
+Previous session handoff: <paste the previous session's handoff message, or "none">
+
+Check out the implementation branch and pull. Inspect git status and the log.
+Read root AGENTS.md and load academic-agent-development (native or file
+fallback). Read docs/implementation/IMPLEMENTER_HANDOFF.md (including the
+orchestration and session protocol), docs/BUILD_STATUS.md and the current
+docs/implementation/tasks/<task-id>.md. Read the plan files, milestone and
+specs only as the current task needs them.
+
+Trust committed evidence over the handoff text: verify the last checkpoint by
+rerunning its Done-when command before building on it. Resolve any pending
+publication journal or uncertain remote mutation first. Then continue the next
+step in the task note, following the same rules, prohibitions and stopping
+protocol as the Implementer Start Prompt.
+```

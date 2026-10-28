@@ -6,11 +6,11 @@
 
 1. **P1** (`66d321c`), planner draft. It received an independent review from Claude Code Opus 5.5: **REVISION REQUIRED**, report preserved in [reviews/66d321c-opus.md](reviews/66d321c-opus.md).
 2. **P2** (`1abc99e`), planner revision with [dispositions](reviews/66d321c-dispositions.md).
-3. **P3**, finalized by the same reviewer, who corrected the remaining defects directly; see the [final reconciliation](reviews/1abc99e-final-reconciliation.md).
+3. **P3**, finalized by the same reviewer, who corrected the remaining defects directly; see the [final reconciliation](reviews/1abc99e-final-reconciliation.md). **P3.1** adds only the development orchestration and session protocol and a Resume Prompt to IMPLEMENTER_HANDOFF.
 
 **What is and is not independent:** the P1 review was independent. The P3 edits are reviewer-authored and were only self-checked; no one independently reviewed them.
 
-**Release:** implementation starts only after the owner explicitly releases the exact P3 commit. Record that release in IMPLEMENTER_HANDOFF.
+**Release:** implementation starts only after the owner explicitly releases the exact commit at the head of the plan branch (P3 or later). Record that release in IMPLEMENTER_HANDOFF.
 
 **Goal:** Deliver the approved proactive Windows academic agent through recoverable, independently verifiable vertical slices.
 
