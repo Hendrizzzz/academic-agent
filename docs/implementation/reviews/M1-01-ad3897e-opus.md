@@ -246,4 +246,3 @@ Next: rerun this checkpoint, close remaining mandatory findings (especially L1,
 WAL/error handling and nonce retirement coverage), then request the same different-
 family reviewer to assess the fixes and missing evidence against the final range.
 Do not start M1-02 or call M1-01 complete yet. No owner decision is pending.
-
