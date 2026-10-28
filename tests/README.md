@@ -1,5 +1,15 @@
 # Application tests
 
-No application tests have been executed yet.
+Use host Node 24.19.0: `npm run test:unit`, `npm run test:integration`, and
+`npm run typecheck`. Engine tests use `node --test` on erasable TypeScript.
 
-Create small, meaningful checks alongside real implementation: (1) full effective OpenCode free-only routing, (2) generated artifact content/format, (3) restart recovery, (4) no school write/submit route, (5) truthful source/change states, and (6) essential Today/Folio/Upcoming behavior. The historical research test suite lives only in the private research archive.
+Integration tests use synthetic SQLite migration/CAS/publication fixtures and
+real local Windows named-pipe/ACL/headless-process checks. Passing tests remove
+their own temporary profiles outside the checkout. The headless test prints
+sanitized database/ID evidence before cleanup.
+
+Tests perform no inference, school access, credential onboarding or school
+writes. `smoke:free` is a separate LIVE_BLOCKED placeholder. No desktop E2E or
+real academic deliverable is claimed. Developer bootstrap tests remain separate
+in `superpowers-bootstrap.test.mjs`; their historical Windows symlink failure
+has not been fixed by M1-01.

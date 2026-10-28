@@ -1,17 +1,18 @@
 # Implementation status
 
-**Status:** Repository starter prepared. **No runnable academic agent implemented yet.**
+**Status:** M1-01 in progress: runnable headless storage/IPC foundation.
+**No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |
 |---|---|---|
 | Electron desktop UI | Not implemented | Launch window with actual Today/Folio data |
-| Persistent local background agent | Not implemented | Job survives window closure and resumes on restart |
+| Persistent local background agent | Headless storage/IPC and synthetic process restart verified; desktop supervision pending | Job survives window closure and resumes on restart |
 | Browser-chat workforce | Not implemented | Confirm supported Chrome/Brave/native browser harness, real permissioned document attachment and verified artifact/result return |
 | Standing document handoff | Specified, not implemented | Give relevant rubrics/PDFs/prior files to eligible workers with no unnecessary approval loops |
 | OpenCode free-model discovery | Not implemented | Fetch live configured model list; verify all effective routes are free |
 | Autonomous assignment execution | Not implemented | Without per-task prompt or mandatory review, proactively discover/plan/create/check/save real work using an eligible execution route; independent OpenCode free-only proof |
 | Classroom source access | Not verified on user's device | Authorized read-only Classwork + Stream + PDF source or explicit access blocker |
-| Project memory and revision | Not implemented | Persist instructions/artifact/progress and resume after interruption |
+| Project memory and revision | Scoped storage, immutable requirements and synthetic checkpoint reopen verified; coursework integration pending | Resume actual academic work from persisted context |
 | Real quality verification | Not implemented | Format/render + task-specific rubric and source checks |
 | Independent submission modes | Specified, not implemented | LOCAL_ONLY default auto-submit OFF; REVIEW_THEN_SUBMIT holds only school write; AUTO_SUBMIT for scoped preauthorized eligible destination and native receipt; no blind retry |
 | Cost and external-action boundaries | Specified, not tested | No unapproved paid route, no unconfigured school write, no data leakage |
@@ -100,6 +101,25 @@ and independent cross-family review are outstanding. No desktop, live model,
 bundled production engine, school connectivity or M1 completion is claimed.
 The free smoke entry is explicitly LIVE_BLOCKED. Developer skills were read via
 file fallback; link checks pass but native plugin activation is unverified.
+
+## Expanded M1-01 storage/IPC checkpoint — 2026-10-29
+
+Schema v2 migration/records and revision-wide active-attempt guards are implemented.
+The headless Windows engine verifies private profile ACLs, acquires a named-pipe
+singleton before token/DB access, performs mutual HMAC authentication and reopens
+synthetic checkpointed work with old attempts fenced. Recovery quarantines orphan
+bytes and detects missing/corrupt files while retaining history/prior versions.
+
+Verified on host Node 24.19.0: targeted storage/IPC tests **23 passed**, integration
+suite **24 passed**, unit **1 passed**, typecheck exit 0. See
+[evidence and limits](implementation/evidence/M1-01-ipc-2026-10-29.md).
+
+**M1-01 remains in progress.** `build` still only typechecks; runnable distribution
+staging and independent cross-family review remain. Production Node bundling/
+upstream provenance/license verification is unfinished (required before M4).
+No desktop, live model, actual academic deliverable, school access/write or M1
+completion is claimed. Native Superpowers activation remains unverified; file
+fallback and 15 readable link checks only. No owner decision blocks local work.
 
 ## Developer Superpowers repository integration — 2026-10-27
 

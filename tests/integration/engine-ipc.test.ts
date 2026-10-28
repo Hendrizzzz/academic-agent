@@ -1,0 +1,237 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHmac, randomBytes, createHash } from 'node:crypto';
+import { createConnection, createServer } from 'node:net';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { listenPipe } from '../../apps/agent/src/transport/pipe-server.ts';
+
+interface EndpointRecord { version: number; endpoint: string; profileId: string; launchId: string; token: string; expiresAt: string }
+const main = new URL('../../apps/agent/src/main.ts', import.meta.url);
+function proof(r: EndpointRecord, role: string, client: string, server: string) {
+  return createHmac('sha256', Buffer.from(r.token, 'hex')).update(JSON.stringify(['academic-agent-ipc-v1', role, r.profileId, r.launchId, client, server, r.expiresAt])).digest('hex');
+}
+async function launch(root: string) {
+  const child = spawn(process.execPath, [fileURLToPath(main), '--profile-root', root], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  let output = '', errors = '';
+  child.stdout.on('data', b => output += String(b));
+  child.stderr.on('data', b => errors += String(b));
+  const exited = once(child, 'exit');
+  const stop = async () => { if (child.exitCode === null && child.signalCode === null) child.kill(); await exited; };
+  try {
+    for (let i = 0; i < 200; i++) {
+      if (output.includes('"ready"')) {
+        const record = JSON.parse(readFileSync(join(root, 'endpoint.json'), 'utf8')) as EndpointRecord;
+        return { child, exited, crash: stop, output: () => output, record,
+          async stop() {
+            if (child.exitCode !== null || child.signalCode !== null) return;
+            const client = await authenticate(record);
+            try {
+              client.send({ id: 'quit', op: 'engine.stop' });
+              await Promise.race([exited, delay(3000, undefined, { ref: false }).then(() => { throw new Error('GRACEFUL_EXIT_TIMEOUT'); })]);
+              assert.equal(child.exitCode, 0);
+            } finally { client.socket.destroy(); await stop(); }
+          },
+        };
+      }
+      if (child.exitCode !== null) throw new Error(`ENGINE_EXIT_${child.exitCode}: ${errors}`);
+      await delay(50);
+    }
+    throw new Error('ENGINE_START_TIMEOUT: ' + errors);
+  } catch (error) { await stop(); throw error; }
+}
+async function connect(record: EndpointRecord) {
+  const socket = createConnection(record.endpoint);
+  socket.on('error', () => {});
+  await once(socket, 'connect');
+  let buffer = '';
+  const lines: unknown[] = [];
+  socket.on('data', b => {
+    buffer += String(b);
+    let index: number;
+    while ((index = buffer.indexOf('\n')) >= 0) { lines.push(JSON.parse(buffer.slice(0, index))); buffer = buffer.slice(index + 1); }
+  });
+  return {
+    socket,
+    send(value: unknown) { socket.write(JSON.stringify(value) + '\n'); },
+    async receive() {
+      for (let i = 0; i < 100; i++) { if (lines.length) return lines.shift() as Record<string, unknown>; if (socket.destroyed) return undefined; await delay(10); }
+      throw new Error('RESPONSE_TIMEOUT');
+    },
+  };
+}
+async function authenticate(r: EndpointRecord) {
+  const c = await connect(r), clientNonce = randomBytes(32).toString('hex');
+  c.send({ type: 'hello', version: 1, profileId: r.profileId, launchId: r.launchId, clientNonce });
+  const challenge = await c.receive();
+  assert.equal(challenge?.type, 'challenge');
+  const serverNonce = String(challenge?.serverNonce);
+  assert.equal(challenge?.proof, proof(r, 'server', clientNonce, serverNonce));
+  c.send({ type: 'authenticate', proof: proof(r, 'client', clientNonce, serverNonce) });
+  assert.equal((await c.receive())?.type, 'authenticated');
+  return c;
+}
+test('second-engine-eaddrinuse-exits', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const first = await launch(root);
+  try {
+    const before = readFileSync(join(root, 'endpoint.json'), 'utf8');
+    await assert.rejects(launch(root), /EADDRINUSE/);
+    assert.equal(readFileSync(join(root, 'endpoint.json'), 'utf8'), before);
+    const client = await authenticate(first.record);
+    try { client.send({ id: 'ping', op: 'ping' }); assert.equal((await client.receive())?.ok, true); }
+    finally { client.socket.destroy(); }
+  } finally { await first.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('auth-before-any-data', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  try {
+    for (const value of [{ id: 'q', op: 'work.get', workId: 'private' }, { type: 'hello', version: 1, profileId: 'other-profile', launchId: engine.record.launchId, clientNonce: randomBytes(32).toString('hex') }]) {
+      const c = await connect(engine.record);
+      try { c.send(value); assert.equal(await c.receive(), undefined); }
+      finally { c.socket.destroy(); }
+    }
+    assert.ok(!engine.output().includes(engine.record.token));
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('wrong-or-stale-token-rejected', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  let engine = await launch(root);
+  const stale = engine.record;
+  try {
+    const bad = await connect(engine.record), nonce = randomBytes(32).toString('hex');
+    try {
+      bad.send({ type: 'hello', version: 1, profileId: stale.profileId, launchId: stale.launchId, clientNonce: nonce });
+      const challenge = await bad.receive();
+      bad.send({ type: 'authenticate', proof: proof({ ...stale, token: '00'.repeat(32) }, 'client', nonce, String(challenge?.serverNonce)) });
+      assert.equal(await bad.receive(), undefined);
+    } finally { bad.socket.destroy(); }
+    await engine.stop(); engine = await launch(root);
+    assert.notEqual(engine.record.token, stale.token);
+    const c = await connect(stale);
+    try { c.send({ type: 'hello', version: 1, profileId: stale.profileId, launchId: stale.launchId, clientNonce: randomBytes(32).toString('hex') }); assert.equal(await c.receive(), undefined); }
+    finally { c.socket.destroy(); }
+    const valid = await authenticate(engine.record); valid.socket.destroy();
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('prebound-pipe-does-not-touch-token-or-database', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const hash = createHash('sha256').update(realpathSync.native(resolve(root)).toLowerCase()).digest('hex');
+  const server = createServer(socket => socket.destroy());
+  server.listen('\\\\.\\pipe\\academic-agent-' + hash);
+  await once(server, 'listening');
+  writeFileSync(join(root, 'endpoint.json'), 'sentinel');
+  try {
+    await assert.rejects(launch(root), /EADDRINUSE/);
+    assert.equal(readFileSync(join(root, 'endpoint.json'), 'utf8'), 'sentinel');
+    assert.equal(existsSync(join(root, 'engine.sqlite')), false);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }); }
+});
+test('headless-persist-reopen-and-reject-old-attempt', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  let engine = await launch(root);
+  let c = await authenticate(engine.record);
+  async function call(op: string, args: Record<string, unknown> = {}) {
+    c.send({ id: op, op, ...args });
+    const response = await c.receive(); assert.equal(response?.ok, true, JSON.stringify(response)); return response?.result as Record<string, unknown>;
+  }
+  try {
+    await call('project.create', { projectId: 'synthetic-project' });
+    await call('revision.create', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
+    const work = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
+    const fence = await call('attempt.claim', { workId: work.id });
+    const checkpoint = await call('checkpoint.write', { fence, payload: { nextAction: 'write', completedSteps: ['read'] } });
+    c.socket.destroy(); await engine.crash(); engine = await launch(root); c = await authenticate(engine.record);
+    const reopened = await call('work.get', { workId: work.id });
+    assert.equal(reopened.id, work.id); assert.equal(reopened.requirement_revision_id, 'synthetic-revision');
+    assert.equal(reopened.state, 'RETRYING');
+    const restored = await call('checkpoint.get', { checkpointId: checkpoint.id });
+    assert.deepEqual(restored.data, { nextAction: 'write', completedSteps: ['read'] });
+    const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
+    assert.equal(duplicate.id, work.id);
+    c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
+    assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
+    c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
+    assert.equal((await c.receive())?.error, 'INVALID_REQUEST');
+    t.diagnostic(JSON.stringify({ database: join(root, 'engine.sqlite'), workId: work.id, checkpointId: checkpoint.id, requirementRevisionId: reopened.requirement_revision_id, reopenedState: reopened.state, staleCheckpointRejected: true, cleanup: 'fixture removed after test' }));
+  } finally { c.socket.destroy(); await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+function powershell(script: string, input: string) {
+  return spawnSync(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32/WindowsPowerShell/v1.0/powershell.exe'), ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { input, encoding: 'utf8', windowsHide: true, timeout: 10000 });
+}
+test('profile-and-token-have-current-user-private-windows-acls', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic ipc '));
+  const engine = await launch(root);
+  try {
+    const check = powershell(`$ErrorActionPreference='Stop'
+      $root=[Console]::In.ReadToEnd()
+      $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+      $rootAcl=[IO.Directory]::GetAccessControl($root)
+      if (-not $rootAcl.AreAccessRulesProtected) { exit 2 }
+      foreach ($path in @([IO.Path]::Combine($root,'endpoint.json'),[IO.Path]::Combine($root,'engine.sqlite'))) {
+        $acl=[IO.File]::GetAccessControl($path)
+        if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid) { exit 3 }
+        foreach ($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) {
+          if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -notin @($sid,'S-1-5-18')) { exit 4 }
+        }
+      }
+      [Console]::Out.Write('PRIVATE_ROOT_TOKEN_DB_VERIFIED')`, root);
+    assert.equal(check.status, 0, check.stderr); assert.equal(check.stdout, 'PRIVATE_ROOT_TOKEN_DB_VERIFIED');
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('profile-refuses-preexisting-broad-child-acl', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  writeFileSync(join(root, 'endpoint.json'), 'sentinel');
+  try {
+    const setup = powershell(`$ErrorActionPreference='Stop'
+      $path=[IO.Path]::Combine([Console]::In.ReadToEnd(),'endpoint.json')
+      $acl=[IO.File]::GetAccessControl($path)
+      $acl.SetAccessRuleProtection($true,$true)
+      $everyone=[Security.Principal.SecurityIdentifier]::new('S-1-1-0')
+      $rule=[Security.AccessControl.FileSystemAccessRule]::new($everyone,'Read','Allow')
+      [void]$acl.AddAccessRule($rule)
+      [IO.File]::SetAccessControl($path,$acl)`, root);
+    assert.equal(setup.status, 0, setup.stderr);
+    await assert.rejects(launch(root), /PROFILE_PRIVACY_UNAVAILABLE/);
+    assert.equal(readFileSync(join(root, 'endpoint.json'), 'utf8'), 'sentinel');
+    assert.equal(existsSync(join(root, 'engine.sqlite')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+test('nonce-reuse-reflection-and-malformed-frames-rejected', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  try {
+    const nonce = randomBytes(32).toString('hex');
+    const hello = { type: 'hello', version: 1, profileId: engine.record.profileId, launchId: engine.record.launchId, clientNonce: nonce };
+    const first = await connect(engine.record);
+    try { first.send(hello); const challenge = await first.receive(); first.send({ type: 'authenticate', proof: challenge?.proof }); assert.equal(await first.receive(), undefined); }
+    finally { first.socket.destroy(); }
+    const replay = await connect(engine.record);
+    try { replay.send(hello); assert.equal(await replay.receive(), undefined); }
+    finally { replay.socket.destroy(); }
+    for (const bytes of ['{broken}\n', 'a'.repeat(16385), 'null\n']) {
+      const c = await connect(engine.record);
+      try { c.socket.write(bytes); assert.equal(await c.receive(), undefined); }
+      finally { c.socket.destroy(); }
+    }
+    const valid = await authenticate(engine.record); valid.socket.destroy();
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('expired-launch-token-cannot-authenticate', async () => {
+  const endpoint = '\\\\.\\pipe\\academic-agent-test-' + randomBytes(16).toString('hex');
+  const server = await listenPipe(endpoint);
+  let queries = 0;
+  const record = { version: 1 as const, endpoint, profileId: 'expired', launchId: 'old', token: randomBytes(32).toString('hex'), issuedAt: '2000-01-01T00:00:00Z', expiresAt: '2000-01-02T00:00:00Z', pid: process.pid };
+  server.activate(record, () => { queries++; return {}; });
+  const c = await connect(record);
+  try {
+    c.send({ type: 'hello', version: 1, profileId: record.profileId, launchId: record.launchId, clientNonce: randomBytes(32).toString('hex') });
+    assert.equal(await c.receive(), undefined); assert.equal(queries, 0);
+  } finally { c.socket.destroy(); await server.close(); }
+});
