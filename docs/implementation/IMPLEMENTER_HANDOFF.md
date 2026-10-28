@@ -14,9 +14,9 @@
 | Field | Value |
 |---|---|
 | P3 content commit | `da0370bb0682b9e8661f0398e543f5f9560b7dc3`, followed by a lineage-only commit and the P3.1 handoff commit (development orchestration, session protocol and Resume Prompt; no plan content change). Release the **current head of `codex/implementation-planning`**, which contains all three |
-| Owner release of an exact commit | **not yet given** |
-| Released plan commit | **none** |
-| Implementation authorized | **no** |
+| Owner release of an exact commit | Release 99b47e95621f98d9e3ce52b066585701441babd7 to implementation. (Owner instruction, 2026-10-29) |
+| Released plan commit | `99b47e95621f98d9e3ce52b066585701441babd7` |
+| Implementation authorized | **yes**, on `codex/implementation`, created from the released commit |
 
 **Start condition.** An implementer starts only when the owner writes an explicit release naming the exact commit. Record that release in the table above, in a documentation-only commit, before coding.
 
