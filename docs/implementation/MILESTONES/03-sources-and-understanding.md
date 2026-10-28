@@ -1,6 +1,6 @@
 # M3 — Authorized source discovery and grounded requirements
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** Discover formal and embedded obligations, interpret revisions, and show truthful account/surface coverage.
 
@@ -32,11 +32,11 @@ M2 complete. Source discovery never receives submission capabilities. Live acces
 
 **Escalation / downstream:** Unsupported surface → alternate read/import options, never policy bypass. M3-02 consumes coverage/observations; M4 displays capability status.
 
-**Done when — M3-01 (P2):**
+**Done when — M3-01:**
 
-- Named proposed test: `tests/integration/source-auth.test.ts`; cases: `wrong-account-not-empty`, `testing-expiry-needs-auth`, `comments-api-blocked`, `browser-turnin-comment-unsubmit-denied`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/source-auth.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual authorized read/denial, account/surface coverage, OAuth status/expiry and allowed/denied browser action trace. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/source-auth.test.ts`, minimum named cases `wrong-account-not-empty`, `testing-expiry-needs-auth`, `comments-api-blocked`, `browser-turnin-comment-unsubmit-denied`.
+- Command: `node --test tests/integration/source-auth.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actual authorized read/denial, account/surface coverage, OAuth status/expiry and allowed/denied browser action trace.
 
 ## M3-02 — Multi-surface observations and safe extraction
 
@@ -56,11 +56,11 @@ M2 complete. Source discovery never receives submission capabilities. Live acces
 
 **Escalation / downstream:** Missing extraction affects dependent interpretation only; M3-03 consumes evidence/availability, M5 reuses manifests.
 
-**Done when — M3-02 (P2):**
+**Done when — M3-02:**
 
-- Named proposed test: `tests/integration/source-sync.test.ts`; cases: `classwork-stream-linked-once`, `pdf-page-milestone-preserved`, `attachment-denial-visible`, `partial-page-not-all-clear`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/source-sync.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Observation/cursor hashes, source/page links, blocked comments/attachments and unchanged-poll zero inference. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/source-sync.test.ts`, minimum named cases `classwork-stream-linked-once`, `pdf-page-milestone-preserved`, `attachment-denial-visible`, `partial-page-not-all-clear`.
+- Command: `node --test tests/integration/source-sync.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus observation/cursor hashes, source/page links, blocked comments/attachments and unchanged-poll zero inference.
 
 ## M3-03 — Versioned obligations and change propagation
 
@@ -80,11 +80,11 @@ M2 complete. Source discovery never receives submission capabilities. Live acces
 
 **Escalation / downstream:** Consequential unresolved source/policy conflict → scoped HumanAsk. M4 renders evidence/dates; M6 consumes current revision and genuine policy facts.
 
-**Done when — M3-03 (P2):**
+**Done when — M3-03:**
 
-- Named proposed test: `tests/integration/source-change-flow.test.ts`; cases: `teacher-revision-stales-output`, `conflicting-dates-not-guessed`, `inferred-policy-not-enabling-submit`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/source-change-flow.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Prior/current requirement hashes, evidence/conflicts, scoped stale/revision and evidenceKind for interpreted policy. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/source-change-flow.test.ts`, minimum named cases `teacher-revision-stales-output`, `conflicting-dates-not-guessed`, `inferred-policy-not-enabling-submit`.
+- Command: `node --test tests/integration/source-change-flow.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus prior/current requirement hashes, evidence/conflicts, scoped stale/revision and evidenceKind for interpreted policy.
 
 ## M3-04 — Autonomous multi-course source proof
 
@@ -103,11 +103,11 @@ M2 complete. Source discovery never receives submission capabilities. Live acces
 
 **Escalation / downstream:** Account/provider blocks follow BLOCKER_PROTOCOL while M4/M5 continue. Handoff includes coverage/cursors, observation/requirement hashes, links, dates/conflicts, actual reads/denials, restart and no-mutation evidence.
 
-**Done when — M3-04 (P2):**
+**Done when — M3-04:**
 
-- Named proposed test: `tests/integration/source-autonomy.test.ts`; cases: `stream-only-work-prepared`, `partial-source-restart-preserved`, `credentials-excluded`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/source-autonomy.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Multi-course production-path source-to-output results, actual eligible inference, actual live surfaces or explicit gaps. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/source-autonomy.test.ts`, minimum named cases `stream-only-work-prepared`, `partial-source-restart-preserved`, `credentials-excluded`.
+- Command: `node --test tests/integration/source-autonomy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus multi-course production-path source-to-output results, actual eligible inference, actual live surfaces or explicit gaps.
 
 
 ## Completion checkpoint

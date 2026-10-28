@@ -1,8 +1,16 @@
 # Academic Agent Implementation Plan
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW**
+**Status: P3 FINAL — reviewer-finalized; recommended for owner release; NOT yet released to implementation.**
 
-**Plan revision:** P2, 2026-10-28 (Asia/Manila). P1 received REVISION REQUIRED at `66d321c`; [finding dispositions](reviews/66d321c-dispositions.md) track this targeted revision. P2 approval must name an exact commit and is not received.
+**Plan revision and lineage (2026-10-28, Asia/Manila):**
+
+1. **P1** (`66d321c`), planner draft. It received an independent review from Claude Code Opus 5.5: **REVISION REQUIRED**, report preserved in [reviews/66d321c-opus.md](reviews/66d321c-opus.md).
+2. **P2** (`1abc99e`), planner revision with [dispositions](reviews/66d321c-dispositions.md).
+3. **P3**, finalized by the same reviewer, who corrected the remaining defects directly; see the [final reconciliation](reviews/1abc99e-final-reconciliation.md).
+
+**What is and is not independent:** the P1 review was independent. The P3 edits are reviewer-authored and were only self-checked; no one independently reviewed them.
+
+**Release:** implementation starts only after the owner explicitly releases the exact P3 commit. Record that release in IMPLEMENTER_HANDOFF.
 
 **Goal:** Deliver the approved proactive Windows academic agent through recoverable, independently verifiable vertical slices.
 
@@ -12,7 +20,7 @@
 
 **Spec:** [DECISIONS](../DECISIONS.md), [PRD](../PRD.md), [SDD](../SDD.md), [TDD](../TDD.md), [Issue #1](https://github.com/Hendrizzzz/academic-agent/issues/1).
 
-For future agentic implementers: initialize the repository development skill; use upstream `executing-plans` when available and applicable. This assignment produces plans only. Implementation remains gated on actual independent review or explicit owner approval. No implementation workers are dispatched by this package.
+For future agentic implementers: initialize the repository development skill; use upstream `executing-plans` when available and applicable. This package contains plans only and dispatches no implementation workers. Implementation is gated on the owner's explicit release of the P3 commit.
 
 ## Global constraints
 
@@ -28,7 +36,7 @@ For future agentic implementers: initialize the repository development skill; us
 
 [BASELINE.md](BASELINE.md) records the inspected commit, issue, actual commands and failures. At base `e38c603`, the application directories contain README files only. There is no package manifest, runtime, database, UI or application test suite. Developer bootstrap files and four fixture tests exist. Three passed here; one Windows symlink fixture failed. No live model, browser, Classroom or submission path was exercised.
 
-Authority order: current owner instructions and DECISIONS locked outcomes, PRD product promises, SDD observable contracts, TDD acceptance meaning, then this implementation proposal. Historical research is selective background only. If these conflict, record the exact conflict and follow [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md); do not silently weaken a promise. The older handoff's call to start coding does not override this request's independent planning review gate.
+Authority order: current owner instructions and DECISIONS locked outcomes, PRD product promises, SDD observable contracts, TDD acceptance meaning, then this implementation proposal. Historical research is selective background only. If these conflict, record the exact conflict and follow [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md); do not silently weaken a promise. The older handoff's call to start coding does not override the owner-release gate on this plan.
 
 ## Runtime and component boundaries
 
@@ -60,7 +68,7 @@ Electron main/tray starts/attaches one detached engine per profile and supervise
 | [M3](MILESTONES/03-sources-and-understanding.md) | M2; authorized source access or explicit import fallback | Source-aware multi-course discovery including Stream/PDF, source changes and coverage; actual connected read proof if available |
 | [M4](MILESTONES/04-desktop-and-formats.md) | M2; integrate M3 coverage as available | Premium accessible Today/Folio/Needs you/Upcoming, additional formats, Windows lifecycle/packaging and install recovery |
 | [M5](MILESTONES/05-supported-workforce.md) | M5-01 probe starts via M0-03 without UI; runtime dispatch after M2; M4 UI only for settings integration | Supported browser-chat packet/result proof or verified unavailable status and complete OpenCode fallback; early owner decision if no permitted mechanism; optional enabled Codex |
-| [M6](MILESTONES/06-submission-and-release.md) | M1–M5 gates or explicitly recorded external capability gaps | Three submission policies; trusted mock/test destination, receipt/reconciliation; complete first-release Windows evidence |
+| [M6](MILESTONES/06-submission-and-release.md) | M6-01/02/03 backend after M2 (settings/approval UI after M4-02); M6-04 after M1–M5 gates or explicitly recorded external capability gaps | Three submission policies; trusted mock/test destination, receipt/reconciliation; complete first-release Windows evidence |
 
 Within a milestone prerequisites are explicit. M0-01/02/03/04 are independent tracks, not a mandatory prebuild stage or authorization to delegate agents. M0-03 establishes candidate-mechanism evidence before M5-01 implements its capability record. M4 can proceed after M2 without live school access. M6-01 backend policy/mock begins after M2; its optional settings UI waits for M4-02 and is not a backend prerequisite. Release integrates all milestone gates. A blocked account never counts as live success.
 
@@ -68,7 +76,19 @@ M1 is the earliest meaningful checkpoint, including a minimal real desktop view 
 
 ## Verification and evidence
 
-Write targeted deterministic tests for model eligibility, source identity/coverage, revision invalidation, atomic publication, M1 attempt CAS fencing, ownership, authenticated IPC and submission policy. M2 adds child heartbeat timeouts, not inter-engine leases. Add crash/ambiguity process tests and actual UI state checks. Live inference/account checks are separately labeled and never silently run in CI. Each task's Done when block names proposed tests/cases/commands and evidence. Implementers commit a short task-local execution plan before coding without reopening settled architecture.
+Write targeted deterministic tests for model eligibility, source identity/coverage, revision invalidation, atomic publication, M1 attempt CAS fencing, ownership, authenticated IPC and submission policy. M2 adds child heartbeat timeouts, not inter-engine leases. Add crash/ambiguity process tests and actual UI state checks. Live inference/account checks are separately labeled and never silently run in CI. Implementers commit a short task-local execution note before coding without reopening settled architecture.
+
+**Test runner (decided P3):**
+- **Engine/contracts tests** use Node 24's built-in `node --test` directly on `.ts` files. This is [verified] on v24.19.0 with `node:sqlite`, WAL and CAS. It adds no dependency and matches the existing repository test style. Code is limited to erasable TypeScript syntax; `tsc --noEmit` typechecks.
+- **Desktop E2E** uses Playwright's Electron support behind `npm run test:e2e` ([proposed]; validated in M1-06).
+- Changing the runner is an ordinary decision, provided every Done-when command is updated in the same commit.
+
+**Done-when conventions (apply to every task block):**
+- **Test lines** name the file and the *minimum* named cases. Every other test listed in the task body must also exist and pass.
+- **Command lines** are [proposed] until M1-01/M1-06 create the scripts. Validate a command before reusing it. Never install packages implicitly or run inference through a deterministic test command.
+- **Live-only cases** run only through the task's authorized procedure. Without authorization they are recorded LIVE_BLOCKED, never passed by a mock.
+- **Standard evidence fields:** implementation commit, released plan commit, task ID, exact invocation and exit code, live/mock/deterministic label. Each block lists only the extra fields.
+- **Completion:** a task is done only when its tests pass, its evidence is committed (sanitized), and no mandatory safety or readiness item is unresolved. A milestone is done only when its integration checkpoint passes, including required live proof.
 
 Every task uses a small failing behavioral test where appropriate, the smallest implementation, a passing check, integration evidence and a focused commit. Test/packaging scripts introduced by M1-01 are proposed commands until created and run. See [BASELINE.md](BASELINE.md) for commands that actually exist now. A failure is evidence, not permission to bypass a gate.
 
@@ -79,7 +99,8 @@ For each milestone save a concise evidence manifest with commit, environment ver
 | Risk / prerequisite | Owning task | Resolution and fallback |
 |---|---|---|
 | Shared OpenCode service ignores client isolation; system/Console policies and hidden routes | M1-02/03 | Private standalone/app-owned server only; all runtime XDG/DB paths; config/effective-policy digest; wrapper rejects bare client; recheck upgrades; no inferred pinning pass |
-| Tiered costs, mixed paid/free provider, exposed account, paid implicit default | M1-02 | Every price tier/charge dimension zero; explicit root/child/maintenance pins and preventative controls; unknown/exposed billing fails unless confinement proven; detective audit cannot authorize a call |
+| Tiered costs, mixed paid/free provider, exposed account, paid implicit default | M1-02 | Every price tier/charge dimension zero; explicit root/child/maintenance pins; catalog closure (model-level `disabled`, default inside FREE set) checked without inference; first live run only under closure or NO_CHARGE_CAPABILITY account; detective audit cannot authorize a call |
+| Unlisted config routes (`warming`, `share`, `update`, `references`, `instructions`, `enterprise`, future keys) | M1-02 | Explicit value for every key in the CONTRACTS v2.1.4 config-surface table; unclassified key → UNVERIFIED_CONFIG |
 | No provider connected in isolated profile; unknown data handling | M0-01, M1-02 | Explicit isolated onboarding/DPAPI; no global auth copy. Owner decision: unknown retention/training blocks real coursework; synthetic public test grant remains separate |
 | Free models disappear or require unavailable entitlement | M1-02, M1-07 | Refresh, preserve checkpoint, choose another eligible model or wait; never pay |
 | Native file permissions not enforceable; unsafe generated-code execution | M1-03, M4-03 | M1 no shell/web/MCP/plugins/skills, verified path-scoped tools/deny asks; block if unenforceable. M4 uses verified opt-in Windows Sandbox; unsupported machines get static-only labeled gap |
@@ -109,4 +130,6 @@ A local-core checkpoint may ship for testing with disclosed external gaps. Do no
 
 [REVIEW_PACKET.md](REVIEW_PACKET.md) contains the designated independent-review prompt and findings format. [IMPLEMENTER_HANDOFF.md](IMPLEMENTER_HANDOFF.md) is the future execution entry point. [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md) defines scoped stops, minor decisions, material changes and resumable escalation.
 
-P1 was reviewed and requires revision; P2 remains draft pending re-review or explicit owner approval tied to a commit. Preserve the original report and finding dispositions. Re-review changed contracts, master dependencies/risks, M1 and edited integration sections; no application implementation begins from this unapproved revision.
+P3 is the final planning revision; the [final reconciliation](reviews/1abc99e-final-reconciliation.md) records the finding status, the checks run and the residual risks. Implementation begins only after the owner explicitly releases the exact P3 commit.
+
+The owner may also commission a fresh independent review of the P3 delta (`1abc99e..P3`) first. Neither step reopens product decisions. After release, plan defects found during implementation follow BLOCKER_PROTOCOL change control.

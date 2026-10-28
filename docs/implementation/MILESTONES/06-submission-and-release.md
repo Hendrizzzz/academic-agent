@@ -1,6 +1,6 @@
 # M6 — Trusted submission policies, receipts and release integration
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** Autonomous private preparation plus separately configured review/automatic submission through trusted code and truthful receipts; complete Windows release evidence.
 
@@ -45,11 +45,11 @@ Policy/mock work may start after M2; release integrates M1–M5. A live mutation
 
 Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each fact. MODEL_INFERENCE only restricts/asks and cannot become attestation automatically. Attestations are explicit/scoped and invalidate on relevant source/policy/role change. Missing enabling evidence blocks school writes in either mode; private drafting follows independent policy.
 
-**Done when — M6-01 (P2):**
+**Done when — M6-01:**
 
-- Named proposed test: `tests/unit/submission-policy.test.ts`; cases: `local-only-autonomous-no-write`, `inferred-role-ai-permission-not-enabling`, `changed-hash-approval-invalid`, `revoked-scope-blocked`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/unit/submission-policy.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Exact policy/approval/authoritative-fact provenance, current hashes/epochs and no-ambient-write integration result. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/submission-policy.test.ts`, minimum named cases `local-only-autonomous-no-write`, `inferred-role-ai-permission-not-enabling`, `changed-hash-approval-invalid`, `revoked-scope-blocked`.
+- Command: `node --test tests/unit/submission-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus exact policy/approval/authoritative-fact provenance, current hashes/epochs and no-ambient-write integration result.
 
 ## M6-02 — Narrow destination and exact-file dispatch
 
@@ -71,11 +71,11 @@ Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each
 
 **Downstream:** M6-03 reconciles partial phases/uncertainty and validates receipts.
 
-**Done when — M6-02 (P2):**
+**Done when — M6-02:**
 
-- Named proposed test: `tests/integration/submission-roundtrip.test.ts`; cases: `mock-receipt-labeled`, `same-project-test-receipt`, `wrong-md5-or-drive-id-not-verified`, `unrelated-project-unsupported`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/submission-roundtrip.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Distinct mutation phases, SHA-256/MD5, actual association/authorized test roles or live gap, TURNED_IN/history/driveFile/checksum receipt. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/submission-roundtrip.test.ts`, minimum named cases `mock-receipt-labeled`, `same-project-test-receipt`, `wrong-md5-or-drive-id-not-verified`, `unrelated-project-unsupported`.
+- Command: `node --test tests/integration/submission-roundtrip.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus distinct mutation phases, SHA-256/MD5, actual association/authorized test roles or live gap, TURNED_IN/history/driveFile/checksum receipt.
 
 ## M6-03 — Uncertain outcome and receipt integrity
 
@@ -95,11 +95,11 @@ Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each
 
 **Escalation / downstream:** Unreconcilable remote status blocks submission only; M6-04 consumes complete evidence matrix.
 
-**Done when — M6-03 (P2):**
+**Done when — M6-03:**
 
-- Named proposed test: `tests/integration/submission-crash.test.ts`; cases: `remote-success-response-lost-reconciles`, `uncertain-no-blind-retry`, `old-file-receipt-not-new-version`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/submission-crash.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Attempt/remote phase IDs, exact-file evidence, crash/restart/read-reconciliation sequence and mock/live distinction. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/submission-crash.test.ts`, minimum named cases `remote-success-response-lost-reconciles`, `uncertain-no-blind-retry`, `old-file-receipt-not-new-version`.
+- Command: `node --test tests/integration/submission-crash.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus attempt/remote phase IDs, exact-file evidence, crash/restart/read-reconciliation sequence and mock/live distinction.
 
 ## M6-04 — Installed release integration and capability report
 
@@ -122,11 +122,11 @@ Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each
 
 **Handoff:** Installed version, supported routes/types, evidence paths, policy defaults, backups, unresolved task IDs and last verified checkpoint; review significant deviations before declaring contract satisfied.
 
-**Done when — M6-04 (P2):**
+**Done when — M6-04:**
 
-- Named proposed test: `tests/e2e/release-flow.test.ts`; cases: `unattended-source-to-artifact`, `all-three-modes-independent`, `installed-restart-preserves-work`, `capability-gaps-honest`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/release-flow.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, 57-row executed acceptance matrix, approval/implementation/package IDs, real output paths/checks and user recovery runbook. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/e2e/release-flow.test.ts`, minimum named cases `unattended-source-to-artifact`, `all-three-modes-independent`, `installed-restart-preserves-work`, `capability-gaps-honest`.
+- Command: `npm run test:e2e -- tests/e2e/release-flow.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus 57-row executed acceptance matrix, approval/implementation/package IDs, real output paths/checks and user recovery runbook.
 
 
 ## Completion evidence

@@ -1,6 +1,21 @@
 # Proposed shared runtime contracts
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md); approval of P2 is not received. These are proposed interfaces, not working application code. Source: SDD §§2–6, 8. M1-01 owns types, migrations, attempt fencing and runtime topology; later tasks extend them compatibly.
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). These are proposed interfaces, not working application code. Source: SDD §§2–6, 8.
+
+**Ownership:**
+- M1-01: types, migrations, canonical states, attempt fencing and the engine side of IPC.
+- M1-02: the private OpenCode runtime and the DPAPI helper.
+- M1-03: CandidateContent.
+- M1-05: Readiness Policy.
+- M1-06: Electron spawn/attach/supervision.
+
+Later tasks extend these compatibly.
+
+**Fact labels used below:**
+- **[verified]**: observed on the development machine (OpenCode v2.1.4, Node v24.19.0, Windows 11 Pro), recorded in BASELINE.
+- **[schema]**: declared by the installed OpenCode OpenAPI schema; behavior unproven.
+- **[proposed]**: an implementation choice.
+- **[gate]**: must be proven in the owning task before it is relied on.
 
 ## Identity, state and durable records
 
@@ -55,8 +70,13 @@ reconcileSubmission(attemptId: string): Promise<SubmissionOutcome>
 
 - Engine is the single SQLite writer initially. Use migrations, foreign keys, unique scoped external identities and transactions; WAL/busy-timeout settings must be tested with the selected driver. Avoid distributed locks.
 - M1-01 creates `current_attempt_id` and monotonically increasing `attempt_seq`. Every event, checkpoint and publish uses compare-and-swap against both, requirement revision and ownership epoch. Engine singleton is acquired by successful pipe listen; no inter-engine leases. Restart increments/fences the interrupted attempt before reconciliation. M2 adds child heartbeat timeouts only. Stale attempts cannot publish/submit; uncertain external mutation is reconciled before retry.
-- Stage progression: DISCOVERED → UNDERSTANDING → READY_TO_PREPARE → PREPARING → VERIFYING → PREPARED_PRIVATE. WAITING_SOURCE/MODEL/BROWSER, NEEDS_YOU, PAUSED, FAILED, RETRYING and STALE carry explicit reason and next action. Optional READY_FOR_REVIEW is a projection or configured review state, not a global queue barrier.
-- Submission has its own state: awaiting review/authorization → eligible → pending → submitting → verified, uncertain, unsupported or manual. Local work remains prepared independently. Authorization revocation/source or file changes invalidate pending eligibility.
+- **Canonical enums** (single source in `packages/contracts/src/states.ts`; UI labels map onto them; no other persisted state values):
+  - `WorkOrderState` = DISCOVERED, UNDERSTANDING, READY_TO_PREPARE, PREPARING, VERIFYING, PREPARED_PRIVATE, DRAFT_INCOMPLETE, WAITING_SOURCE, WAITING_MODEL, WAITING_BROWSER, NEEDS_YOU, PAUSED, CANCELLED, RETRYING, FAILED, STALE. Every waiting/blocked value carries an explicit reason and next action.
+  - `ArtifactReadiness` = PREPARED_PRIVATE, DRAFT_INCOMPLETE.
+  - `SubmissionState` = AWAITING_SUBMISSION_REVIEW, SUBMISSION_ELIGIBLE, SUBMISSION_PENDING, SUBMITTING, SUBMITTED_VERIFIED, SUBMISSION_UNCERTAIN, SUBMISSION_UNSUPPORTED, WAITING_SUBMISSION_AUTH, MANUAL_HANDOFF, BLOCKED.
+  - `READY_FOR_REVIEW` is a UI projection (or a configured review gate on submission only), never a WorkOrder barrier.
+  - SDD §4 lists representative states. DRAFT_INCOMPLETE, CANCELLED and BLOCKED are the plan's explicit extensions for readiness, user cancel and preflight refusal.
+- Submission state is independent of local preparation. Authorization revocation, source change or file change invalidates pending eligibility.
 - Enforce one active attempt per work revision and deduplicate enqueue by project/revision/action. Keep attempt history; retry errors use bounded backoff and refresh, not infinite loops. Reasoning depth is adaptive; a safety retry limit does not impose a universal cap on substantive revisions.
 
 ## Files, ownership and publication
@@ -101,6 +121,46 @@ Catalog/API responses may wrap data as `{location, data}`; validate installed sc
 | Data handling | `dataHandling = {retention, training, region, sourceUrl, checkedAt, accountTier, unknownFields}`; broker matches course/provider/DocumentGrant restrictions. Owner answered: unknown retention/training terms block real coursework until verified. Explicitly synthetic, non-personal/public test material may use its separately recorded test grant; no mislabeling de-identified private coursework as public |
 | Capabilities | Task-required tools/modalities/context, allowed destinations and observed health. No inferred quota/entitlement |
 | Expiry | Revalidate at server start, config/version/account change, catalog expiry, model failure and immediately before dispatch; selected route ID binds the full digest |
+
+### v2.1.4 config surface (generated runtime config sets every key explicitly)
+
+**Source.** [schema] from `Config.InfoEncoded` in the installed `/openapi.json`, read on an isolated `--standalone` server with zero providers and no inference.
+
+**Unclassified keys.** Any key in a newer schema that is missing from this table makes the configuration UNVERIFIED_CONFIG until it is classified here.
+
+**Proof of effect.** "Off" means the value proven effective via `/api/config` in M1-02. Where proof is impossible without inference, the event audit must show no corresponding messages.
+
+| Key(s) | Runtime value for M1 coursework | Why |
+|---|---|---|
+| `model`, `default_agent` | Approved FREE model; a pinned primary agent | No implicit default ([verified]: the machine default resolves to a paid OpenRouter model) |
+| `agents.<id>.{model,disabled,permissions,steps}` | Pin `model` on every reachable agent; `disabled: true` on unused agents; deny-by-default permissions | [schema] declares per-agent `model` and `disabled`; hidden maintenance routes still need audit proof |
+| `providers.<id>.models.<id>.disabled` | `true` for every catalog model of an allowed provider that is not all-tier FREE | [schema] model-level control. This is the catalog-closure mechanism below |
+| `compaction` (+ provider/model `settings.compaction`) | Leave enabled only if its model is pinned/closed; otherwise disable auto-compaction | [schema] `Session.Message.Compaction.Completed` carries `model` and `cost`, so it is auditable |
+| `warming` (`prompt`, `interval`, `duration`) | Absent/off | May issue background requests; treated as an inference route |
+| `share`, `update`, `enterprise` | Sharing off; auto-update off (version change re-gates); no Console/enterprise source unless detected and compatible | Egress, version drift, higher-authority policy |
+| `websearch`, `references`, `instructions` (remote), `mcp`, `plugins`, `skills`, `commands` | Off/empty; deny by `policies` as well | Network egress and unaudited code/tools |
+| `lsp`, `formatter`, `watcher`, `snapshots`, `worktree` | Off unless proven harmless for the workspace | Implicit child processes and file access |
+| `permissions`, `policies` | Workspace-only file tools; deny shell/web/integrations; `provider.use` deny `*` then allow approved providers | Hard controls; global/system/Console precedence checked |
+| `experimental`, `tool_output`, `media`, `username`, `shell` | Explicit minimal values | No silent defaults |
+
+### Catalog closure and the first-observation rule
+
+**Catalog closure** ([proposed] preventive control; [gate] in M1-02) makes the reachable model set provably free before any inference:
+
+1. `policies.provider.use` allows only the approved providers.
+2. `providers.<id>.models.<id>.disabled` disables every non-FREE model of those providers.
+3. Then, without inference, assert:
+   - every model `/api/model` reports as usable is all-tier FREE;
+   - `/api/model/default` resolves inside that set;
+   - `session.create` + `session.switchModel` to a disabled paid model is rejected.
+
+A hidden agent that ignores its pin can then only reach FREE models. Without closure, a provider-level allowlist is not a model allowlist.
+
+**First-observation rule.** Hidden-route behavior (title/summary/compaction or any internal agent) can only be observed during inference. The first live run is therefore permitted only when:
+- catalog closure passes; or
+- every allowed provider account is NO_CHARGE_CAPABILITY, so a misroute fails instead of billing.
+
+Otherwise the route stays BLOCKED. "Run once and check the audit" is never permitted on an EXPOSED/UNKNOWN account. M0-01 recommends a runtime provider account with no payment method or credit as the simplest way to satisfy this rule.
 
 M1 policies allow only scoped file read/write/edit needed for CandidateContent; shell, web, MCP, plugins, skills, credential/runtime/profile-store reads and arbitrary external-file access are denied. Any unexpected permission ask receives deny within a bounded timeout, is logged and cannot hang noninteractive work. Agent permissions and effective hard policies both need tests; policy syntax examples are not enforcement proof. A denial at binary/tool level without usable path scoping requires an app-mediated workspace tool or a blocked route, not cwd-only confinement.
 
@@ -187,13 +247,23 @@ Track the set of unresolved mandatory items (FAIL and UNKNOWN). Two consecutive 
 
 ## Engine runtime, secrets and authenticated IPC
 
-Selected P2 topology: ship a separately bundled, pinned Node 24 `node.exe` with `node:sqlite`; development uses the same engine runtime version, and packaging verifies SQLite/WAL in that binary. Student machines need no system Node or Electron-native SQLite module. Record bundled binary provenance/licenses/hash. M1-01 may use verified local Node v24.19.0 for development; bundled production binary must pass the same checks before M4 release. A switch to ELECTRON_RUN_AS_NODE/rebuilt native driver is an explicit reviewed dependency change, not an implicit assumption.
+Selected topology: ship a separately bundled, pinned Node 24 `node.exe` with `node:sqlite` ([verified] on v24.19.0: WAL, reopen and CAS update under `node --test` with native TypeScript stripping); development uses the same engine runtime version, and packaging verifies SQLite/WAL in that binary. Student machines need no system Node or Electron-native SQLite module. Record bundled binary provenance/licenses/hash. M1-01 may use verified local Node v24.19.0 for development; bundled production binary must pass the same checks before M4 release. A switch to ELECTRON_RUN_AS_NODE/rebuilt native driver is an explicit reviewed dependency change, not an implicit assumption.
 
 Electron main spawns the engine detached with profile-root argument and narrow inherited environment. Electron main/tray supervises with backoff while present; closing the window does not exit it. If main dies, the engine continues but has no restart supervisor until next app launch; next main attaches or restarts it. Do not claim an OS service or perpetual supervision. Explicit Quit checkpoints/stops engine and child trees. Login startup arrives in M4; M1 OS-restart proof uses manual relaunch.
 
-Named pipe `\\.\pipe\academic-agent-<profile-hash>` plus a cryptographically random per-engine-launch token in a current-user-private file. Successful listen owns the singleton; a second engine never rotates an active token. Main reads private endpoint record, sends random client nonce and requires server proof HMAC(token, server-role/profile/launch-id/client-nonce/server-nonce), then sends distinct client-role proof. No plaintext token over pipe, nonce reuse or private data before mutual authentication; enforce expiry, constant-time comparison, bounds/rates and profile/launch identity. A prebound unauthenticated pipe cannot obtain token/data or convince main to attach. Node default pipe descriptor is not a custom DACL; verify profile-file Windows ACLs and fail visibly on prebinding. Same-user malicious processes are outside at-rest threat model; worker tools are denied pipe/token/profile roots.
+Named pipe `\\.\pipe\academic-agent-<profile-hash>` plus a cryptographically random per-engine-launch token in a current-user-private file. Successful listen owns the singleton ([verified]: a second Node `listen` on the same pipe name fails with EADDRINUSE while the first keeps serving); a second engine never rotates an active token. Main reads private endpoint record, sends random client nonce and requires server proof HMAC(token, server-role/profile/launch-id/client-nonce/server-nonce), then sends distinct client-role proof. No plaintext token over pipe, nonce reuse or private data before mutual authentication; enforce expiry, constant-time comparison, bounds/rates and profile/launch identity. A prebound unauthenticated pipe cannot obtain token/data or convince main to attach. Node default pipe descriptor is not a custom DACL; verify profile-file Windows ACLs and fail visibly on prebinding. Same-user malicious processes are outside at-rest threat model; worker tools are denied pipe/token/profile roots.
 
-Selected engine secret mechanism: Windows DPAPI CurrentUser through a fixed shipped helper using .NET ProtectedData, invoked as a trusted executable/script with argument arrays and secret bytes over anonymous stdin/stdout pipes. Never interpolate secrets into command strings, process arguments, files or logs. Protected blobs reside under the private profile, DB holds references. Verify helper availability/roundtrip/other-user failure on Windows before source/provider onboarding; no silent plaintext fallback. DPAPI does not protect against another malicious process under the same Windows user or an already-authorized model egress; those are separate boundaries. Electron safeStorage is not called from the Node engine. Credential buffers/child env are minimized and cleared when feasible.
+Selected engine secret mechanism: Windows DPAPI CurrentUser through .NET `ProtectedData`.
+
+The helper is the inbox Windows PowerShell 5.1:
+- Resolve it from `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe`, never PATH.
+- Spawn it with argument array `-NoLogo -NoProfile -NonInteractive -EncodedCommand <fixed base64 UTF-16LE script>`.
+- The script runs `Add-Type -AssemblyName System.Security`, reads a base64 payload from stdin, calls `Protect`/`Unprotect` with scope `CurrentUser`, and writes base64 to stdout.
+- The script text is a constant in `apps/agent/src/secrets/dpapi.ts`. It contains no secret and is never assembled from data.
+
+[verified] with inert bytes: the round-trip succeeds, the 246-byte blob contains no plaintext, and the session runs in `FullLanguage`.
+
+Failure handling: Constrained Language Mode, a missing PowerShell, or a nonzero exit returns `SECRET_STORE_UNAVAILABLE` and blocks onboarding. There is no fallback. Never interpolate secrets into command strings, process arguments, files or logs. Protected blobs reside under the private profile, DB holds references. Verify helper availability/roundtrip/other-user failure on Windows before source/provider onboarding; no silent plaintext fallback. DPAPI does not protect against another malicious process under the same Windows user or an already-authorized model egress; those are separate boundaries. Electron safeStorage is not called from the Node engine. Credential buffers/child env are minimized and cleared when feasible.
 
 ## Canonical transitions and control
 
@@ -207,7 +277,7 @@ All transitions are transactional and record actor, prior/new state, reason, che
 | PREPARING → VERIFYING | Runner produces validated candidate | Candidate hashes and progress; current attempt CAS |
 | VERIFYING → PREPARED_PRIVATE / DRAFT_INCOMPLETE | Trusted verifier/publisher applies Readiness Policy | Immutable artifact and report, journal completion |
 | Active/ready → WAITING_SOURCE / WAITING_MODEL / WAITING_BROWSER / NEEDS_YOU | Engine detects specific missing capability/fact | Reason, prior checkpoint and next safe action |
-| Waiting/FAILED/RETRYING → saved runnable stage | Engine on resolved condition and policy recheck | New attempt fencing before retry; no implicit permission |
+| WAITING_* / NEEDS_YOU / FAILED / RETRYING → saved runnable stage | Engine on resolved condition (for NEEDS_YOU: a genuine `answerAsk`) and policy recheck | New attempt fencing before retry; no implicit permission |
 | Any nonterminal local state → PAUSED | User control | resumeState, checkpoint, increment attempt_seq; stop dispatch |
 | PAUSED → saved runnable stage | User resume after revalidation | Current source/ownership; old callbacks remain fenced |
 | Active/ready → CANCELLED | User cancel | Fence/abort; retain files/checkpoint; no auto-resume |
@@ -226,6 +296,7 @@ Pause: stop new dispatch immediately; request a checkpoint/abort of active model
 | SUBMITTING → SUBMITTED_VERIFIED | Executor verifies native receipt | Native account/task/file/version/status evidence |
 | SUBMITTING → SUBMISSION_UNCERTAIN | Timeout/crash/unknown remote result | Intent/phase retained, no blind retry |
 | SUBMISSION_UNCERTAIN → SUBMITTED_VERIFIED / MANUAL_HANDOFF | Trusted reconciliation | Verified exact remote outcome or explicit unresolved handoff |
+| SUBMISSION_UNCERTAIN → SUBMISSION_ELIGIBLE | Trusted reconciliation proves authoritative non-occurrence (destination-native evidence that no attachment/turn-in exists for this attempt) | Full new preflight and current approval before any retry; timeout alone never qualifies |
 | Eligible/pending/review → BLOCKED / AWAITING_SUBMISSION_REVIEW | File/source/policy/role changes | Invalidate prior approval; new preflight and exact review as needed |
 
 Revocation/pause before mutation stops it. During possible remote success, abort cannot erase the action: persist SUBMISSION_UNCERTAIN and reconcile; never turn pause/cancel into an automatic retry. LOCAL_ONLY creates no submission intent. Historical receipts remain attached only to the artifact version actually delivered.

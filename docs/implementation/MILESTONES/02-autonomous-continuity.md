@@ -1,6 +1,6 @@
 # M2 — Autonomous scheduling, revisions and durable context
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** New or changed authorized packets cause independent preparation and revision while the engine runs; persisted projects, personal context and human ownership survive replacement workers.
 
@@ -32,11 +32,11 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Downstream:** M2-02 adds reasoning/project phases; M3 source adapters reuse this ingress.
 
-**Done when — M2-01 (P2):**
+**Done when — M2-01:**
 
-- Named proposed test: `tests/integration/autonomous-inbox.test.ts`; cases: `new-packet-no-prompt`, `unchanged-scan-no-inference`, `duplicate-enqueue-once`, `heartbeat-timeout-fences-child`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/autonomous-inbox.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Inbox/source IDs, one logical output per revision, heartbeat timeout and actual unattended run evidence. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/autonomous-inbox.test.ts`, minimum named cases `new-packet-no-prompt`, `unchanged-scan-no-inference`, `duplicate-enqueue-once`, `heartbeat-timeout-fences-child`.
+- Command: `node --test tests/integration/autonomous-inbox.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus inbox/source IDs, one logical output per revision, heartbeat timeout and actual unattended run evidence.
 
 ## M2-02 — Native lead planning and project dependencies
 
@@ -58,11 +58,11 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Downstream:** M3-03 requirements feed dependency graph; M5 expands eligible workers without replacing lead.
 
-**Done when — M2-02 (P2):**
+**Done when — M2-02:**
 
-- Named proposed test: `tests/integration/project-continuation.test.ts`; cases: `fresh-session-continues-next-step`, `dependency-cycle-blocked`, `nonprogress-checkpoint`, `useful-delegation-preserved`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/project-continuation.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Plan/dependency IDs, next action/artifact history, progress sets and fresh-session continuation. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/project-continuation.test.ts`, minimum named cases `fresh-session-continues-next-step`, `dependency-cycle-blocked`, `nonprogress-checkpoint`, `useful-delegation-preserved`.
+- Command: `node --test tests/integration/project-continuation.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus plan/dependency IDs, next action/artifact history, progress sets and fresh-session continuation.
 
 ## M2-03 — Requirement revision, takeover and artifact conflict safety
 
@@ -83,11 +83,11 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Downstream:** M4 history/control UX; M6 exact-version authorization uses the same invariants.
 
-**Done when — M2-03 (P2):**
+**Done when — M2-03:**
 
-- Named proposed test: `tests/integration/ownership-race.test.ts`; cases: `teacher-change-invalidates`, `human-save-before-publish-conflicts`, `takeover-fences-old-worker`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/ownership-race.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Requirement/ownership/attempt epochs, conflict result, preserved human/prior files and sibling revision. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/ownership-race.test.ts`, minimum named cases `teacher-change-invalidates`, `human-save-before-publish-conflicts`, `takeover-fences-old-worker`.
+- Command: `node --test tests/integration/ownership-race.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus requirement/ownership/attempt epochs, conflict result, preserved human/prior files and sibling revision.
 
 ## M2-04 — Sourced memory, genuine human asks and academic boundaries
 
@@ -109,15 +109,15 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Downstream:** M3 supplies richer policy evidence; M4 displays asks, M6 consumes genuine eligibility/role facts.
 
-**Done when — M2-04 (P2):**
+**Done when — M2-04:**
 
-- Named proposed test: `tests/integration/human-policy.test.ts`; cases: `personal-evidence-not-fabricated`, `forbidden-ai-authorship-blocked`, `feedback-undo-restores`, `unrelated-work-continues`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/human-policy.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Scoped context provenance/correction history, genuine ask/answer evidence and continued independent work. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/human-policy.test.ts`, minimum named cases `personal-evidence-not-fabricated`, `forbidden-ai-authorship-blocked`, `feedback-undo-restores`, `unrelated-work-continues`.
+- Command: `node --test tests/integration/human-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus scoped context provenance/correction history, genuine ask/answer evidence and continued independent work.
 
 
 ## Integrated checkpoint and handoff
 
-Without interacting with the desktop, add/change a permitted packet while engine runs; observe automatic plan/generation/check/save, then teacher revision, takeover, restart and hand-back. Include actual eligible free-only inference for at least one unattended transition; deterministic fixtures exercise races and all-free-unavailable recovery. Record project/source/requirement/ownership IDs, checkpoints, real artifacts/checks, lease behavior and human-ask evidence.
+Without interacting with the desktop, add/change a permitted packet while engine runs; observe automatic plan/generation/check/save, then teacher revision, takeover, restart and hand-back. Include actual eligible free-only inference for at least one unattended transition; deterministic fixtures exercise races and all-free-unavailable recovery. Record project/source/requirement/ownership IDs, checkpoints, real artifacts/checks, attempt-fencing and child-heartbeat behavior and human-ask evidence.
 
 Exit: AUTONOMY-01/02, AGENT-01/02/03/05, CONTEXT-01/02, MEMORY-01/02, HUMAN-01, POLICY-01, FILE-03 and UI-02 have concrete evidence. Next task M3-01; M4 UI expansion may proceed against these genuine persisted contracts. Update BUILD_STATUS truthfully; imported source autonomy is not live Classroom discovery.

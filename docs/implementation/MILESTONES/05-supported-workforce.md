@@ -1,6 +1,6 @@
 # M5 — Supported browser workforce and optional Codex
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** Prefer supported browser-chat workers when useful, transfer complete relevant documents, recover real artifacts and preserve independent OpenCode-only work.
 
@@ -16,7 +16,7 @@ M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements 
 
 **Objective / prerequisites:** Turn M0-03 evidence into truthful app capability and verify a supported mechanism; M1 contracts and authorized environment. No M2/M4 dependency for probe itself.
 
-**Files:** `apps/agent/src/workers/browser/{capabilities.ts,adapter.ts}`, capability settings UI, `tests/unit/browser-capability.test.ts`; concise capability evidence.
+**Files:** `apps/agent/src/workers/browser/{capabilities.ts,adapter.ts}`, `tests/unit/browser-capability.test.ts`; concise capability evidence. The capability is exposed through the existing engine query; its settings-UI integration happens in M4-02, not here.
 
 **Interfaces:** WorkerCapability records mechanism, account/session, attachment/result types, permission/entitlement, freshness and blocked reason.
 
@@ -29,11 +29,11 @@ M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements 
 
 **Escalation / downstream:** If none qualifies, record WAITING_BROWSER and request F-13 owner decision: retain blocked target while independent OpenCode continues, or explicitly approve OpenCode-first release scope change. Pending answer grants no waiver/automation authority. Do not generalize local failed probe into universal impossibility. M5-02 requires a proven eligible route.
 
-**Done when — M5-01 (P2):**
+**Done when — M5-01:**
 
-- Named proposed test: `tests/unit/browser-capability.test.ts`; cases: `developer-only-tool-rejected`, `missing-result-interface-unsupported`, `unavailable-route-preserves-fallback`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/unit/browser-capability.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, M0 candidate matrix, supported installed-app docs/probe, blocked reason and explicit pending/received owner decision. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/browser-capability.test.ts`, minimum named cases `developer-only-tool-rejected`, `missing-result-interface-unsupported`, `unavailable-route-preserves-fallback`.
+- Command: `node --test tests/unit/browser-capability.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus m0 candidate matrix, supported installed-app docs/probe, blocked reason and explicit pending/received owner decision.
 
 ## M5-02 — Complete handoff and durable result
 
@@ -53,11 +53,11 @@ M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements 
 
 **Escalation / downstream:** Unsupported transfer/result requires fallback or review of a material replacement mechanism. M5-03 uses actual capabilities/health.
 
-**Done when — M5-02 (P2):**
+**Done when — M5-02:**
 
-- Named proposed test: `tests/integration/browser-roundtrip.test.ts`; cases: `full-packet-transferred`, `wrong-account-denied`, `closed-tab-fresh-worker-resumes`, `returned-artifact-verified`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/browser-roundtrip.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actually supported invocation/attachment/result evidence with hashes or explicit WEB-01 live blocker; no simulated success. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/browser-roundtrip.test.ts`, minimum named cases `full-packet-transferred`, `wrong-account-denied`, `closed-tab-fresh-worker-resumes`, `returned-artifact-verified`.
+- Command: `node --test tests/integration/browser-roundtrip.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actually supported invocation/attachment/result evidence with hashes or explicit WEB-01 live blocker; no simulated success.
 
 ## M5-03 — Adaptive preference and fallback
 
@@ -76,11 +76,11 @@ M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements 
 
 **Escalation / downstream:** Stop unsafe adapter boundaries; trusted submission in M6 stays separate.
 
-**Done when — M5-03 (P2):**
+**Done when — M5-03:**
 
-- Named proposed test: `tests/integration/workforce-fallback.test.ts`; cases: `balanced-prefers-eligible-web`, `browser-unavailable-free-fallback`, `free-only-no-web-codex`, `late-result-fenced`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/workforce-fallback.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Lead route reasons/capability digests, actual independent free-only output and honest real/mock browser leg. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/workforce-fallback.test.ts`, minimum named cases `balanced-prefers-eligible-web`, `browser-unavailable-free-fallback`, `free-only-no-web-codex`, `late-result-fenced`.
+- Command: `node --test tests/integration/workforce-fallback.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus lead route reasons/capability digests, actual independent free-only output and honest real/mock browser leg.
 
 ## M5-04 — Optional enabled Codex and workforce checkpoint
 
@@ -99,11 +99,11 @@ M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements 
 
 **Escalation / downstream:** No assumed Plus-funded API calls/new spending. M6 consumes verified output/capability matrix, never general-worker school authority.
 
-**Done when — M5-04 (P2):**
+**Done when — M5-04:**
 
-- Named proposed test: `tests/unit/codex-policy.test.ts`; cases: `disabled-codex-denied`, `enabled-entitled-route-selectable`, `quota-unknown-not-invented`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/unit/codex-policy.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Explicit enablement/entitlement or unavailable state; scoped packet/tool policy and actual usage when exposed. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/codex-policy.test.ts`, minimum named cases `disabled-codex-denied`, `enabled-entitled-route-selectable`, `quota-unknown-not-invented`.
+- Command: `node --test tests/unit/codex-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus explicit enablement/entitlement or unavailable state; scoped packet/tool policy and actual usage when exposed.
 
 
 ## Completion and handoff

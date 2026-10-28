@@ -1,6 +1,6 @@
 # M0 — Independent prerequisite and capability tracks
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** Surface external account/interface blockers early without delaying M1 code or pretending setup grants authority. These four tracks are independent and can overlap in time; no mandatory swarm or delegated implementation is requested. No inference, login, account creation, school mutation or paid service is authorized by this plan alone.
 
@@ -12,6 +12,7 @@
 
 - [ ] Identify permitted provider account connection method for the private runtime data profile: isolated supported auth login or OS-protected key injection. Record whether a connection/Console workspace is needed and which owner action remains unauthorised.
 - [ ] Record billing exposure and current dataHandling terms with authoritative source/date/account-tier; never log tokens or payment details. Existing subscription does not prove zero-charge inference. Unknown billing exposure is exposed for gating.
+- [ ] Recommend, for the owner's decision, a dedicated runtime provider account with **no payment method, credit balance or auto-reload** (NO_CHARGE_CAPABILITY). This is the simplest way to satisfy the CONTRACTS first-observation rule, because a misrouted paid call then fails instead of billing. Record how that state was evidenced (provider billing page/date). The alternative is catalog closure proven in M1-02; neither is assumed.
 - [ ] Owner answered F-14: block real coursework until retention/training terms are verified. Keep region and school/provider restrictions in broker checks too. A public synthetic packet needs its own explicit test grant; sanitization alone does not erase confidential provenance.
 - [ ] Exit with actual connected/needs-owner-connection/terms-unknown status and a next safe step. Do not connect or accept changed terms merely to complete this track.
 

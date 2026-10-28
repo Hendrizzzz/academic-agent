@@ -1,6 +1,6 @@
 # Blocker, change and resumption protocol
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P1.** Applies to implementation after review, and to corrections of this plan. Keep one concise evidence record per real blocker; do not create a new bureaucracy for ordinary debugging.
+**Status: P3 FINAL — carried forward unchanged from P1 apart from this status line; awaiting owner release.** Applies to implementation after release, and to corrections of this plan. Keep one concise evidence record per real blocker; do not create a new bureaucracy for ordinary debugging.
 
 ## Decide locally or stop the affected action
 

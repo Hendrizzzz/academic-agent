@@ -1,6 +1,6 @@
 # M1 — Real free-only artifact, desktop review and restart
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.** Revises F-01–09, F-14/15/17/21/22 from the actual P1 review; no implementation approval received.
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.** Incorporates F-01–09, F-14/15/17/21/22 (P2) and the P3 corrections recorded in [final reconciliation](../reviews/1abc99e-final-reconciliation.md).
 
 **Goal:** A real eligible OpenCode run turns a sanitized assignment packet into a substantial editable DOCX with rubric/render evidence, saved state, a useful desktop view and demonstrated failure recovery.
 
@@ -12,7 +12,11 @@
 
 Independent approval names a plan commit. Read [BASELINE](../BASELINE.md): no application manifest/source yet. Existing files that may change: app READMEs, tests README, BUILD_STATUS. The developer symlink fixture is a separate tooling follow-up, not a product prerequisite. All source/test paths below are **proposed**. M1-01 creates scripts before use. M0 account/browser/OAuth/test-course prerequisites proceed independently without granting new permissions. M1 uses an explicitly synthetic packet with supplied public references; no school credentials or writes. Provider connection and live eligibility still require actual authorization.
 
-Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,transport}`, `apps/desktop/{electron,src}`, `packages/contracts/src`, `tests/{fixtures,integration,unit,e2e}`, root `package.json`, TypeScript configs and lockfile. Runtime data/evidence belongs outside the checkout. Organize equivalent cohesive modules if this reduces friction.
+Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,transport,secrets}`, `apps/desktop/{electron,src}`, `packages/contracts/{src,schemas}`, `tests/{fixtures,integration,unit,e2e}`, root `package.json`, TypeScript configs and lockfile. Runtime data/evidence belongs outside the checkout. Organize equivalent cohesive modules if this reduces friction.
+
+**Test runner (decided in P3, see MASTER_PLAN conventions):** engine/contracts unit and integration tests use Node 24's built-in `node --test` on `.ts` files via native type stripping (verified locally with `node:sqlite`, WAL and CAS on v24.19.0). Code therefore uses erasable TypeScript only (no `enum`, `namespace` or constructor parameter properties) and `.ts` relative import specifiers; `tsc --noEmit` typechecks. Desktop E2E uses Playwright's Electron support behind `npm run test:e2e`, introduced and validated in M1-06.
+
+**Ownership split for runtime plumbing:** M1-01 builds the engine side (bundled-Node engine entry, pipe server, singleton, launch token, server half of the handshake, attempt CAS). M1-02 builds the DPAPI secret helper, because the runtime provider key is its first consumer. M1-06 builds the Electron side (spawn/attach, client half of the handshake, tray supervision). No task re-implements another's half.
 
 ## Review focus
 
@@ -26,15 +30,15 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Objective / prerequisites:** Create the smallest runnable engine and schema needed for the packet-to-artifact slice; approved plan and Node/Git available. No inference.
 
-**Files:** Create proposed root manifest/lockfile/config, `packages/contracts/src/index.ts`, `apps/agent/src/{main.ts,store/database.ts,store/migrations/001-initial.sql,store/publication.ts}`, `tests/integration/store-recovery.test.ts`; update existing READMEs.
+**Files:** Create proposed root manifest/lockfile/`tsconfig.json`, `packages/contracts/src/{index.ts,states.ts}`, `apps/agent/src/{main.ts,store/database.ts,store/migrations/001-initial.sql,store/publication.ts,store/attempts.ts,transport/pipe-server.ts,transport/handshake.ts}`, `tests/integration/store-recovery.test.ts`, `tests/integration/engine-ipc.test.ts`; update existing READMEs.
 
 **Interfaces:** Implement work/project/observation/checkpoint/artifact records and versioned migrations from CONTRACTS. Export store operations used by `enqueueWork`, `checkpoint` and `publishCandidate`. Engine accepts an explicit profile root and shuts down cleanly.
 
 - [ ] Select supported Electron/TypeScript versions and the pinned bundled Node 24 engine topology in CONTRACTS. Use node:sqlite, direct SQL and one writer; run SQLite/WAL/reopen tests in the actual selected binary. Dev and packaged engine use that Node version; students need no system Node. Record executable provenance/licenses/hash; do not assume Electron's embedded Node supports SQLite.
-- [ ] Create scripts **proposed until implemented**: `typecheck`, `test:unit`, `test:integration`, `test:e2e`, `build`, `dev`, `smoke:free`. Document which requires live authorization. Do not let default tests trigger inference or school access. Use a TypeScript-capable runner such as Vitest if selected; scripts name actual test targets.
+- [ ] Create scripts **proposed until implemented**: `typecheck` (`tsc --noEmit`), `test:unit` (`node --test tests/unit`), `test:integration` (`node --test tests/integration`), `build`, `dev`, `smoke:free`; M1-06 adds `test:e2e`. Set `erasableSyntaxOnly` and `.ts` import-extension options in `tsconfig.json`. Document which scripts require live authorization. Default tests never trigger inference or school access.
 - [ ] Write failing tests for migration from empty DB, repeated migration, unique project/revision enqueue, cross-profile lookup denial, aborted transaction and incomplete publication journal recovery. Add only schema needed for this slice; reserve compatible fields for later contracts.
 - [ ] Implement durable SQLite transactions, foreign keys, private profile directory and staged publication/reconciliation. Add current_attempt_id/attempt_seq in this first migration; CAS every event/checkpoint/publish against attempt, requirement and ownership epoch. Successful authenticated named-pipe listen owns the singleton; no inter-engine leases. Disk failure retains prior artifact.
-- [ ] Implement the CONTRACTS pipe/token handshake, singleton/prebinding checks and DPAPI CurrentUser helper boundary. Spawn detached bundled-node engine; Electron main/tray supervises only while alive. Engine survives main absence; relaunch attaches/restarts. Test cross-profile/wrong/stale tokens before exposing any query. No custom Node DACL support is assumed.
+- [ ] Implement the engine side of CONTRACTS IPC: listen on `\\.\pipe\academic-agent-<profile-hash>` (a second listen fails with EADDRINUSE, verified locally, and that engine exits without touching the token), write the per-launch token record to the current-user-private profile, and run the server half of the mutual HMAC handshake before any query. Use a small Node test client for wrong/stale/cross-profile tokens and a prebound-pipe attempt. No custom Node DACL is assumed. Electron spawn/attach/supervision is M1-06.
 - [ ] Launch the headless engine, persist a fixture work order/checkpoint, exit, reopen and read identical IDs/revisions. Record command/output and database location.
 - [ ] Test stale attempt event/checkpoint/publication rejected after restart and after a user control epoch change. This is required before M1-03/07, not deferred to M2.
 
@@ -44,17 +48,18 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M1-02/03 consume versioned contracts; M1-06 consumes store projections. Commit this coherent foundation without claiming M1 done.
 
-**Done when — M1-01 (P2):**
+**Done when — M1-01:**
 
-- Named proposed test: `tests/integration/store-recovery.test.ts`; cases: `migration-reopens-identical-ids`, `stale-attempt-cas-rejected`, `singleton-auth-before-data`, `dpapi-roundtrip-no-plaintext`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/store-recovery.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Runtime binary/version/hash, SQLite/WAL output, profile/token privacy, migration/reopen and rejected stale event. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/store-recovery.test.ts`, minimum named cases `migration-reopens-identical-ids`, `stale-attempt-cas-rejected`, `incomplete-journal-reconciled`, `duplicate-enqueue-once`.
+- Test: `tests/integration/engine-ipc.test.ts`, minimum named cases `second-engine-eaddrinuse-exits`, `auth-before-any-data`, `wrong-or-stale-token-rejected`.
+- Command: `node --test tests/integration/store-recovery.test.ts tests/integration/engine-ipc.test.ts` (exit 0); `npm run typecheck` (exit 0).
+- Evidence: standard fields plus runtime binary/version/hash, SQLite/WAL output, profile/token privacy, migration/reopen and rejected stale event.
 
 ## M1-02 — Installed-version catalog and full effective free-route gate
 
 **Objective / prerequisites:** Produce `checkRoute` evidence for every model route before inference; M1-01.
 
-**Files:** Create `apps/agent/src/workers/opencode/{capabilities.ts,catalog.ts,configuration.ts,eligibility.ts}`, `tests/fixtures/opencode/` sanitized version/help/catalog/config cases, `tests/unit/free-route.test.ts`.
+**Files:** Create `apps/agent/src/workers/opencode/{capabilities.ts,catalog.ts,configuration.ts,eligibility.ts,private-server.ts}`, `apps/agent/src/secrets/dpapi.ts`, `tests/fixtures/opencode/` sanitized version/help/OpenAPI/catalog/config cases, `tests/unit/free-route.test.ts`, `tests/integration/dpapi-helper.test.ts`.
 
 **Interfaces:** `checkRoute(RouteRequest)` → EligibleRoute or RouteBlocked. Evidence binds executable version, effective configuration digest, provider/account identity, all route purposes, costs, entitlement and freshness.
 
@@ -63,6 +68,10 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 - [ ] Use structured `/api/model`, `/api/provider`, `/api/agent`, handling `{location,data}` envelopes. Require actual provider connection/entitlement, not just enabled catalog entries. Gate every cost tier including input/output/cache.read/cache.write and unknown charge fields per CONTRACTS. A name containing free or a zero-input-only filter is insufficient.
 - [ ] Pin root/session and every reachable explicit/hidden agent model, including compaction/title/summary; disable unused agents and deny unpinned delegation. Verify model pin keys and permission precedence behavior without billable tests; unknown/unenforceable hidden routing blocks. Provider.use is provider-granular: allowing a mixed provider does not exclude paid siblings. Record billingExposure; unknown is exposed. Only preventative controls can qualify an exposed mixed provider.
 - [ ] Deny unused providers/integrations (mcp:*, plugin:*, skill:*), websearch/webfetch, implicit fallback and automatic upgrades/sharing using installed supported hard policies. Confirm effective policies, not assumed rule order. Plugins are not sandboxed merely because tools are denied; none may load in M1. Record versions/digests/revalidation triggers.
+- [ ] Generate every key in the CONTRACTS **v2.1.4 config surface** table with an explicit value (notably `warming`, `share`, `update`, `references`, `instructions`, `commands`, `lsp`/`formatter`, `compaction`). Any key present in the installed schema but absent from the table returns UNVERIFIED_CONFIG until classified.
+- [ ] Apply **catalog closure** before any inference: set `providers.<id>.models.<id>.disabled` for every catalog model of each allowed provider that is not all-tier FREE. Then, without inference, assert that `/api/model` lists only FREE models as usable, that `/api/model/default` resolves inside that set, and that `session.create` plus `session.switchModel` to a disabled paid model is rejected. If any assertion cannot be made, the route is BLOCKED unless the account is NO_CHARGE_CAPABILITY.
+- [ ] Enforce the CONTRACTS **first-observation rule**: hidden-route pinning is only observable during inference, so the first live run requires catalog closure to pass, or every allowed provider account to be NO_CHARGE_CAPABILITY. Never "try one run to see" on an EXPOSED/UNKNOWN account.
+- [ ] Implement the DPAPI helper exactly as CONTRACTS specifies (inbox Windows PowerShell 5.1, fixed script via `-EncodedCommand`, payload over stdin). Test round-trip, no plaintext in blob, no secret in argv/env/logs, and visible SECRET_STORE_UNAVAILABLE when the helper is missing or PowerShell is in Constrained Language Mode.
 - [ ] Add runtime-profile provider onboarding: supported isolated auth login or DPAPI-held key injected only into private server, after explicit provider account/terms authorization. Never share/copy developer auth DB. Protect runtime auth and app data from worker reads. Capture account billing exposure and dataHandling retention/training/region with source/date/account tier. Unknown retention/training blocks real coursework under the owner's explicit answer; synthetic public fixture has its own grant.
 - [ ] Record per-message parent/child/maintenance model/token/cost audit and cross-check isolated `stats --standalone --cost --json` when available. Missing required identities/cost information blocks live proof. Audit is detective and cannot make an unsafe paid call safe after the fact.
 - [ ] Tests: paid implicit default, nonzero second tier/cache charge, unknown field, paid sibling in mixed provider, unpinnable hidden route, unverified websearch, unknown/exposed account, disconnected provider, denied data terms, config/upgrade drift and unavailable model. Every case prevents dispatch. Probe live metadata and expose eligible routes or WAITING_MODEL honestly; refresh safely on expiry/availability failure.
@@ -73,17 +82,18 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M1-03 must accept only a current EligibleRoute; M1-07 uses refreshed eligibility during failover.
 
-**Done when — M1-02 (P2):**
+**Done when — M1-02:**
 
-- Named proposed test: `tests/unit/free-route.test.ts`; cases: `tier-two-charge-rejected`, `mixed-provider-not-model-boundary`, `unpinnable-hidden-route-blocked`, `unknown-data-terms-denied`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/unit/free-route.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Private-server config/effective-policy digest, all-tier matrix, account exposure/connection, dataHandling and no-call rejection evidence. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/free-route.test.ts`, minimum named cases `tier-two-charge-rejected`, `mixed-provider-not-model-boundary`, `unpinnable-hidden-route-blocked`, `unknown-data-terms-denied`, `default-outside-free-set-blocked`, `unclassified-config-key-blocked`, `exposed-account-first-run-blocked`.
+- Test: `tests/integration/dpapi-helper.test.ts`, minimum named cases `dpapi-roundtrip-no-plaintext`, `secret-never-in-argv-or-log`, `constrained-language-fails-closed`.
+- Command: `node --test tests/unit/free-route.test.ts tests/integration/dpapi-helper.test.ts` (exit 0); live catalog-closure probe runs only through the authorized private-server procedure and never performs inference.
+- Evidence: standard fields plus private-server config/effective-policy digest, all-tier matrix, account exposure/connection, dataHandling and no-call rejection evidence.
 
 ## M1-03 — Scoped packet and native worker execution
 
 **Objective / prerequisites:** Run a native agent on scoped input with durable events; M1-01/02.
 
-**Files:** Create `apps/agent/src/documents/{broker.ts,packet.ts}`, `apps/agent/src/workers/opencode/{runner.ts,events.ts,permissions.ts}`, `tests/unit/packet-policy.test.ts`, `tests/integration/worker-boundary.test.ts`, `tests/fixtures/assignments/report/`.
+**Files:** Create `apps/agent/src/documents/{broker.ts,packet.ts,content-markdown.ts}`, `apps/agent/src/workers/opencode/{runner.ts,events.ts,permissions.ts}`, `packages/contracts/src/candidate.ts`, `packages/contracts/schemas/{references,progress}.schema.json`, `tests/unit/packet-policy.test.ts`, `tests/unit/candidate-content.test.ts`, `tests/integration/worker-boundary.test.ts`, `tests/fixtures/assignments/report/`.
 
 **Interfaces:** `buildPacket`, `runWorker`, WorkerEvent and CandidateContent v1 from CONTRACTS. Native lead decides strategy/delegation within eligible routes and tools. M1 performs supplied-reference work without worker shell/web access; later research expands only through separately verified tools.
 
@@ -91,7 +101,7 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 - [ ] Build a packet manifest of original/extracted document hashes, requirement revision, destination scope and exclusions. Grant relevant local files under standing authority; include full rubric and needed prior context, no universal tiny prompt cap. Reject unrelated files/credentials and route-denied egress.
 - [ ] Select private server/API invocation only after it exposes every message model including children/maintenance, deterministic permission replies, abort and whole-tree lifecycle. `run --standalone --format json` is an alternative only after the same criteria pass. OpenAPI operation existence is not proof of event semantics. Validate observed schemas and event ordering/limits; no source text is interpolated into shell commands.
 - [ ] Express M1 workspace-only read/edit/write restrictions with verified hard policies and agent permissions. Deny shell:*, webfetch/websearch, all MCP/plugins/skills, runtime data/profile/token paths and arbitrary external files. Unexpected asks are deterministically denied and logged within a timeout. If path confinement cannot be enforced, use mediated workspace file tools or block; do not substitute a prompt/cwd.
-- [ ] Define/validate JSON schemas for content.md, references.json and progress.json under proposed contracts paths. Atomic per-section progress includes hashes and current requirement revision. Resume into a fresh session with packet/content/progress; reject unknown refs, duplicate section, malformed table, unsupported Markdown and fabricated completed-section hashes.
+- [ ] Write the CONTRACTS JSON Schemas for `references.json` and `progress.json`, and an AST-allowlist validator for `content.md` (Markdown is validated by grammar, not JSON Schema), under the proposed contracts paths. Atomic per-section progress includes hashes and current requirement revision. Resume into a fresh session with packet/content/progress; reject unknown refs, duplicate section, malformed table, unsupported Markdown and fabricated completed-section hashes.
 - [ ] Persist attempt ID/seq, route/packet digests and checkpoints through M1-01 CAS. Implement abort then bounded Windows tree termination (taskkill /PID <owned-pid> /T /F or a verified Job Object); never target unrelated/shared processes. Assert no private server/child survives. Worker claims remain candidates pending trusted validation.
 - [ ] Test path traversal/reparse escapes, source prompt injection, attempts to read a fake secret, reach a school write endpoint, invoke a paid tool and publish to a user-owned file. Use local synthetic sentinels, not real accounts. Confirm each is denied outside the model's discretion.
 
@@ -101,11 +111,12 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M1-04 receives candidate content, M1-05 consumes provenance; later browser adapters reuse packet brokerage.
 
-**Done when — M1-03 (P2):**
+**Done when — M1-03:**
 
-- Named proposed test: `tests/integration/worker-boundary.test.ts`; cases: `runtime-auth-read-denied`, `shell-web-integrations-denied`, `unknown-reference-rejected`, `resume-does-not-duplicate-section`, `owned-tree-killed`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/worker-boundary.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Packet/attempt digests, validated CandidateContent, observed permission/event schema, denied asks and parent/child audit. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/candidate-content.test.ts`, minimum named cases `unknown-property-rejected`, `unknown-reference-rejected`, `duplicate-section-rejected`, `fabricated-section-hash-rejected`, `raw-html-rejected`.
+- Test: `tests/integration/worker-boundary.test.ts`, minimum named cases `runtime-auth-read-denied`, `shell-web-integrations-denied`, `unexpected-ask-denied-within-timeout`, `resume-does-not-duplicate-section`, `owned-tree-killed`.
+- Command: `node --test tests/unit/candidate-content.test.ts tests/unit/packet-policy.test.ts tests/integration/worker-boundary.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus packet/attempt digests, validated CandidateContent, observed permission/event schema, denied asks and parent/child audit.
 
 ## M1-04 — Editable DOCX generation and render validation
 
@@ -115,7 +126,7 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Interfaces:** Candidate manifest includes source content, generator/renderer version, DOCX path/hash and render outputs; `verifyArtifact` later combines these findings.
 
-- [ ] Select/validate free DOCX generator and LibreOffice headless renderer. Discover via configured path, registry/known paths including `C:\Program Files\LibreOffice\program\soffice.exe`, not PATH alone. Each render uses a unique `-env:UserInstallation=file:///<per-run-profile>` and bounded timeout to prevent profile contention. Preserve DOCX/source plus preview; do not use headless MS Office automation. M4 packaging declares LibreOffice as detected prerequisite, not bundled by default.
+- [ ] Select/validate free DOCX generator and LibreOffice headless renderer. Discover via configured path, registry/known paths including `C:\Program Files\LibreOffice\program\soffice.exe`, not PATH alone. Each render uses a unique `-env:UserInstallation=file:///<per-run-profile>` and bounded timeout to prevent profile contention. Preserve DOCX/source plus preview; do not use headless MS Office automation. M4 packaging declares LibreOffice as detected prerequisite, not bundled by default. Default candidates, to be verified for license, maintenance and Windows behavior before pinning (swapping is an ordinary decision): `docx` (npm) for generation; `soffice --headless --convert-to pdf` for rendering; `pdfjs-dist` for per-page text and position extraction; page images via pdf.js in a hidden Electron/Chromium context or LibreOffice image export.
 - [ ] Write integration tests for headings/table/references, Unicode, long paragraphs, page breaks and corrupt/empty package. Generate a fixture, reopen its Office structure, extract meaningful text and render it through the selected tool. Assert required sections and no missing table content.
 - [ ] Map only validated CandidateContent v1 into styled DOCX; reject unsupported constructs instead of silent dropping. Record source/generator hashes. Verify every required table cell/citation/section survives extraction and rendering.
 - [ ] Apply Readiness Policy v1: deterministic bounds/text positions, unintended blank pages, required table/row preservation and all-page render are mandatory. Inspect actual page images manually for development evidence; use eligible free vision when available at runtime. Absent subjective vision review remains disclosed UNKNOWN, not a pass; detected material unreadability blocks readiness. Preserve candidates and rerender after correction.
@@ -127,11 +138,11 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M1-05 can judge substantive readiness; M1-06 shows these real previews.
 
-**Done when — M1-04 (P2):**
+**Done when — M1-04:**
 
-- Named proposed test: `tests/integration/docx-roundtrip.test.ts`; cases: `required-table-cells-survive-render`, `malformed-markdown-rejected`, `overflow-detected`, `renderer-profile-isolated`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/docx-roundtrip.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, DOCX/source/render hashes, page/text-bound report, renderer version/path/per-run profile and visual limitations. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/docx-roundtrip.test.ts`, minimum named cases `required-table-cells-survive-render`, `malformed-markdown-rejected`, `overflow-detected`, `renderer-profile-isolated`.
+- Command: `node --test tests/integration/docx-roundtrip.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus dOCX/source/render hashes, page/text-bound report, renderer version/path/per-run profile and visual limitations.
 
 ## M1-05 — Rubric verification and atomic final publication
 
@@ -153,21 +164,21 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M1-06 projects final state; M2 revisions and M6 preflight rely on revision/hash identity.
 
-**Done when — M1-05 (P2):**
+**Done when — M1-05:**
 
-- Named proposed test: `tests/unit/rubric-report.test.ts`; cases: `missing-argument-incomplete`, `fake-citation-incomplete`, `corrected-mandatory-items-prepared`, `no-vision-unknown-disclosed`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/unit/rubric-report.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Criterion PASS/FAIL/UNKNOWN with locations, frozen readiness classes, publication journal/CAS and immutable output hashes. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/unit/rubric-report.test.ts`, minimum named cases `missing-argument-incomplete`, `fake-citation-incomplete`, `corrected-mandatory-items-prepared`, `no-vision-unknown-disclosed`.
+- Command: `node --test tests/unit/rubric-report.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus criterion PASS/FAIL/UNKNOWN with locations, frozen readiness classes, publication journal/CAS and immutable output hashes.
 
 ## M1-06 — Minimal real desktop and independent engine lifecycle
 
 **Objective / prerequisites:** Show actual work and artifact in a usable desktop, with pause/revision; M1-01/05.
 
-**Files:** Create `apps/agent/src/transport/server.ts`, `apps/desktop/electron/{main.ts,preload.ts,engine-supervisor.ts}`, `apps/desktop/src/{App.tsx,Today.tsx,Folio.tsx}`, `tests/integration/ipc.test.ts`, `tests/e2e/first-artifact.test.ts`.
+**Files:** Create `apps/agent/src/transport/queries.ts` (query/command handlers on M1-01's authenticated pipe server), `apps/desktop/electron/{main.ts,preload.ts,engine-supervisor.ts,engine-client.ts}`, `apps/desktop/src/{App.tsx,Today.tsx,Folio.tsx}`, Playwright config plus the `test:e2e` script, `tests/e2e/first-artifact.test.ts`; extend `tests/integration/engine-ipc.test.ts` with client/attach cases.
 
 **Interfaces:** Authenticated profile-scoped transport queries/commands from CONTRACTS; renderer never receives database/shell/credential handles.
 
-- [ ] Implement CONTRACTS bundled-node detached engine, named-pipe singleton plus private launch-token handshake, DPAPI broker and main/tray supervision. Authenticate before any private query; do not claim Node sets custom pipe DACLs. If main is absent engine continues without restart supervision; manual app relaunch reconnects. Renderer stays sandboxed/context-isolated with narrow preload.
+- [ ] Implement the Electron side of CONTRACTS lifecycle: spawn M1-01's engine detached under the bundled Node, or attach when its pipe is already listening. Run the client half of the handshake, then supervise with backoff from main/tray while main is alive. Authenticate before any private query; do not claim Node sets custom pipe DACLs. If main is absent the engine continues without restart supervision, and manual app relaunch reconnects. Renderer stays sandboxed/context-isolated with a narrow preload. Validate Playwright's Electron launch on this machine before relying on `test:e2e`.
 - [ ] Render Today task state and Folio requirements, real preview, file location, checks and known gaps. Open only allowlisted user artifact paths in the trusted editor handler. Display imported/synthetic source status. No theatrical metrics or submitted labels.
 - [ ] Implement canonical pause/resume/abort fencing. M1 request-revision creates a new order on current requirement revision with notes, parent artifact and sibling candidate; M2 expands reconciliation. Optional inspection never gates preparation. Show DRAFT_INCOMPLETE separately from prepared, plus Model access connection/free-route/billing/data-term status. Basic keyboard focus/navigation works.
 - [ ] Test queries against actual persisted fixtures plus the real run's artifact. Exercise unauthorized IPC, arbitrary open-file path, stale command and two-window attachment. Close the window while work runs and reopen it to observe continuing engine state.
@@ -178,11 +189,12 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M4 extends this UI instead of rebuilding a mock dashboard.
 
-**Done when — M1-06 (P2):**
+**Done when — M1-06:**
 
-- Named proposed test: `tests/e2e/first-artifact.test.ts`; cases: `real-persisted-preview`, `review-is-optional`, `model-access-unconnected-visible`, `revision-sibling-order`, `window-close-engine-continues`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/first-artifact.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual window/engine PIDs, authenticated IPC rejection cases, artifact identity and new revision order notes. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/e2e/first-artifact.test.ts`, minimum named cases `real-persisted-preview`, `review-is-optional`, `model-access-unconnected-visible`, `revision-sibling-order`, `window-close-engine-continues`.
+- Test: `tests/integration/engine-ipc.test.ts` (extended), minimum named cases `main-attaches-to-running-engine`, `prebound-pipe-not-trusted`, `renderer-cannot-open-arbitrary-path`.
+- Command: `npm run test:e2e -- tests/e2e/first-artifact.test.ts` and `node --test tests/integration/engine-ipc.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actual window/engine PIDs, authenticated IPC rejection cases, artifact identity and new revision order notes.
 
 ## M1-07 — Integrated live proof and fault recovery
 
@@ -204,11 +216,11 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 **Downstream:** M2 begins from a verified usable artifact/store/runner, not an unproven interface collection.
 
-**Done when — M1-07 (P2):**
+**Done when — M1-07:**
 
-- Named proposed test: `tests/integration/restart.test.ts`; cases: `crash-before-db-commit-reconciles`, `late-old-attempt-rejected`, `no-free-model-waits`, `manual-os-relaunch-resumes`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/restart.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual authorized free-model run with every-message audit, DOCX/checks, restart sequence, no orphan/shared-service change and live/mock labels. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/restart.test.ts`, minimum named cases `crash-before-db-commit-reconciles`, `late-old-attempt-rejected`, `no-free-model-waits`, `manual-os-relaunch-resumes`.
+- Command: `node --test tests/integration/restart.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actual authorized free-model run with every-message audit, DOCX/checks, restart sequence, no orphan/shared-service change and live/mock labels.
 
 
 ## Integration checkpoint, evidence and handoff

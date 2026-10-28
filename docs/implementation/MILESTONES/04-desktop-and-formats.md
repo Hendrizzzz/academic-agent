@@ -1,6 +1,6 @@
 # M4 — Premium desktop, broader artifacts and Windows delivery
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
 
 **Goal:** A calm accessible desktop exposes real work, deadlines, artifacts and control; representative additional formats and Windows installation preserve continuity.
 
@@ -32,11 +32,11 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Downstream:** M4-02 controls, M5 capability views, M6 submission UI.
 
-**Done when — M4-01 (P2):**
+**Done when — M4-01:**
 
-- Named proposed test: `tests/e2e/briefing.test.ts`; cases: `ordinary-upcoming-with-no-exceptions`, `unknown-date-visible`, `keyboard-folio-control`, `narrow-window-no-clipped-actions`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/briefing.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual persisted preview/source IDs, keyboard/focus path and normal/high-DPI screenshots with private data excluded. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/e2e/briefing.test.ts`, minimum named cases `ordinary-upcoming-with-no-exceptions`, `unknown-date-visible`, `keyboard-folio-control`, `narrow-window-no-clipped-actions`.
+- Command: `npm run test:e2e -- tests/e2e/briefing.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actual persisted preview/source IDs, keyboard/focus path and normal/high-DPI screenshots with private data excluded.
 
 ## M4-02 — Control, preferences and actionable blockers
 
@@ -57,11 +57,11 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Downstream:** M5 uses worker settings; M6 extends separate scoped policy.
 
-**Done when — M4-02 (P2):**
+**Done when — M4-02:**
 
-- Named proposed test: `tests/e2e/control-flow.test.ts`; cases: `takeover-no-overwrite`, `stale-command-conflict`, `disabled-codex-not-dispatched`, `optional-review-does-not-block`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/control-flow.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual editor revision/history, reconnect persistence, modes/asks and rejected stale command. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/e2e/control-flow.test.ts`, minimum named cases `takeover-no-overwrite`, `stale-command-conflict`, `disabled-codex-not-dispatched`, `optional-review-does-not-block`.
+- Command: `npm run test:e2e -- tests/e2e/control-flow.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus actual editor revision/history, reconnect persistence, modes/asks and rejected stale command.
 
 ## M4-03 — Presentation, spreadsheet and coding deliverables
 
@@ -84,11 +84,11 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Downstream:** M5 returned types and M6 policy allowlists use tested format support.
 
-**Done when — M4-03 (P2):**
+**Done when — M4-03:**
 
-- Named proposed test: `tests/integration/artifact-formats.test.ts`; cases: `pptx-overlap-fails`, `xlsx-recalculated-total`, `sandbox-network-host-read-denied`, `no-sandbox-no-host-execution`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/artifact-formats.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Editable formats/renders/recalculated assertions; guest boundary/probe evidence or CODE_EXECUTION_UNAVAILABLE with unfulfilled executed-code criterion. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/artifact-formats.test.ts`, minimum named cases `pptx-overlap-fails`, `xlsx-recalculated-total`, `sandbox-network-host-read-denied`, `no-sandbox-no-host-execution`.
+- Command: `node --test tests/integration/artifact-formats.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus editable formats/renders/recalculated assertions; guest boundary/probe evidence or CODE_EXECUTION_UNAVAILABLE with unfulfilled executed-code criterion.
 
 ## M4-04 — Windows package, supervision and data lifecycle
 
@@ -107,11 +107,11 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Escalation / downstream:** Unsafe migration/data loss stops affected packaging action. M5/M6 use capabilities available to installed app, not assumed development-only connectors.
 
-**Done when — M4-04 (P2):**
+**Done when — M4-04:**
 
-- Named proposed test: `tests/integration/installed-lifecycle.test.ts`; cases: `bundled-node-sqlite-works`, `window-close-persists`, `manual-main-death-engine-survives`, `upgrade-backup-restores`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
-- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/installed-lifecycle.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
-- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Installed package/binary hash, prerequisite discovery, startup choice, actual Windows restart/restore and private-profile/IPC checks. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+- Test: `tests/integration/installed-lifecycle.test.ts`, minimum named cases `bundled-node-sqlite-works`, `window-close-persists`, `manual-main-death-engine-survives`, `upgrade-backup-restores`.
+- Command: `node --test tests/integration/installed-lifecycle.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus installed package/binary hash, prerequisite discovery, startup choice, actual Windows restart/restore and private-profile/IPC checks.
 
 
 ## Completion and handoff

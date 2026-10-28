@@ -1,6 +1,6 @@
 # Requirements, task ownership and proof map
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.** References are exact named requirements/sections in the existing documents. Task IDs resolve to headings in the [milestone plans](MASTER_PLAN.md#dependency-graph-and-milestones). This is planned coverage, not a pass report. M6-04 records actual results per acceptance ID.
+**Status: P3 FINAL — reviewer-finalized; awaiting owner release.** References are exact named requirements/sections in the existing documents. Task IDs resolve to headings in the [milestone plans](MASTER_PLAN.md#dependency-graph-and-milestones). This is planned coverage, not a pass report. M6-04 records actual results per acceptance ID.
 
 ## Product and architecture coverage
 
@@ -109,7 +109,7 @@ Each row names the primary implementation owner; M6-04 reruns/collects the integ
 
 Deterministic tests cover reproducible behavior; live checks prove actual entitlement/account/tool capability; controlled mocks prove protocol failure handling only. M6-04 must preserve all three categories. A missing environment may produce LIVE_BLOCKED, never PASS. An unimplemented required path is IMPLEMENTATION_GAP rather than a graceful-degradation success. See master release acceptance before declaring completion.
 
-## P2 prerequisite and correction ownership
+## P2/P3 prerequisite and correction ownership
 
 | Track / correction | Downstream tasks | Proof boundary |
 |---|---|---|
@@ -122,4 +122,9 @@ Deterministic tests cover reproducible behavior; live checks prove actual entitl
 | Policy-fact authority | M3-03, M6-01/02 | Model inference never enables AUTO_SUBMIT; native structured fact/explicit attestation required |
 | Generated-code execution | M4-03, M6-04 | Sandbox proof on supported machine; static-only fallback leaves executed-code acceptance open |
 
-All 57 existing acceptance IDs remain mapped. Done when checkpoints add named checks/evidence to original 27 tasks; four M0 tasks have separate prerequisite exits. P2 status/evidence does not change the meaning of a TDD pass.
+| P3 runtime plumbing ownership | M1-01 (engine IPC server, singleton, CAS), M1-02 (DPAPI helper), M1-06 (Electron attach/supervision) | One owner per half; `engine-ipc`, `dpapi-helper` named cases |
+| P3 catalog closure / first-observation rule / config surface | M0-01, M1-02/07 | Default inside FREE set and disabled paid models proven without inference; first live run only under closure or NO_CHARGE_CAPABILITY; unclassified config key blocks |
+| P3 canonical enums and UNCERTAIN→ELIGIBLE transition | M1-01, M6-03 | One `states.ts`; retry only after authoritative non-occurrence |
+| P3 test runner | M1-01, M1-06 | `node --test` for engine/contracts (verified), Playwright Electron E2E (validated in M1-06) |
+
+All 57 existing acceptance IDs remain mapped. Done when checkpoints name tests, cases and evidence for the 27 product tasks; the four M0 tracks have separate prerequisite exits. Planning status does not change the meaning of a TDD pass.

@@ -49,6 +49,38 @@ These P1 creation notes are historical. P1 later received REVISION REQUIRED; cur
 - Owner answered F-14: unknown retention/training blocks real coursework until verified. F-13 browser scope decision is pending; target retained with independent OpenCode. Developer fixture/launcher code fixes remain separate tooling work; no green suite claim. Only documentation code-span/table formatting and launcher caveat changed outside plans.
 - Next: use updated REVIEW_PACKET against the exact pushed P2 commit. Implementation and new account/school authority remain gated separately.
 
+## Final planning revision P3 — 2026-10-28
+
+**Status:** P3 FINAL; recommended for owner release; **not released**. No application implementation has started.
+
+**Who did what.**
+- The P1 reviewer (Claude Code Opus 5.5) reconciled P2 and then corrected the remaining defects directly as final plan editor.
+- The reconciliation of P2 is independent. The P3 edits are reviewer-authored and **self-checked only**.
+- Everything is recorded in the [final reconciliation](implementation/reviews/1abc99e-final-reconciliation.md).
+
+**Corrections made in P3:**
+- Split the duplicated M1 runtime ownership: M1-01 engine IPC/CAS, M1-02 DPAPI helper, M1-06 Electron attach.
+- Decided the test runner: `node --test` for engine/contracts, Playwright Electron E2E for the desktop. Updated all 27 Done-when commands.
+- Added catalog closure and the first-observation rule for hidden model routes.
+- Added a complete OpenCode v2.1.4 config-surface table, including `warming`, `share` and `update`.
+- Added canonical state enums and the missing UNCERTAIN→ELIGIBLE transition.
+- Made the DPAPI helper concrete.
+- Normalized the Done-when blocks, with conventions defined once in MASTER_PLAN.
+- Rewrote the release record, handoff and review packet.
+
+**Checks run (no inference, no account or school access; OpenCode shared service stayed stopped):**
+- `node --test` runs TypeScript against `node:sqlite` (WAL + CAS) on Node v24.19.0.
+- A second named-pipe `listen` fails with EADDRINUSE.
+- The DPAPI round-trip works through inbox PowerShell 5.1.
+- The v2.1.4 config/agent/model schema keys were read from an isolated zero-provider server.
+- The package consistency checker passed with 0 problems: 31 tasks, 41 prerequisite edges, no cycles, 43 links, 57/57 TDD IDs, 27 Done-when blocks. Named test cases went from 104 to 120 with none lost.
+
+**Remaining, outside the plan itself:**
+- Owner release of the exact commit.
+- The F-13 browser scope decision (affects the full-release claim only).
+- External prerequisites: runtime provider account and data terms; Google OAuth; Classroom test course; Windows Sandbox.
+- The developer fixture EPERM (tooling, still 3/4; not reported green).
+
 ## Developer Superpowers repository integration — 2026-10-27
 
 - Pinned the **official** `obra/superpowers` v7.0.1 commit `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` as a developer-only Git submodule at `tools/development/obra-superpowers`; no upstream code was copied into student runtime.

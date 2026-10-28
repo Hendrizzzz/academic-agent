@@ -1,74 +1,67 @@
-# P2 independent re-review — Claude Code Opus 5.5
+# Review and approval record
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.** P1 received REVISION REQUIRED; P2 approval is not received. No application implementation is authorized by this package.
+**Status: P3 FINAL — reviewer-finalized; recommended for owner release; NOT yet released.**
 
-## Revision and preserved evidence
+## Lineage
 
-Repository: https://github.com/Hendrizzzz/academic-agent. Branch: `codex/implementation-planning`. Review the exact P2 commit supplied in the handoff; resolve it once and record the full SHA. P1 reviewed commit: `66d321cfe466890014114e523c677fc13132745a`. Original independent report is preserved unchanged at [reviews/66d321c-opus.md](reviews/66d321c-opus.md), commit `d0a849ab032ea8b602001781ff0e703f1cec7b8a`. [Dispositions](reviews/66d321c-dispositions.md) record all F-01–F-24 and optional notes, including qualifications/deferred developer-only fixes.
+| Revision | Commit | Author | Review |
+|---|---|---|---|
+| P1 | `66d321cfe466890014114e523c677fc13132745a` | Lead planner | **Independent** review by Claude Code Opus 5.5: REVISION REQUIRED ([report](reviews/66d321c-opus.md), commit `d0a849ab032ea8b602001781ff0e703f1cec7b8a`, preserved unchanged) |
+| P2 | `1abc99e83b920eb9e2711a2bfbae9476f5bb1d38` | Lead planner | Dispositions for F-01–F-24 in [reviews/66d321c-dispositions.md](reviews/66d321c-dispositions.md). Reconciled by the same reviewer in P3 |
+| P3 | see BUILD_STATUS / final reconciliation | Claude Code Opus 5.5, acting as **final plan editor** | **Self-check only.** [Final reconciliation](reviews/1abc99e-final-reconciliation.md) |
 
-## Changed scope to re-review
+## What each judgement is, plainly
 
-- CONTRACTS: private OpenCode/RouteEvidence v2, CandidateContent schema, Readiness Policy, bundled Node/SQLite, DPAPI/pipe singleton and attempt/state/control contracts.
-- MASTER_PLAN: runtime, M0/dependency/risk tables; new MILESTONES/00-prerequisites-and-capability-spikes.md; M1 in full.
-- M2-01 attempt/heartbeat; M3-01/02 source realities and one M3-03 evidenceKind/preflight clarification; M4-03/04 code Sandbox/runtime packaging; M5-01 early probe; M6-01/02 backend prerequisite, authoritative facts and exact receipt.
-- Per-task Done when additions, BASELINE re-verification, TRACEABILITY mappings, IMPLEMENTER_HANDOFF, BUILD_STATUS and small documentation hygiene (skill code span, TDD table continuation, developer shared-service warning).
-- BLOCKER_PROTOCOL and original reviewer report remain unchanged. Accepted milestone bodies remain except explicit corrections/checkpoints; no production code was built.
+| Judgement | Status | Basis |
+|---|---|---|
+| P1 review | **Independent** | The reviewer did not author P1 |
+| P2 reconciliation (did P2 resolve F-01–F-24?) | **Independent** | The reviewer did not author P2 |
+| P3 edits (runner decision, ownership split, catalog closure, config surface, enums, Done-when normalization, handoff/status rewrite) | **Reviewer-authored, not independently reviewed** | The reviewer's own consistency checker and technical probes passed, but a self-check is not an independent review |
 
-## Qualifications and unresolved evidence
+**Reviewer verdict on P3:** no blocking planning defects remain known. It is **recommended for owner release** to implementation, starting at M1-01. This is a recommendation, not a release.
 
-Private config sources, disconnected provider metadata, tier arrays/paid default and advertised API/config schemas were independently rechecked without inference; shared service stayed stopped. Reviewer-only behavioral observations are labeled separately. Hidden pin enforcement, event coverage, path policies, system/Console precedence, runtime account/terms, DPAPI/packaged IPC and actual Sandbox remain executable implementation gates, not planner-verified successes.
+## Owner release checklist
 
-Owner answered F-14: block real coursework until retention/training terms are verified. F-13 browser scope decision is pending; retain target/blocker and OpenCode independence unless the owner explicitly authorizes a change. Optional F-18 fixture and F-24 launcher code fixes are deferred to separate developer-tooling work with their limitations documented.
+Before releasing, confirm that you accept:
 
-## Ready-to-paste P2 re-review prompt
+1. **Decided technical defaults:** bundled Node 24 + `node:sqlite` engine; named-pipe + token IPC; DPAPI through inbox PowerShell 5.1; `node --test` runner; Playwright Electron E2E; LibreOffice as an owner-installed prerequisite; opt-in Windows Sandbox for code execution.
+2. **External prerequisites you may be asked to authorize later.** None of these are authorized by release:
+   - a runtime OpenCode provider account, ideally with no payment method or credit (M0-01);
+   - a Google Cloud project with read-only OAuth (M0-02);
+   - an instructor-owned test course with a test student (M0-04).
+3. **Pending decision F-13.** If no supported browser-chat mechanism exists, the browser target stays an explicit release blocker while the independent OpenCode path proceeds. Changing release scope needs your explicit decision.
+4. **Answered decision F-14.** Unknown retention/training terms block real coursework.
+
+**To release:** reply with "Release <full commit SHA> to implementation", optionally with scope notes. Record it in IMPLEMENTER_HANDOFF's release table and use its Implementer Start Prompt.
+
+## Optional independent check of the P3 delta
+
+If you want the P3 edits independently reviewed before release, give a different reviewer this prompt.
 
 ```text
-Claude Code Opus 5.5 — perform a targeted independent re-review of Academic Agent P2.
+Independently review ONLY the reviewer-authored P3 delta of the Academic Agent plan.
 Repository: https://github.com/Hendrizzzz/academic-agent
 Branch: codex/implementation-planning
-Exact P2 commit: <paste full SHA from the planner handoff>
-Prior reviewed commit: 66d321cfe466890014114e523c677fc13132745a
-Prior verdict: REVISION REQUIRED. P2 remains DRAFT; no implementation is requested.
+Base (P2): 1abc99e83b920eb9e2711a2bfbae9476f5bb1d38
+Head (P3): <full SHA of the P3 head commit>
 
-Read root AGENTS.md and academic-agent-development, verify actual developer skill
-availability and keep it separate from student runtime. Read the preserved original
-review at docs/implementation/reviews/66d321c-opus.md and the F-01–F-24 dispositions
-at docs/implementation/reviews/66d321c-dispositions.md. Compare P2 against P1 and
-the approved DECISIONS/PRD/SDD/TDD and Issue #1 without restarting product discovery.
-
-Re-review CONTRACTS; MASTER_PLAN runtime/dependency/risk tables; new M0 tracks;
-M1 in full; edited M2-01, M3-01/02 and policy provenance sentence in M3-03,
-M4-03/04, M5-01, M6-01/02; all Done when checkpoints; BASELINE, TRACEABILITY,
-IMPLEMENTER_HANDOFF and REVIEW_PACKET. Inspect small documentation-only changes.
-BLOCKER_PROTOCOL and accepted unaffected task bodies are carried forward.
-
-Check private OpenCode service/config/auth isolation, every price tier/hidden
-route, provider-granular limitations, preventative cost controls vs detective
-audit, no-shell/no-web workspace permissions and owned-tree kill. Verify the
-CandidateContent schema, mandatory FAIL/UNKNOWN readiness, nonprogress rule,
-first-migration CAS fencing, bundled Node/SQLite, DPAPI helper, token/singleton
-IPC and canonical pause/submission transitions are concrete and coherent.
-
-Check early account/browser/OAuth/test-course tracks, comments coverage/browser
-action allowlist, authoritative preflight facts, same-project controlled test
-and exact binary receipt, Sandbox availability and static-only limitation.
-Every task should have executable proposed checks, named cases and evidence;
-unknown implementation facts must remain gates, never invented verification.
-
-Owner F-14 answer: block real coursework until retention/training terms verified.
-F-13 scope decision is pending; do not waive the browser target or invent an API.
-Preserve autonomy, supported-web preference, complete OpenCode-free-only, optional
-Codex, zero extra spend, standing relevant-document authority and separate submission.
-
-Return reviewed full SHA and verdict APPROVE, APPROVE WITH NONBLOCKING NOTES, or
-CHANGES REQUIRED. Reconcile each prior finding as resolved/open/disputed with
-evidence; identify new regressions by severity, file/section/task ID, consequence,
-actionable correction and verification. State whether this exact revision can
-be handed to an implementer. Do not run inference, start/alter the shared service,
-change account permissions or perform school mutations. Approval grants none of
-those authorities. Preserve original review and provide a separate P2 review.
+Read AGENTS.md, docs/DECISIONS.md and docs/implementation/reviews/1abc99e-final-reconciliation.md.
+Diff 1abc99e..<P3 head>. Verify the P3 edits are correct, consistent with
+DECISIONS/PRD/SDD/TDD and Issue #1, and introduce no regressions:
+- the node --test runner decision and erasable-TypeScript constraint;
+- M1-01/M1-02/M1-06 ownership split;
+- CONTRACTS canonical enums, UNCERTAIN→ELIGIBLE transition, v2.1.4 config-surface
+  table, catalog closure and first-observation rule, DPAPI helper specification;
+- Done-when normalization (no lost test cases or evidence fields);
+- MASTER_PLAN/IMPLEMENTER_HANDOFF/REVIEW_PACKET/BUILD_STATUS release language.
+Do not run inference, start the shared OpenCode service, change accounts or
+perform school writes. Return verdict APPROVE / APPROVE WITH NOTES / CHANGES
+REQUIRED tied to the exact head SHA, with finding IDs, evidence and corrections.
 ```
 
-## Returning findings
+## Returning later findings
 
-Return the complete review here or commit a separate `docs/implementation/reviews/<P2-short-sha>-opus.md` and supply its path/full commit. Include reviewed SHA, actual reviewer/model and verdict. Planner records accepted/rejected/deferred findings and revises only affected tasks; material changes receive re-review. Approval must bind an exact revision and populate IMPLEMENTER_HANDOFF before execution. Missing feedback is never approval.
+After release, plan defects found during implementation follow BLOCKER_PROTOCOL change control.
+- Approval always binds an exact commit.
+- Later commits that change the plan's meaning need their own approval.
+- Missing feedback is never approval.

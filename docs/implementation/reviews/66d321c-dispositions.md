@@ -2,6 +2,8 @@
 
 **Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
 
+**P3 note (reviewer, 2026-10-28):** This P2 planner record is preserved as written. The final status of every finding, plus the new P3 corrections, is in [1abc99e-final-reconciliation.md](1abc99e-final-reconciliation.md); that file supersedes the "awaiting review" status above.
+
 Reviewed plan: `66d321cfe466890014114e523c677fc13132745a`. Reviewer: Claude Code Opus 5.5 as identified in the user-supplied [original report](66d321c-opus.md); verdict REVISION REQUIRED. Original review commit `d0a849ab032ea8b602001781ff0e703f1cec7b8a` is preserved unchanged in planning history. P2 is a targeted revision, not approval or application implementation. Its exact commit is supplied with the re-review handoff; record that SHA in the next review.
 
 ## Findings

@@ -1,6 +1,6 @@
 # Inspected baseline and technical evidence
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2, 2026-10-28.** Historical P1 evidence below remains attributed to its date/run. The new section records P2 probes; this is not application completion.
+**Status: P3 FINAL — awaiting owner release, 2026-10-28.** Each section is attributed to its own run: P1 (planner), P2 (planner) and P3 (reviewer). This file is not evidence of application completion.
 
 ## Repository facts
 
@@ -97,3 +97,29 @@ Prove hidden-agent pinning/disablement and every reachable selection before infe
 - [Windows Sandbox](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/): supported-edition/virtualization-dependent feature, not universal Home capability (`e14e7f49-6b71-427f-a6f1-1283a1a59019`). No OS feature was enabled.
 
 Owner answer recorded in this chat: **Block real coursework until retention/training terms are verified**. Browser scope decision remains pending unless separately answered; no permission change is inferred.
+
+## P3 — reviewer finalization checks (2026-10-28)
+
+Run by Claude Code (Opus 5.5) on the owner's Windows 11 Pro machine, starting from P2 `1abc99e83b920eb9e2711a2bfbae9476f5bb1d38`.
+
+**Scope:**
+- Read-only checks and throwaway scripts in temp/scratch directories, using inert data only.
+- No model inference, login, account or permission change, school access, package installation, or repository code change.
+- The OpenCode shared service was `stopped` before and after every probe.
+- Superpowers was **not** natively active in this Claude Code harness. The vendor skill files were consulted by direct read only.
+
+| Check | Observed result | Plan consequence |
+|---|---|---|
+| `node --test` on a `.ts` test importing a `.ts` module that uses `node:sqlite` (WAL, reopen, CAS `UPDATE … WHERE seq=?`) | Pass on v24.19.0 through native type stripping, including inline `type` imports; `journal_mode` = `wal`; the second CAS with a stale value changed 0 rows | Decided runner for engine/contracts tests; erasable-syntax rule |
+| Two Node `net.createServer().listen()` calls on one `\.\pipe\…` name | Second fails `EADDRINUSE`; the client still reaches the first server | "Successful listen owns the singleton" confirmed |
+| DPAPI via `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -NonInteractive -EncodedCommand <fixed script>`, payload over stdin | Protect → 246-byte blob without the plaintext; Unprotect round-trip exact; `LanguageMode` = `FullLanguage` | Concrete helper in CONTRACTS; Constrained Language Mode fails closed |
+| `opencode api --standalone GET /openapi.json` with all XDG roots and `OPENCODE_DB` in an empty temp root (zero providers) | `Config.InfoEncoded` keys: `$schema, shell, model, default_agent, update, share, enterprise, username, permissions, policies, agents, snapshots, watcher, formatter, lsp, media, tool_output, mcp, compaction, skills, commands, instructions, references, websearch, plugins, worktree, warming, providers, experimental`. `Config.AgentEncoded`: `model, request, system, description, mode, hidden, color, steps, disabled, permissions`. `Config.ModelEncoded` includes `disabled` and `cost`. `Session.Message.Compaction.Completed` includes `model, cost, tokens`. `/api/agent` returned `data: []` | Config-surface table, catalog closure via model-level `disabled`, compaction auditability. All [schema] only; enforcement stays an M1-02 gate |
+| `codex exec --help` (codex-cli 0.165.0) | Advertises `--model`, `--sandbox`, `--json`, `--output-schema`, `--ephemeral`, `--profile`, `-C` | M5-04 has a plausible non-API CLI route; entitlement unverified |
+| Package consistency script (see final reconciliation) | All task IDs, prerequisite references, links and anchors resolve; dependency graph acyclic; 57/57 TDD IDs mapped; status lines consistent | Recorded in reconciliation |
+
+**Carried forward from the P1 review (reviewer-observed on this machine):**
+- The shared service ignored the caller's env overrides.
+- The global config contained an unrelated MCP server.
+- The implicit default was paid.
+
+P2 independently reproduced the paid default and the private-config isolation. P3 did not restart the shared service.
