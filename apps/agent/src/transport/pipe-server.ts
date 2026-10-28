@@ -17,6 +17,9 @@ export async function listenPipe(endpoint: string) {
     const r = record, handler = dispatch;
     let state: 'hello' | 'proof' | 'authenticated' = 'hello', buffer = '', clientNonce = '', serverNonce = '', messages = 0;
     const decoder = new StringDecoder('utf8');
+    const handshakeDeadline = setTimeout(() => socket.destroy(), 5000);
+    handshakeDeadline.unref();
+    socket.once('close', () => clearTimeout(handshakeDeadline));
     socket.setTimeout(5000, () => socket.destroy());
     const send = (value: unknown) => socket.write(JSON.stringify(value) + '\n');
     socket.on('data', bytes => {
@@ -39,7 +42,7 @@ export async function listenPipe(endpoint: string) {
           state = 'proof'; send({ type: 'challenge', serverNonce, proof: hmac(r, 'server', clientNonce, serverNonce) });
         } else if (state === 'proof') {
           if (message.type !== 'authenticate' || !validProof(message.proof, hmac(r, 'client', clientNonce, serverNonce))) { socket.destroy(); return; }
-          state = 'authenticated'; send({ type: 'authenticated' });
+          state = 'authenticated'; clearTimeout(handshakeDeadline); send({ type: 'authenticated' });
         } else {
           // Errors are allowlisted by the dispatcher; no SQL, paths or stacks cross IPC.
           send(handler(message));

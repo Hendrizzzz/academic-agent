@@ -21,13 +21,18 @@ per-launch token stays off the pipe. Operations: `ping`, `project.create`,
 records have internal typed APIs. Claiming does not execute a worker. There is no
 generic SQL, shell, file-open, model or school operation.
 
-Bounds: 16 KiB buffered frame, 5-second idle timeout, 64 frames/connection,
+Bounds: 16 KiB buffered frame, 5-second idle timeout and total handshake deadline, 64 frames/connection,
 32 concurrent connections, 256 connections/minute, 16,384 distinct nonces/launch.
 Expiry/exhaustion refuses authentication without rotating tokens. Profile ACL
 checks allow current user and SYSTEM only, refuse reparse/unsafe child entries
 and fail above 10,000 scanned entries. Desktop restart/attach belongs to M1-06.
 
-`build` still **only typechecks**. Runnable distribution staging, production Node
-bundling/provenance/licenses and cross-family review remain outstanding. Electron
+`npm run build` typechecks and creates `dist/engine` with the pinned host Node
+binary, engine/contracts source, SQL migrations, manifest and `engine.cmd`.
+Run `dist\engine\engine.cmd --profile-root "<absolute dedicated profile>"`.
+The allowlisted layout excludes developer tooling and has no npm dependencies.
+`engine-staging.test.ts` reruns authenticated IPC/reopen checks using the staged
+binary and entry from an unrelated working directory. This is a development host
+copy; production Node provenance/licenses and cross-family review remain outstanding. Electron
 is selected metadata only. See the [task note](../../docs/implementation/tasks/M1-01.md)
 and [evidence](../../docs/implementation/evidence/M1-01-ipc-2026-10-29.md).

@@ -1,0 +1,37 @@
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Development staging only. Production provenance/license validation is an M4 gate.
+if (process.platform !== 'win32' || process.versions.node !== '24.19.0') throw new Error('STAGING_REQUIRES_WINDOWS_NODE_24_19_0');
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const output = resolve(root, 'dist/engine');
+// Validate every existing output component before recursive removal or copying.
+for (const path of [join(root, 'dist'), output]) {
+  if (existsSync(path) && (lstatSync(path).isSymbolicLink() || !lstatSync(path).isDirectory())) throw new Error('UNSAFE_STAGING_PATH');
+}
+if (output !== join(root, 'dist', 'engine')) throw new Error('UNSAFE_STAGING_PATH');
+rmSync(output, { recursive: true, force: true });
+const sources = [
+  'apps/agent/src/main.ts', 'apps/agent/src/store/database.ts',
+  'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
+  'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts',
+  'packages/contracts/src/index.ts', 'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts',
+];
+for (const path of sources) {
+  const destination = join(output, path);
+  mkdirSync(dirname(destination), { recursive: true });
+  copyFileSync(join(root, path), destination);
+}
+mkdirSync(join(output, 'runtime'));
+copyFileSync(process.execPath, join(output, 'runtime/node.exe'));
+writeFileSync(join(output, 'package.json'), JSON.stringify({ name: 'academic-agent-engine', private: true, type: 'module' }, null, 2) + '\n');
+writeFileSync(join(output, 'manifest.json'), JSON.stringify({
+  schemaVersion: 1, distribution: 'DEVELOPMENT_HOST_COPY', nodeVersion: process.versions.node,
+  runtimeSha256: createHash('sha256').update(readFileSync(process.execPath)).digest('hex'),
+  runtimeSource: process.execPath, productionProvenanceVerified: false,
+  entry: 'apps/agent/src/main.ts',
+}, null, 2) + '\n');
+writeFileSync(join(output, 'engine.cmd'), '@echo off\r\n"%~dp0runtime\\node.exe" "%~dp0apps\\agent\\src\\main.ts" %*\r\n');
+console.log('Development headless engine staged at ' + output);

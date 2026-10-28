@@ -12,12 +12,16 @@ import { fileURLToPath } from 'node:url';
 import { listenPipe } from '../../apps/agent/src/transport/pipe-server.ts';
 
 interface EndpointRecord { version: number; endpoint: string; profileId: string; launchId: string; token: string; expiresAt: string }
-const main = new URL('../../apps/agent/src/main.ts', import.meta.url);
+const main = process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT
+  ? new URL('apps/agent/src/main.ts', new URL('file:///' + process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT.replaceAll('\\', '/') + '/'))
+  : new URL('../../apps/agent/src/main.ts', import.meta.url);
+const engineNode = process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT
+  ? join(process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT, 'runtime', 'node.exe') : process.execPath;
 function proof(r: EndpointRecord, role: string, client: string, server: string) {
   return createHmac('sha256', Buffer.from(r.token, 'hex')).update(JSON.stringify(['academic-agent-ipc-v1', role, r.profileId, r.launchId, client, server, r.expiresAt])).digest('hex');
 }
 async function launch(root: string) {
-  const child = spawn(process.execPath, [fileURLToPath(main), '--profile-root', root], { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const child = spawn(engineNode, [fileURLToPath(main), '--profile-root', root], { cwd: tmpdir(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let output = '', errors = '';
   child.stdout.on('data', b => output += String(b));
   child.stderr.on('data', b => errors += String(b));
@@ -234,4 +238,21 @@ test('expired-launch-token-cannot-authenticate', async () => {
     c.send({ type: 'hello', version: 1, profileId: record.profileId, launchId: record.launchId, clientNonce: randomBytes(32).toString('hex') });
     assert.equal(await c.receive(), undefined); assert.equal(queries, 0);
   } finally { c.socket.destroy(); await server.close(); }
+});
+
+test('preauth-slow-traffic-cannot-extend-handshake-deadline', { timeout: 9000 }, async () => {
+  const endpoint = '\\\\.\\pipe\\academic-agent-test-' + randomBytes(16).toString('hex');
+  const server = await listenPipe(endpoint);
+  const record = { version: 1 as const, endpoint, profileId: 'slow', launchId: 'test', token: randomBytes(32).toString('hex'), issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString(), pid: process.pid };
+  let queries = 0;
+  server.activate(record, () => { queries++; return {}; });
+  const c = await connect(record);
+  // Each byte resets the socket inactivity timeout. Authentication still has a
+  // fixed total deadline so slow clients cannot occupy every connection slot.
+  const traffic = setInterval(() => { if (!c.socket.destroyed) c.socket.write(' '); }, 100);
+  try {
+    await delay(5600);
+    assert.equal(c.socket.destroyed, true);
+    assert.equal(queries, 0);
+  } finally { clearInterval(traffic); c.socket.destroy(); await server.close(); }
 });

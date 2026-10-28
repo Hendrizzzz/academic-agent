@@ -127,3 +127,15 @@ fallback and 15 readable link checks only. No owner decision blocks local work.
 - Added native skill-link activation/check command: `node tools/development/bootstrap-superpowers.mjs install` then `node tools/development/bootstrap-superpowers.mjs check`. Added an isolated OpenCode developer launcher: `node tools/development/bootstrap-superpowers.mjs opencode`.
 - Added four fixture-based bootstrap tests in `tests/superpowers-bootstrap.test.mjs` (link/idempotency, conflict safety, link verification, OpenCode config). Run: `node --test tests/superpowers-bootstrap.test.mjs`.
 - Verification limit: bootstrap logic was tested with local fixtures; **Windows plugin activation and real Codex/OpenCode skill invocation were not performed** here. The application itself is still not implemented.
+# M1-01 staging continuation — 2026-10-29
+
+`build` now typechecks and creates `dist/engine`, an allowlisted development
+layout with copied pinned Node 24.19.0, engine/contracts source, SQL migrations,
+launcher and manifest. The staged executable passes authenticated headless
+launch/persist/forced-termination/reopen tests outside the checkout working directory.
+An absolute handshake deadline rejects slow preauth traffic. Verified: targeted
+storage/IPC 24, integration 26, unit 1; build/typecheck exit 0. These are local
+synthetic tests; M1-01 still requires full-range cross-family review/dispositions.
+Production Node provenance/licenses remain an M4 gate. No product inference,
+provider onboarding, school access or school write occurred.
+
