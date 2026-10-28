@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
+import { lstatSync, mkdirSync, realpathSync, readdirSync, readFileSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -7,42 +7,47 @@ import { spawnSync } from 'node:child_process';
 const aclScript = `
 $ErrorActionPreference = 'Stop'
 try {
-  $root = [Console]::In.ReadToEnd()
+  $inputData = [Console]::In.ReadToEnd() | ConvertFrom-Json
+  $root = $inputData.root
   $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
   $acl = [IO.Directory]::GetAccessControl($root)
   if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) { throw 'PROFILE_OWNER' }
-  $acl.SetAccessRuleProtection($true, $false)
-  foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }
-  $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
-  foreach ($allowed in @($sid, [Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) {
-    $rule = [Security.AccessControl.FileSystemAccessRule]::new($allowed, 'FullControl', $inherit, 'None', 'Allow')
-    [void]$acl.AddAccessRule($rule)
+  if ($inputData.initialize) {
+    # Only an empty root may be hardened. Never propagate ACL changes into
+    # preexisting data, even when the later privacy scan would refuse it.
+    if ([IO.Directory]::EnumerateFileSystemEntries($root).GetEnumerator().MoveNext()) { throw 'PROFILE_NOT_EMPTY' }
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRuleSpecific($rule) }
+    $inherit = [Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
+    foreach ($allowed in @($sid, [Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) {
+      $rule = [Security.AccessControl.FileSystemAccessRule]::new($allowed, 'FullControl', $inherit, 'None', 'Allow')
+      [void]$acl.AddAccessRule($rule)
+    }
+    [IO.Directory]::SetAccessControl($root, $acl)
   }
-  [IO.Directory]::SetAccessControl($root, $acl)
   $verified = [IO.Directory]::GetAccessControl($root)
   if (-not $verified.AreAccessRulesProtected) { throw 'PROFILE_INHERITANCE' }
   foreach ($rule in $verified.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) {
     if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -notin @($sid.Value, 'S-1-5-18')) { throw 'PROFILE_ACL' }
   }
-  # Existing children may have protected or explicit ACLs. Refuse those that
-  # still permit another principal; changing the root alone is insufficient.
-  $pending = [Collections.Generic.Stack[string]]::new()
-  $pending.Push($root)
-  $count = 0
+  # Read-only depth-first enumeration retains one iterator per depth, rather
+  # than materializing a large runtime/cache tree or imposing an entry ceiling.
+  $pending = [Collections.Generic.Stack[Collections.IEnumerator]]::new()
+  $pending.Push([IO.Directory]::EnumerateFileSystemEntries($root).GetEnumerator())
   while ($pending.Count -gt 0) {
-    $path = $pending.Pop()
+    $iterator = $pending.Peek()
+    if (-not $iterator.MoveNext()) { $iterator.Dispose(); [void]$pending.Pop(); continue }
+    $path = $iterator.Current
     $attributes = [IO.File]::GetAttributes($path)
     if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'PROFILE_REPARSE_POINT' }
     if (($attributes -band [IO.FileAttributes]::Directory) -ne 0) {
       $security = [IO.Directory]::GetAccessControl($path)
-      foreach ($child in [IO.Directory]::GetFileSystemEntries($path)) { $pending.Push($child) }
+      $pending.Push([IO.Directory]::EnumerateFileSystemEntries($path).GetEnumerator())
     } else { $security = [IO.File]::GetAccessControl($path) }
     if ($security.GetOwner([Security.Principal.SecurityIdentifier]).Value -ne $sid.Value) { throw 'PROFILE_OWNER' }
     foreach ($rule in $security.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) {
       if ($rule.AccessControlType -ne 'Allow' -or $rule.IdentityReference.Value -notin @($sid.Value, 'S-1-5-18')) { throw 'PROFILE_CHILD_ACL' }
     }
-    $count++
-    if ($count -gt 10000) { throw 'PROFILE_SCAN_LIMIT' }
   }
   [Console]::Out.Write('PRIVATE_PROFILE_VERIFIED')
 } catch { [Console]::Error.Write('PROFILE_PRIVACY_UNAVAILABLE'); exit 1 }
@@ -65,7 +70,29 @@ export function profileLocation(input: string) {
   return { root: canonical, profileId, endpoint: '\\\\.\\pipe\\academic-agent-' + profileId };
 }
 export function secureProfile(root: string) {
+  if (lstatSync(root).isSymbolicLink()) throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
+  const marker = join(root, '.academic-agent-profile'), markerValue = 'AcademicAgent profile v1\n';
+  const entries = readdirSync(root), initialize = entries.length === 0;
+  let recognized = false;
+  try {
+    const stat = lstatSync(marker);
+    recognized = stat.isFile() && !stat.isSymbolicLink() && stat.size === Buffer.byteLength(markerValue) && readFileSync(marker, 'utf8') === markerValue;
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  // Compatibility with the already-private M1 checkpoint before markers existed.
+  // Recognition never authorizes ACL mutation: existing roots are read-only checked.
+  if (!initialize && !recognized && entries.every(name => ['engine.sqlite', 'engine.sqlite-wal', 'engine.sqlite-shm', 'endpoint.json', 'candidates', 'artifacts', 'quarantine'].includes(name) || /^endpoint-[a-f0-9-]{36}\.tmp$/.test(name))) {
+    try {
+      const file = join(root, 'engine.sqlite'), stat = lstatSync(file);
+      if (stat.isFile() && !stat.isSymbolicLink()) {
+        const fd = openSync(file, 'r'), header = Buffer.alloc(16);
+        try { recognized = readSync(fd, header, 0, 16, 0) === 16 && header.toString() === 'SQLite format 3\0'; }
+        finally { closeSync(fd); }
+      }
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  }
+  if (!initialize && !recognized) throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
   const executable = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(aclScript, 'utf16le').toString('base64')], { input: root, encoding: 'utf8', windowsHide: true, timeout: 15000, maxBuffer: 4096 });
+  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(aclScript, 'utf16le').toString('base64')], { input: JSON.stringify({ root, initialize }), encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4096 });
   if (result.error || result.status !== 0 || result.stdout !== 'PRIVATE_PROFILE_VERIFIED') throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
+  if (!recognized) writeFileSync(marker, markerValue, { flag: 'wx', mode: 0o600 });
 }

@@ -34,5 +34,5 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
   });
   assert.equal(smoke.status, 0, smoke.stdout + smoke.stderr);
   assert.match(smoke.stdout, /headless-persist-reopen-and-reject-old-attempt/);
-  assert.match(smoke.stdout, /tests 10\b/);
+  assert.match(smoke.stdout, /tests 11\b/);
 });

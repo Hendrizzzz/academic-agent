@@ -127,7 +127,8 @@ fallback and 15 readable link checks only. No owner decision blocks local work.
 - Added native skill-link activation/check command: `node tools/development/bootstrap-superpowers.mjs install` then `node tools/development/bootstrap-superpowers.mjs check`. Added an isolated OpenCode developer launcher: `node tools/development/bootstrap-superpowers.mjs opencode`.
 - Added four fixture-based bootstrap tests in `tests/superpowers-bootstrap.test.mjs` (link/idempotency, conflict safety, link verification, OpenCode config). Run: `node --test tests/superpowers-bootstrap.test.mjs`.
 - Verification limit: bootstrap logic was tested with local fixtures; **Windows plugin activation and real Codex/OpenCode skill invocation were not performed** here. The application itself is still not implemented.
-# M1-01 staging continuation — 2026-10-29
+
+## M1-01 staging continuation — 2026-10-29
 
 `build` now typechecks and creates `dist/engine`, an allowlisted development
 layout with copied pinned Node 24.19.0, engine/contracts source, SQL migrations,
@@ -139,3 +140,20 @@ synthetic tests; M1-01 still requires full-range cross-family review/disposition
 Production Node provenance/licenses remain an M4 gate. No product inference,
 provider onboarding, school access or school write occurred.
 
+## M1-01 independent review and safety fixes — 2026-10-29
+
+Anthropic Claude Opus 5.5 independently reviewed the full `9137c58..ad3897e`
+implementation range. [Report and dispositions](implementation/reviews/M1-01-ad3897e-opus.md).
+The lead reproduced and fixed its blocking ACL-mutation and expired-singleton
+findings. Existing recognized profiles now receive read-only privacy checks;
+only empty roots are hardened. Credential retirement fences active work, closes
+storage and releases the pipe for relaunch. Streaming ACL traversal reopens a
+profile beyond 10,000 entries without rewriting root permissions, with a bounded
+60-second fail-closed watchdog. Legacy private profiles remain compatible.
+
+Final local synthetic verification: targeted storage/IPC **25 passed**,
+integration **34 passed**, unit **1 passed**, typecheck and build exit 0. Staging
+uses the copied host Node; production provenance/licenses remain unverified.
+**M1-01 remains incomplete:** fix follow-up review, nonce retirement saturation,
+remaining audit/WAL/transaction/quarantine findings and final acceptance are open.
+No M1-02 work, product inference, school access or writes; no owner decision pending.

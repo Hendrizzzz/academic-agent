@@ -20,8 +20,8 @@ const engineNode = process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT
 function proof(r: EndpointRecord, role: string, client: string, server: string) {
   return createHmac('sha256', Buffer.from(r.token, 'hex')).update(JSON.stringify(['academic-agent-ipc-v1', role, r.profileId, r.launchId, client, server, r.expiresAt])).digest('hex');
 }
-async function launch(root: string) {
-  const child = spawn(engineNode, [fileURLToPath(main), '--profile-root', root], { cwd: tmpdir(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+async function launch(root: string, preload?: URL) {
+  const child = spawn(engineNode, [...(preload ? ['--import', preload.href] : []), fileURLToPath(main), '--profile-root', root], { cwd: tmpdir(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let output = '', errors = '';
   child.stdout.on('data', b => output += String(b));
   child.stderr.on('data', b => errors += String(b));
@@ -34,12 +34,13 @@ async function launch(root: string) {
         return { child, exited, crash: stop, output: () => output, record,
           async stop() {
             if (child.exitCode !== null || child.signalCode !== null) return;
-            const client = await authenticate(record);
+            let client: Awaited<ReturnType<typeof authenticate>> | undefined;
             try {
+              client = await authenticate(record);
               client.send({ id: 'quit', op: 'engine.stop' });
               await Promise.race([exited, delay(3000, undefined, { ref: false }).then(() => { throw new Error('GRACEFUL_EXIT_TIMEOUT'); })]);
               assert.equal(child.exitCode, 0);
-            } finally { client.socket.destroy(); await stop(); }
+            } finally { client?.socket.destroy(); await stop(); }
           },
         };
       }
@@ -191,6 +192,8 @@ test('profile-and-token-have-current-user-private-windows-acls', async () => {
 });
 test('profile-refuses-preexisting-broad-child-acl', async () => {
   const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const initialized = await launch(root); await initialized.stop();
+  const databaseBefore = readFileSync(join(root, 'engine.sqlite'));
   writeFileSync(join(root, 'endpoint.json'), 'sentinel');
   try {
     const setup = powershell(`$ErrorActionPreference='Stop'
@@ -204,7 +207,7 @@ test('profile-refuses-preexisting-broad-child-acl', async () => {
     assert.equal(setup.status, 0, setup.stderr);
     await assert.rejects(launch(root), /PROFILE_PRIVACY_UNAVAILABLE/);
     assert.equal(readFileSync(join(root, 'endpoint.json'), 'utf8'), 'sentinel');
-    assert.equal(existsSync(join(root, 'engine.sqlite')), false);
+    assert.deepEqual(readFileSync(join(root, 'engine.sqlite')), databaseBefore);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 test('nonce-reuse-reflection-and-malformed-frames-rejected', async () => {
@@ -255,4 +258,29 @@ test('preauth-slow-traffic-cannot-extend-handshake-deadline', { timeout: 9000 },
     assert.equal(c.socket.destroyed, true);
     assert.equal(queries, 0);
   } finally { clearInterval(traffic); c.socket.destroy(); await server.close(); }
+});
+
+test('expired-engine-fences-work-exits-and-releases-singleton-for-relaunch', { timeout: 15000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-expiry-'));
+  let engine = await launch(root, new URL('../fixtures/short-endpoint-expiry.mjs', import.meta.url));
+  let c = await authenticate(engine.record);
+  async function call(op: string, args: Record<string, unknown> = {}) {
+    c.send({ id: op, op, ...args });
+    const response = await c.receive(); assert.equal(response?.ok, true, JSON.stringify(response)); return response?.result as Record<string, unknown>;
+  }
+  try {
+    await call('project.create', { projectId: 'expiry-project' });
+    await call('revision.create', { projectId: 'expiry-project', revisionId: 'expiry-revision' });
+    const work = await call('work.enqueue', { projectId: 'expiry-project', revisionId: 'expiry-revision' });
+    const fence = await call('attempt.claim', { workId: work.id });
+    const checkpoint = await call('checkpoint.write', { fence, payload: { nextAction: 'resume after expiry' } });
+    c.socket.destroy();
+    await Promise.race([engine.exited, delay(5000, undefined, { ref: false }).then(() => { throw new Error('EXPIRED_ENGINE_STILL_OWNS_SINGLETON'); })]);
+    assert.equal(engine.child.exitCode, 0);
+    engine = await launch(root); c = await authenticate(engine.record);
+    assert.equal((await call('work.get', { workId: work.id })).state, 'RETRYING');
+    assert.deepEqual((await call('checkpoint.get', { checkpointId: checkpoint.id })).data, { nextAction: 'resume after expiry' });
+    c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
+    assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
+  } finally { c.socket.destroy(); await engine.stop().catch(() => engine.crash()); rmSync(root, { recursive: true, force: true }); }
 });

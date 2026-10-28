@@ -102,17 +102,17 @@ export class Store {
     const checkpointId = this.db.prepare('SELECT id FROM checkpoints WHERE work_id=? ORDER BY rowid DESC LIMIT 1').get(workId)?.id ?? null;
     this.db.prepare('INSERT INTO events(id,work_id,attempt_id,payload,created_at,profile_id,requirement_revision_id,attempt_seq,ownership_epoch,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(randomUUID(), workId, attemptId, JSON.stringify({ actor: reason === 'USER_TAKEOVER' ? 'user' : 'engine', prior, next, reason, checkpointId }), now(), this.profileId, w.requirement_revision_id, w.attempt_seq, w.ownership_epoch, now());
   }
-  fenceInterrupted() {
+  fenceInterrupted(reason = 'PROCESS_RESTART') {
     this.transaction(() => {
       const rows = this.db.prepare('SELECT id FROM work_orders WHERE current_attempt_id IS NOT NULL AND profile_id=?').all(this.profileId);
-      for (const row of rows) this.endAttempt(String(row.id), false);
+      for (const row of rows) this.endAttempt(String(row.id), false, reason);
     });
   }
-  private endAttempt(workId: string, takeover: boolean) {
+  private endAttempt(workId: string, takeover: boolean, interruptionReason = 'PROCESS_RESTART') {
     const w = this.getWork(workId);
     if (!w) throw new Error('NOT_FOUND');
     if (w.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
-    const next = takeover ? 'PAUSED' : 'RETRYING', reason = takeover ? 'USER_TAKEOVER' : 'PROCESS_RESTART';
+    const next = takeover ? 'PAUSED' : 'RETRYING', reason = takeover ? 'USER_TAKEOVER' : interruptionReason;
     const time = now();
     this.db.prepare('UPDATE attempts SET active=0,updated_at=? WHERE work_id=? AND active=1').run(time, workId);
     this.db.prepare('UPDATE work_orders SET ownership_epoch=ownership_epoch+?, attempt_seq=attempt_seq+1, current_attempt_id=NULL, state=?, reason=?, next_action=?, resume_state=?, updated_at=?, record_version=record_version+1 WHERE id=?').run(takeover ? 1 : 0, next, reason, takeover ? 'WAIT_FOR_HAND_BACK' : 'REVALIDATE_AND_RETRY', w.state, time, workId);

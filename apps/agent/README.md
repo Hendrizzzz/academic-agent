@@ -23,9 +23,12 @@ generic SQL, shell, file-open, model or school operation.
 
 Bounds: 16 KiB buffered frame, 5-second idle timeout and total handshake deadline, 64 frames/connection,
 32 concurrent connections, 256 connections/minute, 16,384 distinct nonces/launch.
-Expiry/exhaustion refuses authentication without rotating tokens. Profile ACL
-checks allow current user and SYSTEM only, refuse reparse/unsafe child entries
-and fail above 10,000 scanned entries. Desktop restart/attach belongs to M1-06.
+Expiry/nonce exhaustion fences active work, closes storage and releases the pipe
+so a subsequent launch can issue a new token. No active token is rotated.
+Profile ACL checks allow current user and SYSTEM only and refuse reparse/unsafe
+child entries. Only an empty root is hardened; recognized existing profiles are
+checked without rewriting ACLs. Streaming checks have a 60-second watchdog and
+no fixed entry ceiling. Desktop restart/attach belongs to M1-06.
 
 `npm run build` typechecks and creates `dist/engine` with the pinned host Node
 binary, engine/contracts source, SQL migrations, manifest and `engine.cmd`.

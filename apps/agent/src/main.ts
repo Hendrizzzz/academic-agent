@@ -68,14 +68,19 @@ async function main() {
     const fd = openSync(temporary, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
     renameSync(temporary, join(location.root, 'endpoint.json'));
     let stopping = false;
-    const stop = async () => { if (stopping) return; stopping = true; await pipe.close(); store!.close(); process.exitCode = 0; };
+    const stop = async (reason = 'ENGINE_STOP') => {
+      if (stopping) return; stopping = true;
+      try { store!.fenceInterrupted(reason); process.exitCode = 0; }
+      catch { process.exitCode = 1; }
+      finally { store!.close(); await pipe.close(); }
+    };
     pipe.activate(record, request => {
       const r = request as Record<string, unknown>;
       if (r.op === 'engine.stop' && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 256) {
         setImmediate(() => { void stop(); }); return { id: r.id, ok: true, result: { stopping: true } };
       }
       return dispatch(store!, request);
-    });
+    }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });
     process.on('SIGINT', () => { void stop(); }); process.on('SIGTERM', () => { void stop(); });
     console.log(JSON.stringify({ event: 'ready', profileId: location.profileId, launchId: record.launchId }));
   } catch (error) { store?.close(); await pipe.close(); throw error; }
