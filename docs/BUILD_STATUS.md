@@ -33,11 +33,21 @@ Change a status only when supported by a runnable command, artifact, test, or ob
 
 ## Implementation planning package — 2026-10-28
 
+These P1 creation notes are historical. P1 later received REVISION REQUIRED; current P2 review state is recorded below.
+
 - Added [implementation plan P1](implementation/MASTER_PLAN.md), six executable milestone plans, shared contracts, baseline/requirement mapping, blocker/resume protocol and independent-review/implementer prompts. **DRAFT — AWAITING INDEPENDENT REVIEW** by Claude Code Opus 5.5; no approval received and no application features implemented by this planning work.
 - Inspected base `e38c603`, Issue #1 and the approved specifications. Node v24.19.0 and OpenCode v2.1.4 are installed; CLI help was inspected, but no model inference, browser worker, Classroom connection, renderer or submission was exercised.
 - Ran `node tools/development/bootstrap-superpowers.mjs install` and `check`: 15 developer skill links are readable. Read pinned upstream entry/planning skills through the file fallback; native harness activation remains unverified.
 - Ran `node --test tests/superpowers-bootstrap.test.mjs`: **3 passed, 1 failed**. The missing/wrong-link fixture fails at line 38 with Windows `EPERM` creating a symlink. This does not establish application test coverage. See [baseline evidence](implementation/BASELINE.md) for commands, limits and the owning implementation task.
 - Next action: independently review the exact draft planning commit using [REVIEW_PACKET.md](implementation/REVIEW_PACKET.md). After actual approval, the separate implementer starts M1-01 and completes the real free-only artifact/desktop/recovery proof through M1-07.
+
+## Targeted plan revision P2 — 2026-10-28
+
+- Received actual Claude Code Opus 5.5 review of `66d321c`: **REVISION REQUIRED**. Preserved original review commit `d0a849a` and [report](implementation/reviews/66d321c-opus.md); [dispositions](implementation/reviews/66d321c-dispositions.md) cover F-01–24 and optional notes. **P2 is DRAFT — AWAITING INDEPENDENT RE-REVIEW, not approved.** No application implementation started.
+- Revised private OpenCode service/config/auth isolation, all-tier/every-route cost proof, provider onboarding/data handling, CandidateContent/schema/readiness, bundled runtime/DPAPI/IPC, M1 fencing and state/control contracts. Added independent early M0 tracks and measurable per-task Done when; corrected source/browser/format/submission dependencies and boundaries.
+- Rechecked v2.1.4 standalone metadata without inference: private config sources, zero connected providers, tiered catalog and positive-cost implicit default. Schemas do not prove hidden pinning/permission/event semantics. Shared service stayed stopped before/after. LibreOffice executable exists; no render/live model/school call was performed. See [BASELINE](implementation/BASELINE.md) for attribution/remaining gates.
+- Owner answered F-14: unknown retention/training blocks real coursework until verified. F-13 browser scope decision is pending; target retained with independent OpenCode. Developer fixture/launcher code fixes remain separate tooling work; no green suite claim. Only documentation code-span/table formatting and launcher caveat changed outside plans.
+- Next: use updated REVIEW_PACKET against the exact pushed P2 commit. Implementation and new account/school authority remain gated separately.
 
 ## Developer Superpowers repository integration — 2026-10-27
 

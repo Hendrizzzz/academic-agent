@@ -45,6 +45,8 @@ Academic Agent will eventually have **general academic skills** plus **course-sp
 
 ## Setup verification checklist
 
+**OpenCode V2 shared-service caveat (P1 review, 2026-10-28):** The developer bootstrap launcher sets OPENCODE_CONFIG, but a client attached to the shared service may use that service's configuration instead. Do not claim activation from an environment variable/link check alone. Verify in a private developer `--standalone` session using installed syntax; keep that developer profile separate from coursework. Do not use global `plugin add` as a workaround, change the shared service or copy developer credentials/config to runtime. Launcher code remediation and the Windows dir-symlink fixture fix remain separate tooling follow-ups, not claimed fixed here. Coursework uses the stricter app-owned runtime contract.
+
 Before claiming vendor **Superpowers is installed and activated**:
 1. The coding agent can load the repo's `academic-agent-development` skill (or read it as a fallback), and the selected **developer** harness separately loads the official Superpowers plugin with a visible `using-superpowers` or other vendor skill. Loading the repo skill alone does not prove the plugin is installed.
 2. The app's OpenCode **runtime** test environment does not inherit the Superpowers development plugin or unexpected paid/helper tools.

@@ -1,6 +1,6 @@
 # Inspected baseline and technical evidence
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P1, 2026-10-28.** This is planning evidence, not application completion.
+**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2, 2026-10-28.** Historical P1 evidence below remains attributed to its date/run. The new section records P2 probes; this is not application completion.
 
 ## Repository facts
 
@@ -44,7 +44,7 @@ at TestContext.<anonymous> (.../tests/superpowers-bootstrap.test.mjs:38:3)
 errno: -4048, code: EPERM, syscall: symlink
 ```
 
-Other checks (readable/idempotent links; conflict safety; V1/V2 plugin config) passed. Likely Windows symlink privilege/fixture portability issue; root cause not fully diagnosed here. Bootstrap check succeeding is distinct from this fixture failure. M1-01 owns remediation/documentation; do not quietly skip it or claim all tests passed. Production runtime has not been tested at all.
+Other checks (readable/idempotent links; conflict safety; V1/V2 plugin config) passed. Review identified fixture line 38's `dir` symlink versus production's win32 `junction`; P2 inspection confirms the mismatch. Developer Mode/admin is needed for the former, not the intended junction fixture. A separate developer-tooling fix/test is deferred outside this planner-only revision; M1 product work does not own it. Never skip it silently or claim the suite passed. Bootstrap link checks and application runtime proof remain distinct.
 
 ## Skill activation evidence and limit
 
@@ -65,3 +65,35 @@ These checks establish limitations, not working integrations. No browser-chat un
 The planner checked all 13 package documents and 27 declared task IDs (M1: seven; M2–M6: four each). Programmatic checks found no undefined explicit task references, no missing relative-link targets and no omitted TDD acceptance IDs: all 57 are mapped in TRACEABILITY. Every document carries draft status. Milestone dependencies and shared interface names were checked for consistent usage; task steps identify proposed files, checks, acceptance and escalation.
 
 This is internal consistency checking only, not independent approval or proof of application feasibility. The designated reviewer still needs to challenge assumptions and executability. The pinned `verification-before-completion` skill was also read through the file fallback for final evidence checking.
+
+## P2 — actual review and focused re-verification
+
+P1 review received from the user: Claude Code Opus 5.5, verdict REVISION REQUIRED, reviewed `66d321cfe466890014114e523c677fc13132745a`. Full original report is committed at `d0a849ab032ea8b602001781ff0e703f1cec7b8a` on local `review/66d321c-opus`; it was fast-forward preserved on the planning branch before P2 edits. It is review evidence, not approval. See [dispositions](reviews/66d321c-dispositions.md).
+
+Read receiving-code-review and the pinned entry/planning skills. Native entries are now advertised in the Codex skill catalog; files were loaded successfully. No claim is made that a Claude plugin is active or that student runtime includes these tools. Context-mode remained unresponsive to the initial read probe; bounded Node REPL scripts captured/filter results locally instead. No inference/account/school mutation was performed.
+
+### Independently observed during P2 (2026-10-28)
+
+- Resolved actual binary through installed npm shim: `C:\Users\hendrizzzz\AppData\Roaming\npm\node_modules\@opencode\cli\bin\opencode.exe`; version v2.1.4. This fallback environment did not find the shim on PATH, so no PATH-based absence claim was made.
+- `service status` was **stopped before and after all probes**. No bare run/models/debug-config client was invoked; no shared-service settings/start/stop were changed.
+- `api --help` advertises private `--standalone` and explicit `--server`; `serve --help` advertises `--stdio`; `stats --help` advertises `--standalone`, `--cost` and `--json`. Help is syntax evidence, not working event/control semantics.
+- Created a fresh temporary root and empty generated config; passed XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME, OPENCODE_DB and OPENCODE_CONFIG/DIR explicitly using an environment without provider keys. Standalone `GET /api/config` returned only sources under that temporary config root. `/api/provider` returned `{location,data:[]}`; `/api/model` returned nine catalog entries even with zero providers. Catalog presence is therefore not connected-provider proof. `/api/agent` returned an empty data array, not proof hidden agents cannot execute.
+- Repeated standalone metadata reads with the same private config but default existing data/state paths (read-only metadata comparison, not permitted runtime design): catalog returned 475 entries, all with cost arrays; 35 had every observed input/output/cache read/write tier zero. Provider response still had zero connected entries in this probe; no account entitlement/billing state was inferred. Default resolved to `openrouter/openai/gpt-6.1-terra-pro`, with positive input/output/cache tiers, independently reproducing the paid default. No credential values were printed.
+- `/openapi.json` declares model.list/default, provider.list, agent.list/get, config.get, event.subscribe, session.permission.reply, session.switchModel and websearch.providers operations. Config schema advertises `agents`, per-agent `model`/`disabled`/permissions, and provider.use/tool.use/integration.use actions; costs contain tier/input/output/cache. These declarations do not prove hidden pinning, policy precedence, event audit completeness or safe abort/tree kill.
+- `C:\Program Files\LibreOffice\program\soffice.exe` exists. It was not rendered/run during P2; availability/path alone does not prove format quality.
+
+The reviewer's shared-service environment-ignore test, unrelated global MCP observation and hidden-agent behavioral claims are retained as **reviewer-verified**, not independently reproduced here: deliberately starting the shared service or executing global integrations was unnecessary. P2 forbids relying on that path and makes sentinel/effective-policy tests explicit M1 obligations. No global config sentinel was injected by the planner.
+
+### Remaining executable M1 obligations
+
+Prove hidden-agent pinning/disablement and every reachable selection before inference; private-server invocation/abort/permission/event semantics; path-scoped hard-policy behavior; system/Console policy precedence; connected runtime account/billing/data terms; DPAPI/IPC topology in selected packaged Node. Unknowns remain block conditions, not facts inferred from OpenAPI. No actual model or autonomous application proof exists yet.
+
+### Focused official documentation checked for P2
+
+- [OpenCode CLI](https://opencode.ai/v2/docs/cli), [policies](https://opencode.ai/v2/docs/policies), [agents](https://opencode.ai/v2/docs/agents): shared/private service, provider-level policy and maintenance-agent distinctions (Context.dev request `45e4be9b-4fd0-4783-8111-4829a76a4887`). Do not rely on that synthesized response's unrelated refresh-token summary; primary Google text below governs.
+- [Google OAuth refresh-token expiration](https://developers.google.com/identity/protocols/oauth2#expiration): external Testing projects issue seven-day refresh tokens except basic-identity-only scopes (`e611d034-2260-411c-9766-d71a9c8b3bc4`). Do not generalize all OAuth tokens as seven-day or one-refresh-token-only.
+- [Classroom modifyAttachments](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork.studentSubmissions/modifyAttachments): project association constraint (`9592d350-bb69-47b5-b9a4-98c2f3ed6066`); [student submission fields](https://developers.google.com/workspace/classroom/reference/rest/v1/courses.courseWork.studentSubmissions) include association/state/history. Same-project controlled proof remains authorization-dependent, not a live capability claim.
+- [Drive files](https://developers.google.com/workspace/drive/api/reference/rest/v3/files): md5Checksum applies to binary content, not converted native Google documents (`c1fa79d4-0997-4e62-8d4e-910ec6387d74`).
+- [Windows Sandbox](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/): supported-edition/virtualization-dependent feature, not universal Home capability (`e14e7f49-6b71-427f-a6f1-1283a1a59019`). No OS feature was enabled.
+
+Owner answer recorded in this chat: **Block real coursework until retention/training terms are verified**. Browser scope decision remains pending unless separately answered; no permission change is inferred.

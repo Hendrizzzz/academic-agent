@@ -1,6 +1,6 @@
 # M2 — Autonomous scheduling, revisions and durable context
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P1.**
+**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
 
 **Goal:** New or changed authorized packets cause independent preparation and revision while the engine runs; persisted projects, personal context and human ownership survive replacement workers.
 
@@ -10,27 +10,33 @@
 
 ## Starting conditions and review focus
 
-M1 complete. All paths below are proposed additions/extensions to M1's modules. Until M3, a clearly labeled watched import inbox supplies authorized/synthetic observations. Importing is a source setup mechanism, not a recurring prompt-to-generate button. Review focus: lease duplication; source change during verification; user editing during a run; stale memory overriding current rubric; human-only work falsely marked complete. Tasks below own these tests.
+M1 complete, including attempt CAS fencing, canonical transitions and Readiness Policy v1. All paths below are proposed additions/extensions. Until M3 a labeled watched import inbox supplies authorized/synthetic observations. Import is source setup, not a recurring generate prompt. Review focus: stale/duplicate attempt; changing requirements; human editing; stale memory; fabricated human evidence. M2-02/03/04 bodies remain accepted P1 guidance, governed by the clarified shared contracts.
 
 ## M2-01 — Automatic intake and durable work scheduling
 
 **Objective / prerequisites:** An observation change automatically enqueues preparation; M1-07.
 
-**Files:** `apps/agent/src/{sources/import-inbox.ts,engine/scheduler.ts,engine/leases.ts}`, store migration extending retries/dependencies; `tests/integration/autonomous-inbox.test.ts`, `tests/unit/scheduler.test.ts`.
+**Files:** `apps/agent/src/{sources/import-inbox.ts,engine/scheduler.ts,engine/worker-heartbeat.ts}`, migration extending retries/dependencies; `tests/integration/autonomous-inbox.test.ts`, `tests/unit/scheduler.test.ts`. Reuse M1-01 attempt state, not a new lease system.
 
-**Interfaces:** `ingestObservation`, `enqueueWork`, leases/fencing and checkpoint from CONTRACTS; interpretation initially uses M1 packet requirements, replaced/expanded by M3.
+**Interfaces:** `ingestObservation`, `enqueueWork`, existing M1 attempt CAS/checkpoint and canonical pause transitions; interpretation initially uses M1 packet requirements, expanded by M3.
 
 - [ ] Write a process-level test: start engine with configured authorized import inbox and free-only worker fixture; place a packet, supply no per-task/UI prompt, observe work to PREPARED_PRIVATE. Add a separately authorized live variant using the actual runner to prove autonomy beyond mocks.
 - [ ] Implement periodic scans plus filesystem-event hints; debounce and hash unchanged inputs without model calls. Persist the scan cursor, errors, observation identity and queue dedupe key. Never follow arbitrary links outside authorized inbox roots.
 - [ ] Select runnable work by dependencies, pause/human state and due semantics. Let the native lead plan academic steps; scheduler only controls durable readiness, resource conflicts and safe retry timing. Support several projects without starvation and without mandatory parallel workers.
-- [ ] Acquire transactional lease/fencing token, heartbeat, checkpoint on stage transitions and classify retryable versus authorization/policy failures. Bound technical retries with backoff; wake WAITING_MODEL after refresh, not a tight loop. Prevent two engine instances claiming the same profile.
-- [ ] Test duplicate filesystem events, concurrent engines, expired lease, late old worker events, clock change and restart. A stale attempt must not publish. Sleeping/offline machine resumes scans from durable state and never claims activity while powered off.
+- [ ] Reuse M1 singleton and attempt_seq CAS. Add child heartbeat deadlines, checkpoint stage transitions and classify failures. An expired child heartbeat triggers bounded abort/tree cleanup/new attempt, never an inter-engine lease takeover. Bound technical retry/backoff; wake WAITING_MODEL after refresh. Preserve canonical pause/cancel semantics.
+- [ ] Test duplicate events, second engine losing pipe singleton, expired child heartbeat, late fenced events, clock change and restart. Stale attempts cannot publish. Sleeping/offline resumes scans from saved state without powered-off work claims.
 
 **Verification / expected result:** Run targeted scheduler/inbox tests and actual unattended packet smoke. One obligation/revision produces one logical published result with traceable attempts, no review gate and no redundant model call for unchanged content.
 
 **Integrity / escalation:** Retain packets/checkpoints across retries. Escalate if a safe scheduling approach requires relaxing cost/isolation.
 
 **Downstream:** M2-02 adds reasoning/project phases; M3 source adapters reuse this ingress.
+
+**Done when — M2-01 (P2):**
+
+- Named proposed test: `tests/integration/autonomous-inbox.test.ts`; cases: `new-packet-no-prompt`, `unchanged-scan-no-inference`, `duplicate-enqueue-once`, `heartbeat-timeout-fences-child`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/autonomous-inbox.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Inbox/source IDs, one logical output per revision, heartbeat timeout and actual unattended run evidence. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
 
 ## M2-02 — Native lead planning and project dependencies
 
@@ -52,6 +58,12 @@ M1 complete. All paths below are proposed additions/extensions to M1's modules. 
 
 **Downstream:** M3-03 requirements feed dependency graph; M5 expands eligible workers without replacing lead.
 
+**Done when — M2-02 (P2):**
+
+- Named proposed test: `tests/integration/project-continuation.test.ts`; cases: `fresh-session-continues-next-step`, `dependency-cycle-blocked`, `nonprogress-checkpoint`, `useful-delegation-preserved`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/project-continuation.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Plan/dependency IDs, next action/artifact history, progress sets and fresh-session continuation. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+
 ## M2-03 — Requirement revision, takeover and artifact conflict safety
 
 **Objective / prerequisites:** Preserve user work and revise only against current evidence; M2-01/02.
@@ -70,6 +82,12 @@ M1 complete. All paths below are proposed additions/extensions to M1's modules. 
 **Security / escalation:** Never infer approval from an editor closing or a model claiming “user approved.” Escalate unrecoverable data loss immediately with paths/hashes and safe checkpoint.
 
 **Downstream:** M4 history/control UX; M6 exact-version authorization uses the same invariants.
+
+**Done when — M2-03 (P2):**
+
+- Named proposed test: `tests/integration/ownership-race.test.ts`; cases: `teacher-change-invalidates`, `human-save-before-publish-conflicts`, `takeover-fences-old-worker`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/ownership-race.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Requirement/ownership/attempt epochs, conflict result, preserved human/prior files and sibling revision. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
 
 ## M2-04 — Sourced memory, genuine human asks and academic boundaries
 
@@ -90,6 +108,13 @@ M1 complete. All paths below are proposed additions/extensions to M1's modules. 
 **Escalation:** Request only genuinely missing human fact or policy resolution; do not require approval of each routine draft step.
 
 **Downstream:** M3 supplies richer policy evidence; M4 displays asks, M6 consumes genuine eligibility/role facts.
+
+**Done when — M2-04 (P2):**
+
+- Named proposed test: `tests/integration/human-policy.test.ts`; cases: `personal-evidence-not-fabricated`, `forbidden-ai-authorship-blocked`, `feedback-undo-restores`, `unrelated-work-continues`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/human-policy.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Scoped context provenance/correction history, genuine ask/answer evidence and continued independent work. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+
 
 ## Integrated checkpoint and handoff
 

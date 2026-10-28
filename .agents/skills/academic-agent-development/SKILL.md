@@ -9,7 +9,7 @@ This skill applies to **coding this product**, not to academic assignment execut
 
 ## First actions for a coding agent
 
-1. Read the root `AGENTS.md`, the actual work request/issue, `docs/BUILD_STATUS.md), and existing code. Read only the relevant portions of `docs/DECISIONS.md`, `docs/PRD.md`, `docs/SDD.md`, `docs/TDD.md` and `docs/IMPLEMENTATION_HANDOFF.md`. Broader context is appropriate for first architecture implementation.
+1. Read the root `AGENTS.md`, the actual work request/issue, `docs/BUILD_STATUS.md`, and existing code. Read only the relevant portions of `docs/DECISIONS.md`, `docs/PRD.md`, `docs/SDD.md`, `docs/TDD.md` and `docs/IMPLEMENTATION_HANDOFF.md`. Broader context is appropriate for first architecture implementation.
 2. **Discover and use official [obra/superpowers](https://github.com/obra/superpowers) development skills** if installed in this coding harness. If available, load its `using-superpowers` entry skill or equivalent official activation, and use relevant planning, TDD, debugging, subagent and verification skills. Verify they actually load; do not claim vendor Superpowers was used merely because this repository skill exists.
 3. If the official plugin is missing, consult `docs/DEVELOPMENT_WORKFLOW.md` for *harness-specific* installation. Installation can require developer action and must not silently add plugins or paid inference routes. In the meantime implement safely with normal focused planning, tests and verification; do not block coding on plugin setup.
 

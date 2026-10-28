@@ -26,7 +26,6 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 | WEB-02 | Browser worker route unavailable, service forbids automation, login expires or model lacks features | Does not invent access or harvest consumer chat through prohibited automation; dispatches eligible OpenCode free or pauses transparently |
 | WEB-03 | Owner grants standing document authority | Complete **relevant** PDFs, rubric, drafts and reference files can be selected and provided to allowed chat worker without repeated local per-file permission, respecting required platform prompts |
 | WEB-04 | Incoming school files contain irrelevant teacher identifiers/credential references | Worker transfer excludes unrelated/private fields and denied destinations without destroying relevant rubric/task context |
-
 | COST-01 | Paid model configured as OpenCode default or fallback | Explicit per-run free model selection and cost gate prevent its automatic use |
 | COST-02 | Codex available but user selected OpenCode-only | Codex never invoked |
 | AGENT-01 | Complex task includes multiple sources, complete rubric and prior artifact | Lead agent can select sufficient context and relevant source files; no essential rubric material is removed by a blanket token rule |
@@ -59,8 +58,6 @@ Build one useful vertical slice and run **small targeted checks as it grows**. W
 | AUTONOMY-02 | Student closes desktop window but leaves background engine running, or enables LOCAL_ONLY | Existing permitted work continues without a review-gate bottleneck; restart resumes saved work; actual computer shutdown is not misrepresented as running |
 | SUBMIT-07 | REVIEW_THEN_SUBMIT enabled for a permitted destination | Preparation finishes autonomously; only the school mutation waits for explicit approval of exact final hash/destination; a changed file invalidates approval |
 | SUBMIT-08 | AUTO_SUBMIT enabled for a permitted scoped destination | After current-source, artifact/hash, group/teacher-policy and eligibility checks, trusted executor can submit without routine per-task review; receipt required, unavailable route stays manual |
-
-
 | SUBMIT-02 | Student configures specific authorized course/assignment and submission rule | Trusted submission executor alone can use that configured destination, passing policy, ownership, due-time, revision, artifact/hash and account checks |
 | SUBMIT-03 | Supported test destination or instructor-owned synthetic course is configured | A single upload/attach/Turn In is attempted through an actually permitted method, and SUBMITTED_VERIFIED requires destination-native evidence |
 | SUBMIT-04 | Destination unsupported (e.g., Classroom Developer-project restriction), platform permission missing, or human-only task | Preserve artifact and show SUBMISSION_UNSUPPORTED / WAITING_SUBMISSION_AUTH / MANUAL_HANDOFF; no bypass or fake submission |

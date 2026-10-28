@@ -1,6 +1,6 @@
 # M4 — Premium desktop, broader artifacts and Windows delivery
 
-**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P1.**
+**Status: DRAFT — AWAITING INDEPENDENT REVIEW; P2.**
 
 **Goal:** A calm accessible desktop exposes real work, deadlines, artifacts and control; representative additional formats and Windows installation preserve continuity.
 
@@ -32,6 +32,12 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Downstream:** M4-02 controls, M5 capability views, M6 submission UI.
 
+**Done when — M4-01 (P2):**
+
+- Named proposed test: `tests/e2e/briefing.test.ts`; cases: `ordinary-upcoming-with-no-exceptions`, `unknown-date-visible`, `keyboard-folio-control`, `narrow-window-no-clipped-actions`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/briefing.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual persisted preview/source IDs, keyboard/focus path and normal/high-DPI screenshots with private data excluded. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+
 ## M4-02 — Control, preferences and actionable blockers
 
 **Objective / prerequisites:** Understandable pause/revision/takeover and independent modes; M4-01, M2-03/04.
@@ -51,6 +57,12 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Downstream:** M5 uses worker settings; M6 extends separate scoped policy.
 
+**Done when — M4-02 (P2):**
+
+- Named proposed test: `tests/e2e/control-flow.test.ts`; cases: `takeover-no-overwrite`, `stale-command-conflict`, `disabled-codex-not-dispatched`, `optional-review-does-not-block`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npm run test:e2e -- tests/e2e/control-flow.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Actual editor revision/history, reconnect persistence, modes/asks and rejected stale command. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+
 ## M4-03 — Presentation, spreadsheet and coding deliverables
 
 **Objective / prerequisites:** Real representative formats with native/substantive verification; M1 artifact interface, M2 lead.
@@ -62,7 +74,8 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 - [ ] Select maintained free generators, renderers/recalculator and language toolchain on actual Windows environment. Pin after opening representative output. Do not assume an XLSX writer evaluates formulas or a PPTX parser proves readability.
 - [ ] Create source-backed PPTX with claims/charts; render slides and inspect typography/overlap/readability. A deliberately overflowing slide must fail checks.
 - [ ] Create XLSX with inputs/formula totals/chart; recalculate through a supported engine and independently assert expected numeric results. Inspect chart labels/layout. Formula errors/stale cached values cannot pass as correct calculations.
-- [ ] Preserve coding output/source/build instructions and run meaningful tests/build. Generated code is untrusted: execute through an enforced boundary without secrets, school or arbitrary network authority. No new office editors.
+- [ ] Preserve coding output/source/build instructions. Selected execution boundary: opt-in Windows Sandbox on a supported edition with virtualization; never assume Home supports it or enable OS features without owner permission. Disable networking, clipboard and printer redirection; map only read-only input/toolchain plus a fresh disposable output folder, no host secrets/profiles/browser. Run tests/build inside the guest, capture results and validate untrusted outputs on reimport. Verify denied network and no host-file escape first; no custom general sandbox framework.
+- [ ] Without approved/verified Sandbox, perform static parsing/linting only with trusted no-plugin/no-project-hook analyzers. No host npm install/build scripts/generated-code execution; compilation can execute hooks. Label CODE_EXECUTION_UNAVAILABLE and retain FILE-02 runnable-code acceptance as incomplete. Continue editable code/other formats without scoring static checks as execution. Broader boundary or scope reduction requires review/owner decision.
 - [ ] Test unreadable slide, broken formula, unsupported recalculation, invalid code/dependency, false citation and locked file. Reuse existing revision/ownership/checkpoint paths. Actual worker-generated examples prove live creation; deterministic generator fixtures alone do not.
 
 **Verification / acceptance:** Each type opens/renders/tests appropriately with located rubric evidence and negative examples rejected. Blocked format remains explicitly incomplete rather than silently removed.
@@ -70,6 +83,12 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 **Escalation:** No free viable renderer/recalculator or unsafe code execution → bounded alternative review, never paid service fallback.
 
 **Downstream:** M5 returned types and M6 policy allowlists use tested format support.
+
+**Done when — M4-03 (P2):**
+
+- Named proposed test: `tests/integration/artifact-formats.test.ts`; cases: `pptx-overlap-fails`, `xlsx-recalculated-total`, `sandbox-network-host-read-denied`, `no-sandbox-no-host-execution`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/artifact-formats.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Editable formats/renders/recalculated assertions; guest boundary/probe evidence or CODE_EXECUTION_UNAVAILABLE with unfulfilled executed-code criterion. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
 
 ## M4-04 — Windows package, supervision and data lifecycle
 
@@ -79,14 +98,21 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Interfaces:** One engine/profile, explicit profile root/schema, safe shutdown/checkpoint and authenticated IPC.
 
-- [ ] Choose a maintained Windows packaging tool compatible with selected Electron/Node dependencies. Include actual runtime resources, document external renderer prerequisites; exclude developer plugin, credentials and private data. Local unsigned test builds must not require a signing purchase; disclose observed OS prompts.
-- [ ] Implement tray/window distinction, explicit quit, crash supervision/backoff and opt-in login startup. No invisible re-enabling of startup; reopening attaches to existing engine without duplicate processes.
+- [ ] Package M1's pinned bundled Node 24/node:sqlite engine, fixed DPAPI helper and compatible Electron. Verify SQLite/WAL, private token/profile ACLs and binary provenance/licenses; no system-Node/Electron-ABI assumption. Exclude plugins/credentials/private data. No signing purchase required for local unsigned build; disclose OS prompts. LibreOffice is a detected owner-installed v1 prerequisite (registry/known paths/configured location), with per-run UserInstallation; missing renderer blocks checks. Bundling later requires separate distribution evaluation.
+- [ ] Preserve M1 tray/window, singleton/token and explicit quit. Main/tray supervises with backoff while present; detached engine may continue if main dies but has no absent-main restart promise. Relaunch authenticates/attaches or restarts. Add opt-in login startup without silent re-enable or duplicate processes.
 - [ ] Test backup/restore and migrations. Upgrade/reinstall preserves project folders; migration failure retains recoverable backup. Uninstall does not silently wipe user data. If profiles are supported, test isolated views/credentials; otherwise keep switching disabled and document single-profile scope.
 - [ ] Install as ordinary Windows user; generate/reopen work, close window, kill engine, sign out/in or reboot with configured startup, reopen. Verify hashes/next action and no work claims while off. Test inaccessible profile, pipe conflict, orphan workers and packaged renderer security.
 
 **Verification / acceptance:** Installed app reproduces useful source/import-to-artifact workflow and actual recovery. Record package hash, OS/tool versions, prerequisites, paths and recovery.
 
 **Escalation / downstream:** Unsafe migration/data loss stops affected packaging action. M5/M6 use capabilities available to installed app, not assumed development-only connectors.
+
+**Done when — M4-04 (P2):**
+
+- Named proposed test: `tests/integration/installed-lifecycle.test.ts`; cases: `bundled-node-sqlite-works`, `window-close-persists`, `manual-main-death-engine-survives`, `upgrade-backup-restores`. All relevant positive/negative cases pass; a live-only case without authorization is recorded blocked, never passed by a mock.
+- Proposed verification after M1-01 creates/validates local runners: `npx --no-install vitest run tests/integration/installed-lifecycle.test.ts` (exit 0 for deterministic cases). Validate test forwarding/runner compatibility before use; do not install packages implicitly or run live inference through this command. Use the task’s stated live/manual procedure separately.
+- Evidence includes implementation/approved-plan commit, task ID, exact invocation/exit, Installed package/binary hash, prerequisite discovery, startup choice, actual Windows restart/restore and private-profile/IPC checks. Failing mandatory safety/readiness or missing required live proof keeps this task/milestone incomplete.
+
 
 ## Completion and handoff
 
