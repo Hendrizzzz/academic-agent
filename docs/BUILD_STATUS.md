@@ -83,6 +83,24 @@ These P1 creation notes are historical. P1 later received REVISION REQUIRED; cur
 
 **P3.1 (same day, handoff only):** added development orchestration (one lead, worktree-isolated helpers, risk-based assignment), OpenCode development cost safety (`--standalone`, explicit free `--model`; the named `deepseek-v4.1-flash-1017` route is paid), a session stop/handoff protocol and a Resume Prompt to IMPLEMENTER_HANDOFF. No plan content or code changed; still not released.
 
+## Implementation entry / partial M1-01 — 2026-10-29
+
+Owner released `99b47e95621f98d9e3ce52b066585701441babd7`; implementation branch
+created from that SHA. The first commit records only that release; the second
+records the task note before code. The Git identity interruption is resolved.
+
+Initial erasable TypeScript/Node test scaffolding and SQLite storage are present.
+Six synthetic storage tests pass (WAL/reopen, enqueue deduplication, stale fences,
+rollback/profile mismatch, interrupted journal quarantine and prior-file retention).
+Unit suite, integration suite, typecheck and diff whitespace check exit 0.
+See [partial evidence](implementation/evidence/M1-01-storage-2026-10-29.md).
+
+**M1-01 remains in progress:** IPC/ACLs, headless launch, fuller schema/recovery
+and independent cross-family review are outstanding. No desktop, live model,
+bundled production engine, school connectivity or M1 completion is claimed.
+The free smoke entry is explicitly LIVE_BLOCKED. Developer skills were read via
+file fallback; link checks pass but native plugin activation is unverified.
+
 ## Developer Superpowers repository integration — 2026-10-27
 
 - Pinned the **official** `obra/superpowers` v7.0.1 commit `2ce8aa15d05bd57213e6f746f953aafb7ded7a8b` as a developer-only Git submodule at `tools/development/obra-superpowers`; no upstream code was copied into student runtime.

@@ -1,0 +1,17 @@
+{
+  "name": "academic-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.19.0" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:integration": "node --test tests/integration/*.test.ts",
+    "build": "npm run typecheck",
+    "dev": "node apps/agent/src/main.ts",
+    "smoke:free": "node tools/runtime/smoke-free.mjs"
+  },
+  "devDependencies": { "@types/node": "24.10.1", "typescript": "7.0.2" },
+  "academicAgentRuntime": { "node": "24.19.0", "electron": "45.1.0" }
+}
