@@ -8,7 +8,7 @@
 |---|---|---|---|
 | P1 | `66d321cfe466890014114e523c677fc13132745a` | Lead planner | **Independent** review by Claude Code Opus 5.5: REVISION REQUIRED ([report](reviews/66d321c-opus.md), commit `d0a849ab032ea8b602001781ff0e703f1cec7b8a`, preserved unchanged) |
 | P2 | `1abc99e83b920eb9e2711a2bfbae9476f5bb1d38` | Lead planner | Dispositions for F-01–F-24 in [reviews/66d321c-dispositions.md](reviews/66d321c-dispositions.md). Reconciled by the same reviewer in P3 |
-| P3 | see BUILD_STATUS / final reconciliation | Claude Code Opus 5.5, acting as **final plan editor** | **Self-check only.** [Final reconciliation](reviews/1abc99e-final-reconciliation.md) |
+| P3 | `da0370bb0682b9e8661f0398e543f5f9560b7dc3` (+ a lineage-only commit recording this SHA) | Claude Code Opus 5.5, acting as **final plan editor** | **Self-check only.** [Final reconciliation](reviews/1abc99e-final-reconciliation.md) |
 
 ## What each judgement is, plainly
 

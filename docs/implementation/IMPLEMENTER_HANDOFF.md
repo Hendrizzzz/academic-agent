@@ -13,7 +13,7 @@
 
 | Field | Value |
 |---|---|
-| P3 content commit | recorded in BUILD_STATUS and the final reconciliation |
+| P3 content commit | `da0370bb0682b9e8661f0398e543f5f9560b7dc3`. The following lineage-only commit records this SHA and changes no plan content; release the branch head that contains both |
 | Owner release of an exact commit | **not yet given** |
 | Released plan commit | **none** |
 | Implementation authorized | **no** |

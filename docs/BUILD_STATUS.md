@@ -51,7 +51,7 @@ These P1 creation notes are historical. P1 later received REVISION REQUIRED; cur
 
 ## Final planning revision P3 — 2026-10-28
 
-**Status:** P3 FINAL; recommended for owner release; **not released**. No application implementation has started.
+**Status:** P3 FINAL (content commit `da0370bb0682b9e8661f0398e543f5f9560b7dc3`); recommended for owner release; **not released**. No application implementation has started.
 
 **Who did what.**
 - The P1 reviewer (Claude Code Opus 5.5) reconciled P2 and then corrected the remaining defects directly as final plan editor.
