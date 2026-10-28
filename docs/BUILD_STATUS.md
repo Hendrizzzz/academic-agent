@@ -154,6 +154,7 @@ profile beyond 10,000 entries without rewriting root permissions, with a bounded
 Final local synthetic verification: targeted storage/IPC **25 passed**,
 integration **34 passed**, unit **1 passed**, typecheck and build exit 0. Staging
 uses the copied host Node; production provenance/licenses remain unverified.
+Verified implementation checkpoint: `308cff504d0278733c41874be34d6d8d2f522e44`.
 **M1-01 remains incomplete:** fix follow-up review, nonce retirement saturation,
 remaining audit/WAL/transaction/quarantine findings and final acceptance are open.
 No M1-02 work, product inference, school access or writes; no owner decision pending.
