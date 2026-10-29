@@ -6,9 +6,10 @@ M1-02/M1-03 implementation may continue. Not a request for paid inference.
 Branch: codex/implementation. Released plan:
 `99b47e95621f98d9e3ce52b066585701441babd7`. Starting verified checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`; M1-02 pre-code note `3aeef2e`.
-Current changes are M1-02 runtime/route/DPAPI code, its tests and metadata probes;
-no frozen specifications changed. Exact feature checkpoint will be recorded after
-full verification/commit. No preexisting work is discarded.
+Verified foundation: `556bde2e16912904b9e3ef7b09bed256aeafeabd` (27 unit / 59
+integration, build/typecheck/spec-freeze/diff check pass). Changes are M1-02
+runtime/route/DPAPI code, its tests and metadata probes;
+no frozen specifications changed. No preexisting work is discarded.
 
 ## Reproduction and observed result
 

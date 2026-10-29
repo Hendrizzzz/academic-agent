@@ -1,1 +1,2 @@
 tools/governance/pre-commit text eol=lf
+tests/fixtures/assignments/report/** text eol=lf
