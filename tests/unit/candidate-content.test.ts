@@ -23,6 +23,11 @@ test('review-counterexamples-cannot-hide-commonmark-structure', () => {
     'a | b\n--- | ---',
     '| A | B |\n| --- | --- |\n| a | b |\nnot a paragraph',
     '"_x_"',
+    '+\titem',
+    '-\titem',
+    'Paragraph\n2. item',
+    'Paragraph\n01. item',
+    'ftp://example.org',
   ];
   for (const example of examples)
     assert.throws(
@@ -43,6 +48,14 @@ test('accepted-blocks-match-pinned-gfm-parser-structure', () => {
     const reference = marked
       .lexer(content, { gfm: true, breaks: false })
       .filter((token) => token.type !== 'space');
+    marked.walkTokens(reference, (token) =>
+      assert.ok(
+        ['heading', 'paragraph', 'text', 'list', 'list_item', 'table', 'space'].includes(
+          token.type,
+        ),
+        token.type,
+      ),
+    );
     assert.deepEqual(
       actual.nodes.map((node) => node.type),
       reference.map((token) => token.type),

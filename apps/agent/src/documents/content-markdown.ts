@@ -44,7 +44,7 @@ function inline(text: string, line: number, citations: Set<string>): InlineNode[
       text,
     ) ||
     /^ {0,3}\[[^\]]+\]:/.test(text) ||
-    /\b(?:https?:\/\/|www\.)|\b[^\s@]+@[^\s@]+\.[A-Za-z]/i.test(text)
+    /\b(?:(?:https?|ftp):\/\/|www\.)|\b[^\s@]+@[^\s@]+\.[A-Za-z]/i.test(text)
   ) {
     fail('UNSUPPORTED_MARKDOWN', line);
   }
@@ -200,6 +200,7 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
     }
     const list = /^(?:([-+*]) |(\d+)\. )(.+)$/.exec(line);
     if (list) {
+      if (paragraph.length > 0 && list[2] && list[2] !== '1') fail('UNSUPPORTED_MARKDOWN', number);
       flushParagraph();
       const ordered = Boolean(list[2]),
         start = ordered ? Number(list[2]) : 1;
@@ -227,7 +228,7 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
       index = cursor - 1;
       continue;
     }
-    if (/^ {1,3}[-+*] |^\s*[-=]{3,}\s*$|^ {0,3}\d{1,9}[.)](?:\s|$)|\|/.test(line))
+    if (/^ {0,3}[-+*](?:\s|$)|^\s*[-=]{3,}\s*$|^ {0,3}\d{1,9}[.)](?:\s|$)|\|/.test(line))
       fail('UNSUPPORTED_MARKDOWN', number);
     if (paragraph.length === 0) paragraphLine = number;
     paragraph.push(line.trim());
