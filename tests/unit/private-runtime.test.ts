@@ -107,6 +107,7 @@ test('forged-runtime-and-binary-handles-cannot-start-a-process', () => {
     () =>
       readPrivateMetadata(
         {
+          profileId: 'forged',
           profileRoot: 'C:\\forged',
           root: 'C:\\forged',
           configPath: 'C:\\forged',

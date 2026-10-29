@@ -1,10 +1,32 @@
-import { mkdirSync, lstatSync, existsSync, writeFileSync, readFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  lstatSync,
+  existsSync,
+  writeFileSync,
+  readFileSync,
+  openSync,
+  fsyncSync,
+  closeSync,
+  unlinkSync,
+  copyFileSync,
+  constants,
+} from 'node:fs';
 import { join, isAbsolute, resolve } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { profileLocation, secureProfile } from '../../transport/profile.ts';
+import { approvedRuntime } from './identity.ts';
+import {
+  bootstrapConfigurationText,
+  trustedConfigurationHash,
+  assertStartupFiles,
+  configurationHash,
+  safeGeneratedConfiguration,
+} from './startup.ts';
+import { renameWithRetry } from '../../store/files.ts';
 
 export interface PrivateRuntime {
+  readonly profileId: string;
   readonly profileRoot: string;
   readonly root: string;
   readonly configPath: string;
@@ -13,6 +35,47 @@ export interface PrivateRuntime {
 
 const ownedRuntimes = new WeakSet<PrivateRuntime>();
 const ownedExecutables = new WeakMap<ExecutableIdentity, PrivateRuntime>();
+const expectedConfigurations = new WeakMap<PrivateRuntime, string>();
+
+export function assertOwnedRuntime(runtime: PrivateRuntime): void {
+  if (
+    !ownedRuntimes.has(runtime) ||
+    runtime.root !== join(runtime.profileRoot, 'opencode-runtime') ||
+    runtime.configPath !== join(runtime.root, 'config', 'opencode.json')
+  )
+    throw new Error('UNOWNED_RUNTIME');
+}
+
+export function assertStartupConfiguration(runtime: PrivateRuntime): void {
+  assertOwnedRuntime(runtime);
+  const expected = expectedConfigurations.get(runtime);
+  if (!expected) throw new Error('UNOWNED_RUNTIME');
+  secureProfile(runtime.profileRoot);
+  assertStartupFiles(runtime, expected);
+}
+
+export function recordGeneratedConfiguration(runtime: PrivateRuntime): void {
+  assertOwnedRuntime(runtime);
+  if (
+    !safeGeneratedConfiguration(JSON.parse(readFileSync(runtime.configPath, 'utf8')), runtime.root)
+  )
+    throw new Error('UNSAFE_RUNTIME_CONFIG');
+  const fingerprint = configurationHash(runtime.configPath);
+  const temporary = join(runtime.root, `.generated-config-${randomUUID()}.tmp`);
+  try {
+    writeFileSync(temporary, fingerprint + '\n', { flag: 'wx', mode: 0o600 });
+    const descriptor = openSync(temporary, 'r+');
+    try {
+      fsyncSync(descriptor);
+    } finally {
+      closeSync(descriptor);
+    }
+    renameWithRetry(temporary, join(runtime.root, '.generated-config.sha256'));
+    expectedConfigurations.set(runtime, fingerprint);
+  } finally {
+    if (existsSync(temporary)) unlinkSync(temporary);
+  }
+}
 
 // Bootstrap access is metadata-only. This config is not route eligibility and
 // cannot authorize inference; complete effective-config verification comes next.
@@ -30,10 +93,11 @@ export function createPrivateRuntime(profileRoot: string): PrivateRuntime {
   }
   const configPath = join(paths.config, 'opencode.json');
   if (!existsSync(configPath)) {
-    writeFileSync(configPath, JSON.stringify({ plugins: [] }) + '\n', { flag: 'wx', mode: 0o600 });
+    writeFileSync(configPath, bootstrapConfigurationText, { flag: 'wx', mode: 0o600 });
   }
   // Also verifies the actual new runtime tree, not just the root's inheritance.
   secureProfile(location.root);
+  const expectedConfiguration = trustedConfigurationHash(root, configPath);
   const environment: NodeJS.ProcessEnv = {};
   for (const key of ['SystemRoot', 'WINDIR', 'SystemDrive', 'ProgramData', 'ComSpec']) {
     if (process.env[key] !== undefined) environment[key] = process.env[key];
@@ -54,12 +118,14 @@ export function createPrivateRuntime(profileRoot: string): PrivateRuntime {
     OPENCODE_CONFIG_DIR: paths.config,
   });
   const runtime = Object.freeze({
+    profileId: location.profileId,
     profileRoot: location.root,
     root,
     configPath,
     environment: Object.freeze(environment),
   });
   ownedRuntimes.add(runtime);
+  expectedConfigurations.set(runtime, expectedConfiguration);
   return runtime;
 }
 
@@ -85,12 +151,45 @@ export interface ExecutableIdentity {
 }
 
 export function inspectExecutable(executable: string, runtime: PrivateRuntime): ExecutableIdentity {
-  if (!ownedRuntimes.has(runtime)) throw new Error('UNOWNED_RUNTIME');
+  assertOwnedRuntime(runtime);
+  assertStartupConfiguration(runtime);
   if (!isAbsolute(executable)) throw new Error('UNVERIFIED_EXECUTABLE');
-  const path = resolve(executable);
-  const stat = lstatSync(path);
+  const source = resolve(executable);
+  const stat = lstatSync(source);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('UNVERIFIED_EXECUTABLE');
-  const sha256 = createHash('sha256').update(readFileSync(path)).digest('hex');
+  const sha256 = createHash('sha256').update(readFileSync(source)).digest('hex');
+  if (sha256 !== approvedRuntime.executableSha256) throw new Error('UNVERIFIED_EXECUTABLE');
+  const binaryDirectory = join(runtime.root, 'bin');
+  mkdirSync(binaryDirectory, { recursive: true, mode: 0o700 });
+  const directoryStat = lstatSync(binaryDirectory);
+  if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink())
+    throw new Error('PROFILE_REPARSE_POINT');
+  const path = join(binaryDirectory, `opencode-${sha256}.exe`);
+  if (!existsSync(path)) {
+    const temporary = join(binaryDirectory, `executable-${randomUUID()}.tmp`);
+    try {
+      copyFileSync(source, temporary, constants.COPYFILE_EXCL);
+      if (createHash('sha256').update(readFileSync(temporary)).digest('hex') !== sha256)
+        throw new Error('EXECUTABLE_DRIFT');
+      const descriptor = openSync(temporary, 'r+');
+      try {
+        fsyncSync(descriptor);
+      } finally {
+        closeSync(descriptor);
+      }
+      renameWithRetry(temporary, path);
+    } finally {
+      if (existsSync(temporary)) unlinkSync(temporary);
+    }
+  }
+  const privateStat = lstatSync(path);
+  if (
+    !privateStat.isFile() ||
+    privateStat.isSymbolicLink() ||
+    createHash('sha256').update(readFileSync(path)).digest('hex') !== sha256
+  )
+    throw new Error('EXECUTABLE_DRIFT');
+  assertStartupConfiguration(runtime); // Verifies ACLs on the actual private copy.
   const result = spawnSync(path, ['--version'], {
     env: runtime.environment,
     cwd: runtime.root,
@@ -107,6 +206,14 @@ export function inspectExecutable(executable: string, runtime: PrivateRuntime): 
   return identity;
 }
 
+export function isOwnedExecutable(identity: ExecutableIdentity): boolean {
+  return ownedExecutables.has(identity);
+}
+
+export function executableProfileId(identity: ExecutableIdentity): string | undefined {
+  return ownedExecutables.get(identity)?.profileId;
+}
+
 function executeMetadata(runtime: PrivateRuntime, executable: ExecutableIdentity, args: string[]) {
   if (!ownedRuntimes.has(runtime) || ownedExecutables.get(executable) !== runtime)
     throw new Error('UNOWNED_RUNTIME');
@@ -115,12 +222,9 @@ function executeMetadata(runtime: PrivateRuntime, executable: ExecutableIdentity
   ) {
     throw new Error('EXECUTABLE_DRIFT');
   }
-  // A system policy source may execute code at startup. Refuse an unclassified
-  // system configuration before starting even the metadata-only private server.
-  if (process.env.ProgramData && existsSync(join(process.env.ProgramData, 'opencode'))) {
-    throw new Error('UNVERIFIED_SYSTEM_CONFIG');
-  }
-  secureProfile(runtime.profileRoot);
+  // Includes fingerprint, extra config entries, ancestor and system sources;
+  // nothing is allowed to load code before source/effective-policy verification.
+  assertStartupConfiguration(runtime);
   return spawnSync(executable.path, args, {
     env: runtime.environment,
     cwd: runtime.root,

@@ -1,7 +1,7 @@
 // Explicit live metadata probe; never calls a model, signs in, or uses the shared service.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
+import { join, dirname, resolve, relative, isAbsolute, sep } from 'node:path';
 import {
   createPrivateRuntime,
   inspectExecutable,
@@ -18,6 +18,14 @@ const temporaryRoot = mkdtempSync(join(tmpdir(), 'academic-opencode-metadata-'))
 try {
   const runtime = createPrivateRuntime(temporaryRoot);
   const executable = inspectExecutable(process.argv[2], runtime);
+  const executableRelativePath = relative(runtime.root, executable.path);
+  if (
+    !executableRelativePath ||
+    executableRelativePath === '..' ||
+    executableRelativePath.startsWith('..' + sep) ||
+    isAbsolute(executableRelativePath)
+  )
+    throw new Error('EXECUTABLE_NOT_PRIVATE');
   const api = readPrivateMetadata(runtime, executable, '/openapi.json');
   const schemas = api?.components?.schemas ?? {};
   const configSchemas = Object.entries(schemas).filter(([name]) =>
@@ -28,6 +36,7 @@ try {
       status: 'LIVE_METADATA_ONLY',
       version: executable.version,
       executableSha256: executable.sha256,
+      privateExecutableCopyVerified: true,
       configSchemas: configSchemas.map(([name, schema]) => ({ name, schema })),
       schemaDetails: Object.fromEntries(
         [

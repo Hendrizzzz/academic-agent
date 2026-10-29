@@ -1,5 +1,6 @@
 import { object } from './catalog.ts';
 import { classifiedConfigKeys, digest } from './eligibility.ts';
+import { approvedRuntime } from './identity.ts';
 
 export function inspectCapabilities(response: unknown) {
   const api = object(response),
@@ -15,6 +16,8 @@ export function inspectCapabilities(response: unknown) {
   ) {
     throw new Error('UNVERIFIED_CONFIG');
   }
+  const schemaDigest = digest(api);
+  if (schemaDigest !== approvedRuntime.schemaDigest) throw new Error('UNVERIFIED_CAPABILITIES');
   const paths = object(api.paths);
   if (!paths) throw new Error('UNVERIFIED_CAPABILITIES');
   const operations = new Map<string, { method: string; path: string }>();
@@ -47,7 +50,7 @@ export function inspectCapabilities(response: unknown) {
   return {
     declarationsOnly: true as const,
     configKeys,
-    schemaDigest: digest(api),
+    schemaDigest,
     operations,
     auditSchemaDeclared: ['Session.Message.ModelSelected', 'SessionStats.ModelUsage'].every(
       (name) => Object.hasOwn(schemas, name),

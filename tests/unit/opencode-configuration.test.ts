@@ -1,11 +1,23 @@
 import { test } from 'node:test';
+import type { TestContext } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   buildConfiguration,
   verifyConfigurationSources,
+  writeRuntimeConfiguration,
 } from '../../apps/agent/src/workers/opencode/configuration.ts';
 import { inspectCapabilities } from '../../apps/agent/src/workers/opencode/capabilities.ts';
 import { routeEvidence } from '../fixtures/opencode/route-evidence.ts';
+import { createPrivateRuntime } from '../../apps/agent/src/workers/opencode/private-server.ts';
+
+function runtimeFixture(t: TestContext) {
+  const root = mkdtempSync(join(tmpdir(), 'academic-config-owner-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return createPrivateRuntime(root);
+}
 
 test('generated-config-disables-all-nonfree-siblings-and-every-unused-surface', () => {
   const catalog = routeEvidence().catalog;
@@ -65,13 +77,8 @@ test('configuration-refuses-nonfree-selection-and-runtime-workspace-overlap', ()
   );
 });
 
-test('inert-global-mcp-and-plugin-sources-are-rejected-without-loading-code', () => {
-  const runtime = {
-    profileRoot: 'C:\\private',
-    root: 'C:\\private\\opencode-runtime',
-    configPath: 'C:\\private\\opencode-runtime\\config\\opencode.json',
-    environment: {},
-  };
+test('inert-global-mcp-and-plugin-sources-are-rejected-without-loading-code', (t) => {
+  const runtime = runtimeFixture(t);
   const generated = { plugins: [] };
   const expected = [{ type: 'document', path: runtime.configPath, info: generated }];
   assert.equal(verifyConfigurationSources(runtime, expected, generated).verified, true);
@@ -88,13 +95,8 @@ test('inert-global-mcp-and-plugin-sources-are-rejected-without-loading-code', ()
   );
 });
 
-test('unexpected-config-document-and-effective-drift-are-not-silently-merged', () => {
-  const runtime = {
-    profileRoot: 'C:\\private',
-    root: 'C:\\private\\opencode-runtime',
-    configPath: 'C:\\private\\opencode-runtime\\config\\opencode.json',
-    environment: {},
-  };
+test('unexpected-config-document-and-effective-drift-are-not-silently-merged', (t) => {
+  const runtime = runtimeFixture(t);
   assert.throws(
     () =>
       verifyConfigurationSources(
@@ -122,13 +124,8 @@ test('missing-or-upgraded-capability-schema-is-not-enforcement-proof', () => {
   );
 });
 
-test('known-v2-model-and-empty-collection-encoding-is-compared-semantically', () => {
-  const runtime = {
-    profileRoot: 'C:\\private',
-    root: 'C:\\private\\opencode-runtime',
-    configPath: 'C:\\private\\opencode-runtime\\config\\opencode.json',
-    environment: {},
-  };
+test('known-v2-model-and-empty-collection-encoding-is-compared-semantically', (t) => {
+  const runtime = runtimeFixture(t);
   const generated = {
     model: 'fixture/free',
     agents: { title: { model: 'fixture/free' } },
@@ -161,5 +158,31 @@ test('known-v2-model-and-empty-collection-encoding-is-compared-semantically', ()
         generated,
       ),
     /CONFIGURATION_DRIFT/,
+  );
+});
+
+test('forged-runtime-cannot-write-outside-profile-or-verify-sources', (t) => {
+  const runtime = runtimeFixture(t);
+  const outside = mkdtempSync(join(tmpdir(), 'academic-config-outside-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  const sentinel = join(outside, 'preserve.json');
+  writeFileSync(sentinel, 'preserve outside bytes');
+  const forged = { ...runtime, configPath: sentinel };
+  const configuration = buildConfiguration({
+    model: 'fixture/free',
+    catalog: routeEvidence().catalog,
+    workspace: join(runtime.profileRoot, 'workspaces', 'attempt'),
+    runtimeRoot: runtime.root,
+  });
+  assert.throws(() => writeRuntimeConfiguration(forged, configuration), /UNOWNED_RUNTIME/);
+  assert.equal(readFileSync(sentinel, 'utf8'), 'preserve outside bytes');
+  assert.throws(
+    () =>
+      verifyConfigurationSources(
+        { ...runtime },
+        [{ type: 'document', path: runtime.configPath, info: { plugins: [] } }],
+        { plugins: [] },
+      ),
+    /UNOWNED_RUNTIME/,
   );
 });

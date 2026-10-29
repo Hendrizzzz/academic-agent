@@ -101,6 +101,13 @@ Proposed sanitized milestone evidence file: `docs/implementation/evidence/M<N>-<
 
 ## Private OpenCode runtime and RouteEvidence v2
 
+Implementation binding: an engine-issued EligibleRoute includes the entire fact
+snapshot digest and executable/schema identity plus the exact request's material,
+document profile/project/revision/hash scope, public-grant digest, modalities and
+context requirement. Public-test grants are opaque engine handles, not strings or
+source metadata. Fixture handles never authorize live dispatch. Refresh facts and
+issue a new route before dispatch; old snapshot/request mismatches fail closed.
+
 M1-02 must establish this preventative boundary before inference. Default shared per-user service is forbidden for coursework. Every command goes through one wrapper requiring either `api/run/stats --standalone` or a verified app-owned private `serve --stdio` connection; `--server` may target only that owned server, never an arbitrary URL. `serve` is a dedicated process and does not take `--standalone`. Prefer its stdio transport after verifying framing, authentication and abort semantics; otherwise use authenticated ephemeral loopback with no public binding/CORS exposure. No bare client spawn, global service start/stop or developer launcher is permitted.
 
 Set XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_STATE_HOME, XDG_CACHE_HOME and OPENCODE_DB under `<profile>/opencode-runtime/`, outside worker roots. Set generated OPENCODE_CONFIG/OPENCODE_CONFIG_DIR explicitly. Use a minimal environment; remove inherited model/provider/helper keys and plugins. Resolve the real executable (Windows npm shims may not be visible on PATH); bind its version/hash. Unknown version or upgrade invalidates eligibility.
@@ -120,7 +127,7 @@ Catalog/API responses may wrap data as `{location, data}`; validate installed sc
 | Hard policy | Verify provider.use, integration.use and tool.use precedence/semantics. Deny unused providers, MCP/plugins/skills, websearch/webfetch and implicit paid fallbacks. Provider allowlists are not model allowlists. For mixed paid/free provider with exposed/unknown billing, block unless every reachable selection is preventatively confined before requests; post-run audit cannot substitute |
 | Data handling | `dataHandling = {retention, training, region, sourceUrl, checkedAt, accountTier, unknownFields}`; broker matches course/provider/DocumentGrant restrictions. Owner answered: unknown retention/training terms block real coursework until verified. Explicitly synthetic, non-personal/public test material may use its separately recorded test grant; no mislabeling de-identified private coursework as public |
 | Capabilities | Task-required tools/modalities/context, allowed destinations and observed health. No inferred quota/entitlement |
-| Expiry | Revalidate at server start, config/version/account change, catalog expiry, model failure and immediately before dispatch; selected route ID binds the full digest |
+| Expiry | Revalidate at server start, config/version/account change, catalog expiry, model failure and immediately before dispatch; selected route ID binds the full digest. M1 initial bounds: account proof at most 60 seconds old; data-handling terms at most 24 hours old, invalidated on account/tier change; future timestamps do not qualify. Unknown retention/training literals are not verified terms. |
 
 ### v2.1.4 config surface (generated runtime config sets every key explicitly)
 

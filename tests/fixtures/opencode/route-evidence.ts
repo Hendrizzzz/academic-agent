@@ -10,6 +10,7 @@ export function routeEvidence(): RouteEvidence {
     checkedAt,
     expiresAt: new Date(checked + 60000).toISOString(),
     executable: { path: 'C:\\fixture\\opencode.exe', version: '2.1.4', sha256: 'a'.repeat(64) },
+    schemaDigest: 'e'.repeat(64),
     config: {
       digest: 'b'.repeat(64),
       expectedDigest: 'b'.repeat(64),

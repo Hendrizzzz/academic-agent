@@ -8,6 +8,8 @@ import { secureProfile } from '../../transport/profile.ts';
 import { renameWithRetry } from '../../store/files.ts';
 import type { CatalogModel } from './catalog.ts';
 import type { PrivateRuntime } from './private-server.ts';
+import { assertOwnedRuntime, recordGeneratedConfiguration } from './private-server.ts';
+import { safeGeneratedConfiguration } from './startup.ts';
 
 interface Policy {
   action: 'provider.use' | 'tool.use' | 'integration.use';
@@ -173,6 +175,7 @@ export function verifyConfigurationSources(
   response: unknown,
   expected: unknown,
 ) {
+  assertOwnedRuntime(runtime);
   const sources = unwrap(response);
   if (!Array.isArray(sources) || sources.length === 0) throw new Error('UNVERIFIED_CONFIG_SOURCE');
   let documents = 0;
@@ -202,6 +205,9 @@ export function writeRuntimeConfiguration(
   runtime: PrivateRuntime,
   configuration: ReturnType<typeof buildConfiguration>,
 ) {
+  assertOwnedRuntime(runtime);
+  if (!safeGeneratedConfiguration(configuration, runtime.root))
+    throw new Error('UNSAFE_RUNTIME_CONFIG');
   secureProfile(runtime.profileRoot);
   const temporary = join(dirname(runtime.configPath), `generated-${randomUUID()}.tmp`);
   let renamed = false;
@@ -218,6 +224,7 @@ export function writeRuntimeConfiguration(
     }
     renameWithRetry(temporary, runtime.configPath);
     renamed = true;
+    recordGeneratedConfiguration(runtime);
   } finally {
     if (!renamed && existsSync(temporary)) unlinkSync(temporary);
   }
