@@ -9,6 +9,14 @@
 That skill checks whether the **official obra/superpowers** coding plugin is actually installed in the current *development* harness. When available, load the upstream `using-superpowers` entry (or the installed plugin's equivalent) and appropriate skills; when absent, follow [development setup](docs/DEVELOPMENT_WORKFLOW.md), report the missing integration honestly, and continue focused implementation/testing. **Repository skill discovery is not proof that an external plugin is installed or that every AI client auto-invokes it.** The orchestrator should verify activation at session start.
 
 
+## Frozen specifications — owner-only
+
+**[docs/PRD.md](docs/PRD.md), [docs/SDD.md](docs/SDD.md), [docs/TDD.md](docs/TDD.md), [docs/DECISIONS.md](docs/DECISIONS.md) and this AGENTS.md are read-only for every coding agent and helper.** Only the owner changes them. This includes typo fixes, "clarifications" and reformatting.
+
+- If implementation shows a spec is wrong, ambiguous or in conflict, do not edit it and do not silently work around it. Write a proposal in [docs/implementation/spec-change-requests/](docs/implementation/spec-change-requests/README.md), raise it through BLOCKER_PROTOCOL and continue unaffected work.
+- [docs/SPEC_FREEZE.json](docs/SPEC_FREEZE.json) records the approved content hash of each frozen file. `npm run test:unit` and the pre-commit hook fail when a frozen file differs. Never edit the manifest, never bypass the hook (`--no-verify`) and never set `SPEC_CHANGE_APPROVED_BY_OWNER`; those are owner actions.
+- Plan files under `docs/implementation/` stay editable under BLOCKER_PROTOCOL change control.
+
 ## Locked outcomes
 
 - A premium **proactive autonomous academic agent, not a prompt-by-prompt assistant**: independently discovers authorized Classroom work including Stream/PDFs, interprets changing requirements, plans/delegates/researches/builds **actual editable local artifacts**, checks/revises, preserves semester context and resumes after restarts. Do not require the student to initiate each task or review every deliverable; only genuine blockers or **their own configured submission/review policy** interrupt. Optionally submit eligible work when explicitly configured.

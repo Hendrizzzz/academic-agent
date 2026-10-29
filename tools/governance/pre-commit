@@ -1,0 +1,3 @@
+#!/bin/sh
+# Installed with: git config core.hooksPath tools/governance
+exec node tools/governance/spec-freeze.mjs staged
