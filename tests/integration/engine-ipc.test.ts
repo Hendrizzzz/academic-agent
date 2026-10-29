@@ -5,7 +5,7 @@ import { createHmac, randomBytes, createHash } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -160,11 +160,13 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     assert.deepEqual(restored.data, { nextAction: 'write', completedSteps: ['read'] });
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
+    const status = await call('ping');
+    assert.equal(status.schemaVersion, 3); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
     assert.equal((await c.receive())?.error, 'INVALID_REQUEST');
-    t.diagnostic(JSON.stringify({ database: join(root, 'engine.sqlite'), workId: work.id, checkpointId: checkpoint.id, requirementRevisionId: reopened.requirement_revision_id, reopenedState: reopened.state, staleCheckpointRejected: true, cleanup: 'fixture removed after test' }));
+    t.diagnostic(JSON.stringify({ database: '%TEMP%\\' + basename(root) + '\\engine.sqlite', schemaVersion: status.schemaVersion, journalMode: status.journalMode, workId: work.id, checkpointId: checkpoint.id, requirementRevisionId: reopened.requirement_revision_id, reopenedState: reopened.state, staleCheckpointRejected: true, cleanup: 'fixture removed after test' }));
   } finally { c.socket.destroy(); await engine.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 function powershell(script: string, input: string) {
@@ -244,6 +246,43 @@ test('restart-removes-only-stale-endpoint-temporary-tokens', async () => {
     assert.equal(readFileSync(join(root, 'retained-draft.tmp'), 'utf8'), 'private draft');
     assert.notEqual(engine.record.token, old.token);
   } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('non-ascii-profile-path-can-start-and-reopen', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ñ-学-'));
+  let engine: Awaited<ReturnType<typeof launch>> | undefined;
+  try {
+    engine = await launch(root); await engine.stop();
+    engine = await launch(root);
+    const c = await authenticate(engine.record);
+    try { c.send({ id: 'ping', op: 'ping' }); assert.equal((await c.receive())?.ok, true); }
+    finally { c.socket.destroy(); }
+  } finally { await engine?.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('fatal-store-rollback-exits-and-releases-singleton-for-recovery', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-fatal-store-'));
+  let engine = await launch(root, new URL('../fixtures/fatal-store-rollback.mjs', import.meta.url));
+  let c = await authenticate(engine.record);
+  async function call(op: string, args: Record<string, unknown> = {}) {
+    c.send({ id: op, op, ...args });
+    const response = await c.receive(); assert.equal(response?.ok, true, JSON.stringify(response)); return response?.result as Record<string, unknown>;
+  }
+  try {
+    await call('project.create', { projectId: 'fatal-project' });
+    await call('revision.create', { projectId: 'fatal-project', revisionId: 'fatal-revision' });
+    const work = await call('work.enqueue', { projectId: 'fatal-project', revisionId: 'fatal-revision' });
+    const fence = await call('attempt.claim', { workId: work.id });
+    const checkpoint = await call('checkpoint.write', { fence, payload: { nextAction: 'recover storage' } });
+    c.send({ id: 'fail', op: 'attempt.claim', workId: 'missing-work' });
+    assert.equal((await c.receive())?.error, 'NOT_FOUND');
+    await Promise.race([engine.exited, delay(3000, undefined, { ref: false }).then(() => { throw new Error('CLOSED_STORE_STILL_OWNS_SINGLETON'); })]);
+    assert.equal(engine.child.exitCode, 1);
+    c.socket.destroy(); engine = await launch(root); c = await authenticate(engine.record);
+    assert.equal((await call('work.get', { workId: work.id })).state, 'RETRYING');
+    assert.deepEqual((await call('checkpoint.get', { checkpointId: checkpoint.id })).data, { nextAction: 'recover storage' });
+    c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
+    assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
+  } finally { c.socket.destroy(); await engine.stop().catch(() => engine.crash()); rmSync(root, { recursive: true, force: true }); }
 });
 test('expired-launch-token-cannot-authenticate', async () => {
   const endpoint = '\\\\.\\pipe\\academic-agent-test-' + randomBytes(16).toString('hex');

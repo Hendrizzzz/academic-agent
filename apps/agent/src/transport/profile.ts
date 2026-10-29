@@ -104,7 +104,10 @@ export function secureProfile(root: string) {
   }
   if (!initialize && !recognized) throw privacyFailure('PROFILE_UNRECOGNIZED');
   const executable = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(aclScript, 'utf16le').toString('base64')], { input: JSON.stringify({ root, initialize }), encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4096 });
+  // PowerShell 5.1 redirected stdin may use an OEM code page. ASCII JSON escapes
+  // preserve all UTF-16 code units, including surrogate pairs, under any code page.
+  const input = JSON.stringify({ root, initialize }).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(aclScript, 'utf16le').toString('base64')], { input, encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4096 });
   if (result.error) throw privacyFailure((result.error as NodeJS.ErrnoException).code === 'ETIMEDOUT' ? 'PROFILE_CHECK_TIMEOUT' : 'PROFILE_HELPER_UNAVAILABLE');
   if (result.status !== 0 || result.stdout !== 'PRIVATE_PROFILE_VERIFIED') throw privacyFailure(privacyReasons.includes(result.stderr) ? result.stderr : 'PROFILE_CHECK_FAILED');
   if (!recognized) writeFileSync(marker, markerValue, { flag: 'wx', mode: 0o600 });

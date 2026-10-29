@@ -26,7 +26,7 @@ function dispatch(store: Store, value: unknown) {
     const r = value as Record<string, unknown>; id = string(r.id);
     let result: unknown;
     switch (r.op) {
-      case 'ping': result = { schemaVersion: store.schemaVersion() }; break;
+      case 'ping': result = { schemaVersion: store.schemaVersion(), journalMode: store.journalMode() }; break;
       case 'project.create': store.createProject(string(r.projectId)); result = { id: r.projectId }; break;
       case 'revision.create': store.createRevision(string(r.projectId), string(r.revisionId)); result = { id: r.revisionId }; break;
       case 'work.enqueue': result = store.enqueueWork(string(r.projectId), string(r.revisionId)); break;
@@ -85,7 +85,9 @@ async function main() {
       if (r.op === 'engine.stop' && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 256) {
         setImmediate(() => { void stop(); }); return { id: r.id, ok: true, result: { stopping: true } };
       }
-      return dispatch(store!, request);
+      const response = dispatch(store!, request);
+      if (store!.closed) setImmediate(() => { void stop('STORE_UNAVAILABLE'); });
+      return response;
     }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });
     process.on('SIGINT', () => { void stop(); }); process.on('SIGTERM', () => { void stop(); });
     console.log(JSON.stringify({ event: 'ready', profileId: location.profileId, launchId: record.launchId }));
