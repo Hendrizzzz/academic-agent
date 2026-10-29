@@ -1,0 +1,178 @@
+{
+  "schemaVersion": 1,
+  "fixtureId": "synthetic-public-format-comparison",
+  "requirementRevisionId": "synthetic-report-v1",
+  "origin": "AUTHORED_SYNTHETIC_DEVELOPMENT_FIXTURE",
+  "authorship": "Development fixture authored by coding-agent helper; never product-worker output, real coursework or live execution evidence.",
+  "createdDate": "2026-10-29",
+  "runtimeAuthority": "NONE: fixture metadata is not an engine-issued PacketManifest, route, document grant or permission.",
+  "destination": {
+    "mode": "LOCAL_ONLY",
+    "externalDestination": null
+  },
+  "workerInputPaths": [
+    "assignment.md",
+    "rubric.json",
+    "references/nara-text.md",
+    "references/loc-pdfa.md",
+    "references/loc-text.md"
+  ],
+  "workerExcludedPaths": [
+    "expected-content.md",
+    "references.json",
+    "fixture-manifest.json"
+  ],
+  "exclusions": [
+    "personal or unrelated content",
+    "credentials and authentication material",
+    "school operations",
+    "network research during assignment",
+    "expected answer and expected reference map"
+  ],
+  "wordCount": {
+    "minimum": 900,
+    "maximum": 1100,
+    "expectedWhitespaceWords": 925,
+    "expectedLexicalWords": 931,
+    "convention": "Body includes prose, list items and table cells; headings, pipe separator row and citation markers excluded. Whitespace tokens after pipe removal are the primary count; lexical tokens join hyphens and apostrophes."
+  },
+  "minimumTableBodyRows": 3,
+  "expectedTableBodyRows": 4,
+  "referenceProvenance": [
+    {
+      "referenceId": "nara-text",
+      "packetReferenceId": "packet-nara-text",
+      "path": "references/nara-text.md",
+      "url": "https://www.archives.gov/records-mgmt/policy/transfer-guidance-tables.html",
+      "accessDate": "2026-10-29",
+      "origin": "Public primary source; selected maintainer-authored paraphrase, not full snapshot or quotation",
+      "verification": "Live connected Context.dev web-search and web-scrape, relevant highlights observed",
+      "sourceSpan": {
+        "startLine": 13,
+        "endLine": 13,
+        "text": "NARA distinguishes unformatted text, which holds characters without styling, from formatted text. Its preferred born-digital textual formats include ASCII, Unicode UTF-8 and UTF-16, OpenDocument Text, PDF/A-1 and PDF/A-2. This transfer guidance supports multiple formats; it does not establish a universal winner or measured survival rate."
+      }
+    },
+    {
+      "referenceId": "loc-pdfa",
+      "packetReferenceId": "packet-loc-pdfa",
+      "path": "references/loc-pdfa.md",
+      "url": "https://www.loc.gov/preservation/digital/formats/fdd/fdd000318.shtml",
+      "accessDate": "2026-10-29",
+      "origin": "Public primary source; selected maintainer-authored paraphrase, not full snapshot or quotation",
+      "verification": "Live connected Context.dev web-search and web-scrape, relevant highlights observed",
+      "sourceSpan": {
+        "startLine": 13,
+        "endLine": 13,
+        "text": "PDF/A targets stable page appearance and self-contained documents. The described constraints for PDF/A-1, PDF/A-2 and PDF/A-3 require embedded fonts and prohibit encryption and executable JavaScript. The description emphasizes reduced external dependencies. These properties concern conforming files; an ordinary PDF filename does not demonstrate PDF/A conformance or guarantee successful preservation."
+      }
+    },
+    {
+      "referenceId": "loc-text",
+      "packetReferenceId": "packet-loc-text",
+      "path": "references/loc-text.md",
+      "url": "https://www.loc.gov/preservation/resources/rfs/text.html",
+      "accessDate": "2026-10-29",
+      "origin": "Public primary source; selected maintainer-authored paraphrase, not full snapshot or quotation",
+      "verification": "Live connected Context.dev web-search and web-scrape, relevant highlights observed",
+      "sourceSpan": {
+        "startLine": 13,
+        "endLine": 13,
+        "text": "The statement includes PDF/UA, PDF/A and high-quality PDF among preferred page-layout formats. Searchable text, embedded fonts and content tagging are desirable PDF features. Plain text appears among other acceptable formats. This is collection guidance with format categories, not an experiment proving that one format always outlasts another."
+      }
+    }
+  ],
+  "expectedSections": [
+    {
+      "id": "context",
+      "title": "Context and decision",
+      "path": "expected-content.md",
+      "startByte": 0,
+      "endByteExclusive": 1155,
+      "sha256": "55fedce7a42e2a5bc990e9caedc0c2f690ae6bb37b2e15aa81c2fdd068dfa8ab"
+    },
+    {
+      "id": "text-position",
+      "title": "The case for plain text",
+      "path": "expected-content.md",
+      "startByte": 1155,
+      "endByteExclusive": 2871,
+      "sha256": "54c5321ce6e4d343de8b8219f3a6ccd4da127d0c29cc2c998e506155ecd0a332"
+    },
+    {
+      "id": "pdf-position",
+      "title": "The case for PDF",
+      "path": "expected-content.md",
+      "startByte": 2871,
+      "endByteExclusive": 4517,
+      "sha256": "8cbdd0cdefcd30e56518dd5a6ef809f50df9bea161cfc699349a86261373e431"
+    },
+    {
+      "id": "comparison",
+      "title": "Evidence and comparison",
+      "path": "expected-content.md",
+      "startByte": 4517,
+      "endByteExclusive": 6289,
+      "sha256": "533bf330abf24fc72048a42c7c9889fafe660ea1b2c72744aa45b3bacc72afa8"
+    },
+    {
+      "id": "conclusion",
+      "title": "Conclusion",
+      "path": "expected-content.md",
+      "startByte": 6289,
+      "endByteExclusive": 6878,
+      "sha256": "c91b5d799fdeb78a4e19eeae8ba153b07573ec3f5bb1dab7b203fac9da0229ef"
+    }
+  ],
+  "sectionHashConvention": "SHA-256 over exact UTF-8 bytes from each heading start through the byte before the next heading; final section through EOF. LF line endings, no BOM. Offsets are zero-based, end-exclusive.",
+  "files": [
+    {
+      "path": "assignment.md",
+      "sha256": "e09bbc5136e924940c3f8c2cf6343db2b5f3fd62c5da75873b3b6433361ba768",
+      "bytes": 2891,
+      "role": "synthetic-assignment"
+    },
+    {
+      "path": "rubric.json",
+      "sha256": "fd02641f52817087470b6935dd6f534307e60e510a9dcc09fd43770c42fa0a9a",
+      "bytes": 5662,
+      "role": "synthetic-rubric"
+    },
+    {
+      "path": "references/nara-text.md",
+      "sha256": "40a9ccf9ea0509e2f0a1822655d687c0d277542e62a32ea62faf50c51b51573f",
+      "bytes": 932,
+      "role": "supplied-source-paraphrase"
+    },
+    {
+      "path": "references/loc-pdfa.md",
+      "sha256": "5b895e965aee342693cd09b5d6f285f7f74e362d3ed45e34d97e88a8f760e8d7",
+      "bytes": 1017,
+      "role": "supplied-source-paraphrase"
+    },
+    {
+      "path": "references/loc-text.md",
+      "sha256": "9a0103ebc5b8bd26618f553ebf2a0750dca8b5343936da55476f65a5819bd087",
+      "bytes": 903,
+      "role": "supplied-source-paraphrase"
+    },
+    {
+      "path": "expected-content.md",
+      "sha256": "86c37d63470d4fc87fe9a2c3fcd4698afd5e3d658a8e664e65bf4f2b4efbf188",
+      "bytes": 6878,
+      "role": "authored-expected-candidate"
+    },
+    {
+      "path": "references.json",
+      "sha256": "afbb55e6fba4b96a7e7602a709b3fda266a4ed25fc17f8377f06b2f0b55cedcc",
+      "bytes": 736,
+      "role": "authored-expected-reference-map"
+    }
+  ],
+  "limitations": [
+    "No product inference, live worker, provider eligibility, rendering, readiness or school integration has been exercised.",
+    "Supplied references are bounded paraphrases; public source originals are not bundled.",
+    "No progress.json is supplied: lead must generate revision-bound runtime checkpoints using its validated content parser.",
+    "Fixture format is descriptive development metadata; production PacketManifest construction remains lead-owned."
+  ]
+}

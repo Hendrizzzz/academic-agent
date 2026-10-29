@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "references": [
+    {
+      "id": "nara-text",
+      "packetReferenceId": "packet-nara-text",
+      "title": "Appendix A: Tables of File Formats",
+      "locator": "https://www.archives.gov/records-mgmt/policy/transfer-guidance-tables.html"
+    },
+    {
+      "id": "loc-pdfa",
+      "packetReferenceId": "packet-loc-pdfa",
+      "title": "PDF/A Family, PDF for Long-term Preservation",
+      "locator": "https://www.loc.gov/preservation/digital/formats/fdd/fdd000318.shtml"
+    },
+    {
+      "id": "loc-text",
+      "packetReferenceId": "packet-loc-text",
+      "title": "Recommended Formats Statement - Textual Works",
+      "locator": "https://www.loc.gov/preservation/resources/rfs/text.html"
+    }
+  ]
+}
