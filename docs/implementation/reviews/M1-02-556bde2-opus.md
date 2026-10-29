@@ -102,3 +102,22 @@ Test gaps: grant expiry now asserts DOCUMENT_NOT_AUTHORIZED independently before
 route validation; disconnected evidence asserts ROUTE_DRIFT. Synthetic-public
 broker and context overflow paths have tests. Full current verification and
 targeted follow-up verdict are recorded in subsequent checkpoint sections.
+
+## Focused follow-up attempt — 2026-10-30
+
+Target code `fcea6c97e516f2d5b95e22c75ff34b63e6cb8e5c`; packet 86,638 bytes,
+SHA-256 `912f3f6822e409b98c876fb23b356eba938fd328c71475b2169279da400ed4f1`.
+Scope: F1–F6 and source-title F7 fixes, with the declared remaining runtime and
+tracked low findings excluded from acceptance. Same first-party Max/tools-off/
+safe/strict-empty-MCP/no-settings/no-persistence/no-fallback invocation.
+Native spawn hit the bounded **480-second ETIMEDOUT**, status null, zero stderr,
+no parseable JSON or returned modelUsage. **No verdict or approval**. Do not
+claim the requested model was independently verified from a returned result.
+Do not repeat the completed broad review; next review should target these fixes.
+
+Additional grammar extension at
+`d0a5ac163de529cdb6858ae0a0fc150d99a6601b` is also outside that attempted packet.
+It rejects tabbed bullets, non-1 ordered paragraph interruptions and FTP
+autolinks; actual differential probe and RED/GREEN regression, 75 unit/59
+integration pass, typecheck/build/freeze/diff exit 0. Last completed verdict
+stays REVISION_REQUIRED until a successful targeted review accepts corrections.

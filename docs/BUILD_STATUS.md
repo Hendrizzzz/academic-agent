@@ -1,7 +1,7 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified incremental implementation: `5285aab2de3869d2d6f85ce21855445d5be5ec79`
+Last verified incremental implementation: `d0a5ac163de529cdb6858ae0a0fc150d99a6601b`
 (M1-02 corrections/M1-03 pure core, not task acceptance). M1-01 readability checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
 Owner-requested Store/transport readability follow-up complete, separately committed:
@@ -19,7 +19,9 @@ unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
 application verification: **75 unit / 59 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
-enabled. [Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
+enabled. Follow-up static review timed out without a verdict; the last completed
+review remains REVISION_REQUIRED with lead corrections, not acceptance.
+[Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
 The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.
 **No autonomous academic workflow implemented yet.**
 
