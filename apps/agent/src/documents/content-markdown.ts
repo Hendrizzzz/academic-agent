@@ -38,9 +38,14 @@ function fail(message: string, line: number): never {
 function inline(text: string, line: number, citations: Set<string>): InlineNode[] {
   if (/<(?:[A-Za-z!/]|\?)/.test(text)) fail('RAW_HTML', line);
   const plain = text.replace(/\[@[A-Za-z0-9_-]{1,96}\]/g, '');
-  if (/(^|[\s(])_(?=\S)[^_\n]+_(?=$|[\s).,!?:;])|__/.test(plain))
-    fail('UNSUPPORTED_MARKDOWN', line);
-  if (/[`*~\\]|!\[|\b(?:file|javascript|data):|&(?:#[xX]?[A-Fa-f0-9]+|[A-Za-z]+);/.test(text)) {
+  if (/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/u.test(plain)) fail('UNSUPPORTED_MARKDOWN', line);
+  if (
+    /[`*~\\]|!\[|\]\(|\b(?:file|javascript|vbscript|data):|&(?:#[xX]?[A-Fa-f0-9]+|[A-Za-z]+);/i.test(
+      text,
+    ) ||
+    /^ {0,3}\[[^\]]+\]:/.test(text) ||
+    /\b(?:https?:\/\/|www\.)|\b[^\s@]+@[^\s@]+\.[A-Za-z]/i.test(text)
+  ) {
     fail('UNSUPPORTED_MARKDOWN', line);
   }
   const nodes: InlineNode[] = [];
@@ -82,7 +87,7 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
   ) {
     fail('INVALID_CONTENT_ENCODING', 1);
   }
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(content)) fail('UNSUPPORTED_MARKDOWN', 1);
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|\r(?!\n)/.test(content)) fail('UNSUPPORTED_MARKDOWN', 1);
   const rawLines = content.split('\n');
   const lines = rawLines.map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
   const offsets: number[] = [];
@@ -151,6 +156,8 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
       continue;
     }
     if (
+      /^ {0,3}#{1,6}(?:\s|$)/.test(line) ||
+      /^ {0,3}-+\s*$/.test(line) ||
       /^\s*(?:#{4,}|>|```|~~~|:::)|^(?:[-*_]\s*){3,}$|^\s*=+\s*$|^\t|^ {4}/.test(line) ||
       / {2,}$/.test(line)
     ) {
@@ -172,6 +179,7 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
         cursor++;
       }
       if (rows.length === 0) fail('MALFORMED_TABLE', number + 2);
+      if (cursor < lines.length && lines[cursor].trim() !== '') fail('MALFORMED_TABLE', cursor + 1);
       append({
         type: 'table',
         headers: header.map((cell) => inline(cell, number, citations)),
@@ -195,12 +203,15 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
       flushParagraph();
       const ordered = Boolean(list[2]),
         start = ordered ? Number(list[2]) : 1;
-      if (!Number.isSafeInteger(start) || start < 0) fail('UNSUPPORTED_MARKDOWN', number);
+      if (!Number.isSafeInteger(start) || start < 0 || (ordered && list[2].length > 9))
+        fail('UNSUPPORTED_MARKDOWN', number);
       const items: InlineNode[][] = [];
       let cursor = index;
       while (cursor < lines.length) {
         const item = /^(?:([-+*]) |(\d+)\. )(.+)$/.exec(lines[cursor]);
         if (!item || Boolean(item[2]) !== ordered) break;
+        if ((!ordered && item[1] !== list[1]) || (ordered && item[2].length > 9))
+          fail('UNSUPPORTED_MARKDOWN', cursor + 1);
         if (ordered && Number(item[2]) !== start + items.length)
           fail('UNSUPPORTED_MARKDOWN', cursor + 1);
         items.push(inline(item[3], cursor + 1, citations));
@@ -216,7 +227,8 @@ export function parseContentMarkdown(content: string): MarkdownDocument {
       index = cursor - 1;
       continue;
     }
-    if (/^ {1,3}[-+*] |^\s*[-=]{3,}\s*$/.test(line)) fail('UNSUPPORTED_MARKDOWN', number);
+    if (/^ {1,3}[-+*] |^\s*[-=]{3,}\s*$|^ {0,3}\d{1,9}[.)](?:\s|$)|\|/.test(line))
+      fail('UNSUPPORTED_MARKDOWN', number);
     if (paragraph.length === 0) paragraphLine = number;
     paragraph.push(line.trim());
   }

@@ -13,6 +13,39 @@ import {
   writeRuntimeConfiguration,
 } from '../../apps/agent/src/workers/opencode/configuration.ts';
 import { routeEvidence } from '../fixtures/opencode/route-evidence.ts';
+import { safeGeneratedConfiguration } from '../../apps/agent/src/workers/opencode/startup.ts';
+
+test('generated-config-rejects-alias-price-permission-and-unclassified-field-overrides', (t) => {
+  const runtime = fixture(t);
+  const configuration = buildConfiguration({
+    model: 'fixture/free',
+    catalog: routeEvidence().catalog,
+    workspace: join(runtime.profileRoot, 'workspaces', 'attempt'),
+    runtimeRoot: runtime.root,
+  });
+  const mutations: ((value: any) => void)[] = [
+    (value) => (value.providers.fixture.models.free.modelID = 'paid'),
+    (value) =>
+      (value.providers.fixture.models.free.cost = [
+        { input: 0, output: 0, cache: { read: 0, write: 0 } },
+      ]),
+    (value) => (value.permissions = [{ action: '*', resource: '*', effect: 'allow' }]),
+    (value) =>
+      (value.agents.academic.permissions = [{ action: '*', resource: '*', effect: 'allow' }]),
+    (value) => (value.default_agent = 'unclassified'),
+    (value) => (value.agents.academic.mode = 'all'),
+    (value) => (value.agents.academic.steps = 1000),
+    (value) => (value.mcp.timeout = { execution: 100000 }),
+    (value) => (value.watcher = {}),
+    (value) => (value.media = {}),
+    (value) => (value.tool_output = {}),
+  ];
+  for (const mutate of mutations) {
+    const value = structuredClone(configuration);
+    mutate(value);
+    assert.equal(safeGeneratedConfiguration(value, runtime.root), false, mutate.toString());
+  }
+});
 
 function fixture(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'academic-startup-boundary-'));

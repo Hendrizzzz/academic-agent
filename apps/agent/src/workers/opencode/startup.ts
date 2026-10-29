@@ -3,6 +3,7 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute, sep } from 'node:path';
 import { object } from './catalog.ts';
 import { classifiedConfigKeys } from './identity.ts';
+import { isDeepStrictEqual } from 'node:util';
 
 export const bootstrapConfigurationText = JSON.stringify({ plugins: [] }) + '\n';
 const bootstrapHash = createHash('sha256').update(bootstrapConfigurationText).digest('hex');
@@ -44,6 +45,13 @@ export function safeGeneratedConfiguration(value: unknown, runtimeRoot: string):
     config.formatter !== false ||
     config.lsp !== false ||
     config.snapshots !== false ||
+    config.default_agent !== 'academic' ||
+    config.username !== 'Academic Agent' ||
+    !isDeepStrictEqual(config.watcher, { ignore: ['**/*'] }) ||
+    !isDeepStrictEqual(config.media, {
+      image: { auto_resize: false, max_width: 4096, max_height: 4096, max_base64_bytes: 8388608 },
+    }) ||
+    !isDeepStrictEqual(config.tool_output, { max_lines: 5000, max_bytes: 1048576 }) ||
     !emptyArray(config.plugins) ||
     !emptyArray(config.skills) ||
     !emptyArray(config.instructions) ||
@@ -56,14 +64,19 @@ export function safeGeneratedConfiguration(value: unknown, runtimeRoot: string):
     experimental = object(config.experimental),
     compaction = object(config.compaction);
   if (
-    !mcp ||
-    !emptyObject(mcp.servers) ||
-    Object.keys(mcp).some((key) => !['servers', 'timeout'].includes(key)) ||
-    !experimental ||
-    experimental.background_compaction !== false ||
-    !emptyArray(experimental.policies) ||
-    !compaction ||
-    compaction.auto !== false
+    !isDeepStrictEqual(mcp, {
+      servers: {},
+      timeout: { startup: 1000, catalog: 1000, execution: 1000 },
+    }) ||
+    !isDeepStrictEqual(experimental, {
+      portable_shell_scanner: false,
+      todo: false,
+      background_compaction: false,
+      subagent_depth: 2,
+      location_idle_timeout: false,
+      policies: [],
+    }) ||
+    !isDeepStrictEqual(compaction, { auto: false, keep: { tokens: 0 }, buffer: 0 })
   )
     return false;
   const match = typeof config.model === 'string' && /^([^/#]+)\/([^#]+)$/.exec(config.model);
@@ -76,9 +89,7 @@ export function safeGeneratedConfiguration(value: unknown, runtimeRoot: string):
     Object.keys(providers).length !== 1 ||
     !Object.hasOwn(providers, match[1]) ||
     !agents ||
-    !worktree ||
-    typeof worktree.directory !== 'string' ||
-    !within(runtimeRoot, worktree.directory)
+    !isDeepStrictEqual(worktree, { directory: join(runtimeRoot, 'disabled-worktrees') })
   )
     return false;
   const provider = object(providers[match[1]]),
@@ -86,11 +97,11 @@ export function safeGeneratedConfiguration(value: unknown, runtimeRoot: string):
   if (!provider || Object.keys(provider).some((key) => key !== 'models') || !models) return false;
   for (const model of Object.values(models)) {
     const entry = object(model);
-    // Cost/modelID are used only by the explicit no-inference selection probe;
-    // they cannot load packages, headers, code, credentials or external services.
+    // Product startup cannot alias a model or override provider price metadata.
     if (
       !entry ||
-      Object.keys(entry).some((key) => !['disabled', 'modelID', 'cost'].includes(key)) ||
+      Object.keys(entry).length !== 1 ||
+      !Object.hasOwn(entry, 'disabled') ||
       typeof entry.disabled !== 'boolean'
     )
       return false;
@@ -140,7 +151,67 @@ export function safeGeneratedConfiguration(value: unknown, runtimeRoot: string):
     )
       return false;
   }
-  return true;
+  const selected = object(models[match[2]]);
+  if (selected?.disabled !== false) return false;
+  const workspaceRule = config.policies
+    .map(object)
+    .find(
+      (rule) =>
+        rule?.effect === 'allow' &&
+        rule.action === 'tool.use' &&
+        typeof rule.resource === 'string' &&
+        rule.resource.startsWith('read:'),
+    );
+  const workspaceMatch =
+    typeof workspaceRule?.resource === 'string' && /^read:(.+)\/\*\*$/.exec(workspaceRule.resource);
+  if (!workspaceMatch || !within(join(dirname(runtimeRoot), 'workspaces'), workspaceMatch[1]))
+    return false;
+  const workspace = resolve(workspaceMatch[1]).replaceAll('\\', '/');
+  const normalizedRoot = resolve(runtimeRoot).replaceAll('\\', '/');
+  const policies = [
+    { action: 'provider.use', resource: '*', effect: 'deny' },
+    { action: 'provider.use', resource: match[1], effect: 'allow' },
+    { action: 'integration.use', resource: '*', effect: 'deny' },
+    { action: 'tool.use', resource: '*', effect: 'deny' },
+  ];
+  const permissions = [{ action: '*', resource: '*', effect: 'deny' }];
+  for (const action of ['read', 'write', 'edit']) {
+    policies.push(
+      { action: 'tool.use', resource: `${action}:${workspace}/**`, effect: 'allow' },
+      { action: 'tool.use', resource: `${action}:${normalizedRoot}/**`, effect: 'deny' },
+    );
+    permissions.push(
+      { action, resource: `${workspace}/**`, effect: 'allow' },
+      { action, resource: `${normalizedRoot}/**`, effect: 'deny' },
+    );
+  }
+  for (const name of ['general', 'explore']) {
+    policies.push({ action: 'tool.use', resource: `task:${name}`, effect: 'allow' });
+    permissions.push({ action: 'task', resource: name, effect: 'allow' });
+  }
+  const expectedAgents = Object.fromEntries(
+    ['academic', 'build', 'general', 'explore', 'title', 'summary', 'compaction'].map((name) => [
+      name,
+      {
+        model: config.model,
+        disabled: false,
+        permissions,
+        mode:
+          name === 'academic' || name === 'build'
+            ? 'primary'
+            : name === 'general' || name === 'explore'
+              ? 'subagent'
+              : 'all',
+        hidden: ['title', 'summary', 'compaction'].includes(name),
+        steps: 64,
+      },
+    ]),
+  );
+  return (
+    isDeepStrictEqual(config.policies, policies) &&
+    isDeepStrictEqual(config.permissions, permissions) &&
+    isDeepStrictEqual(agents, expectedAgents)
+  );
 }
 
 export function trustedConfigurationHash(root: string, configPath: string): string {

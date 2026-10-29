@@ -23,7 +23,7 @@ const progressSchema = JSON.parse(
 export interface CandidateContext {
   requirementRevisionId: string;
   outline: readonly { id: string; title: string }[];
-  references: readonly { id: string; locator: string }[];
+  references: readonly { id: string; title: string; locator: string }[];
   criterionIds: readonly string[];
   maxContentBytes: number;
   maxJsonBytes: number;
@@ -182,6 +182,7 @@ export function validateCandidate(
     if (!supplied) throw new Error('UNKNOWN_REFERENCE');
     // A worker locator is data, not authority to fetch or trust another URL.
     if (reference.locator !== supplied.locator) throw new Error('UNTRUSTED_REFERENCE_LOCATOR');
+    if (reference.title !== supplied.title) throw new Error('UNTRUSTED_REFERENCE_TITLE');
   }
   for (const issue of progress.openIssues)
     if (!context.criterionIds.includes(issue.criterionId)) throw new Error('UNKNOWN_CRITERION');

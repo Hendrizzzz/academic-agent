@@ -13,10 +13,11 @@ have targeted evidence in its [task note](implementation/tasks/M1-02.md).
 Live disabled-model selection does not enforce catalog closure on v2.1.4:
 [blocker](implementation/blockers/M1-02-disabled-model-selection.md). Live execution
 on exposed/unknown billing remains blocked; safe deterministic work continues.
-M1-03 sourced synthetic fixture is integrated; pure CandidateContent validation
-has 13 targeted cases. Packet/native worker boundaries remain unfinished.
+M1-03 sourced synthetic fixture is integrated; CandidateContent has 16 targeted
+cases and the scoped text packet broker has 13. Native worker boundaries remain
+unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
-application verification: **58 unit / 59 integration**, typecheck/build/freeze/diff
+application verification: **75 unit / 59 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
 enabled. [Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
 The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.

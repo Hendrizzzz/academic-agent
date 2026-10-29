@@ -47,13 +47,11 @@ try {
     workspace,
     runtimeRoot: runtime.root,
   });
-  // Explicitly synthetic cost metadata, not evidence of a real provider's price.
-  // This exercises the same disabled-model selection control without inference.
+  // Synthetic unavailable selection only, not a real paid-model price/proof.
+  // Product config forbids aliases and price overrides, including in probes.
   const disabled = { providerID: primary.providerID, id: 'academic-synthetic-paid-probe' };
   configuration.providers[primary.providerID].models[disabled.id] = {
-    modelID: primary.id,
     disabled: true,
-    cost: [{ input: 1, output: 1, cache: { read: 1, write: 1 } }],
   };
   writeRuntimeConfiguration(runtime, configuration);
   const configResponse = readPrivateMetadata(runtime, executable, '/api/config');

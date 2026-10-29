@@ -67,3 +67,38 @@ or school action. Other-user DPAPI proof still absent; no onboarding performed.
 Fresh full-suite verification and targeted review of fixes are pending at this
 record's creation. M1-02 stays incomplete. M1-03 schema/packet/boundary work may
 continue independently; live work cannot bypass account/data/cost/policy/audit.
+
+## Incremental core review — 2026-10-30
+
+Code base `5285aab2de3869d2d6f85ce21855445d5be5ec79` plus the new packet
+broker supplied verbatim. Packet 106,924 bytes, SHA-256
+`5151eef587333c1e6c080d99a6321697ea582e893c4489f7b0d1fbb01b99df35`.
+Existing first-party Max auth reverified; same tools-disabled safe invocation,
+strict empty MCP/config sources, no persistence/provider overrides/fallback.
+Native bounded capture completed exit 0, is_error false; modelUsage contained
+only claude-opus-5-5. Its list-price estimate is not a billing receipt. The earlier
+106KB-equivalent context-mode review call exceeded its 300-second transport limit
+without returning a verdict; it is not counted as approval.
+
+**Verdict: REVISION_REQUIRED for incremental core; no Critical finding.**
+Reviewer accepted I-1/I-2/I-4/I-5/I-7 corrections, I-3 at route-handle boundary;
+I-6 largely corrected with residual startup shape/cache proof. It explicitly
+excluded unfinished producer/billing/events/permissions/onboarding/runner work
+from acceptance. No task or live call was authorized.
+
+| ID | Finding | Current lead disposition |
+|---|---|---|
+| F1 | Lone CR, citation links/definitions, schemes, setext/ATX/list/table/emphasis forms can render differently from the explicit AST | Reproduced RED. Reject reported ambiguous forms, table continuation, GFM autolinks and marker changes. Pinned developer-only marked 16.4.2 adds accepted-structure differential test (no runtime dependency/staging change). Targeted GREEN. |
+| F2 | Fixture broker can capture coursework using fixture route opt-in | Fixture mode now refuses COURSEWORK; positive tests use only scoped opaque synthetic-public grants. Serialized packets still lack authority; native default refuses fixture packets. |
+| F3 | Packet byte budget not bound to route context | Measure serialized packet/payload UTF-8 byte upper bound, plus task-defined reserved context for host/native/output, against issued route.requiredContext. Overflow refuses. Runner must prove actual reserve use before dispatch. |
+| F4 | Startup shape permits alias/cost/permission and unchecked-field overrides | Reproduced alias RED; exact model disabled-only entries, generated policies/permissions/agents and every remaining config field now compared. No product price/model aliases, including in probes. Synthetic no-inference probe now only selects an unavailable disabled ID; historical real alias evidence is retained honestly. |
+| F5 | UTF-8 accepts NUL/binary; required extraction may be empty | Reject C0/DEL except tab/newline/CR and empty assignment/rubric extraction; unsupported binary originals remain blocked. |
+| F6 | Unvalidated third route read, independent root/profile, unbounded title/locator | Reuse validate() result; derive profile identity via profileLocation; bound metadata strings to 4096. Snapshot paths remain canonical and confined. |
+| F7 | Reference title not packet-bound; duplicate JSON keys; future context binding | Title substitution reproduced RED and fixed/GREEN. JSON inputs are parsed once and only normalized objects propagate; duplicate-key rejection remains tracked before cross-consumer raw-JSON handoff. Controller must derive CandidateContext from trusted packet, not a worker. |
+| F8 | localeCompare digest ordering varies by ICU/locale | Retain current pinned schema algorithm for this host; portability normalization and re-pinning remain required before broader-host support. Unknown schema hashes already fail closed. No portability claim. |
+| F9 | HOME/XDG caches not yet reconciled against actual loader lookup list | Remains M1-02 pre-live obligation with trusted producer/native source verification. No current dispatcher or eligibility claim bypasses it. |
+
+Test gaps: grant expiry now asserts DOCUMENT_NOT_AUTHORIZED independently before
+route validation; disconnected evidence asserts ROUTE_DRIFT. Synthetic-public
+broker and context overflow paths have tests. Full current verification and
+targeted follow-up verdict are recorded in subsequent checkpoint sections.

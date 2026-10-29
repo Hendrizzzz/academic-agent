@@ -5,6 +5,66 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { validateCandidate } from '../../apps/agent/src/documents/candidate.ts';
 import { parseContentMarkdown } from '../../apps/agent/src/documents/content-markdown.ts';
+import { marked } from 'marked';
+
+test('review-counterexamples-cannot-hide-commonmark-structure', () => {
+  const examples = [
+    'Intro\r## Hidden',
+    '[@ref](https://x)',
+    '[@ref]: https://x',
+    'JavaScript:alert(1)',
+    'vbscript:alert(1)',
+    'Text\n-',
+    'Text\n--',
+    ' # Title',
+    '#\tTitle',
+    '#',
+    '1) item',
+    'a | b\n--- | ---',
+    '| A | B |\n| --- | --- |\n| a | b |\nnot a paragraph',
+    '"_x_"',
+  ];
+  for (const example of examples)
+    assert.throws(
+      () => parseContentMarkdown('# Accepted\n\n' + example + '\n'),
+      /UNSUPPORTED_MARKDOWN|MALFORMED_TABLE/,
+      example,
+    );
+});
+
+test('accepted-blocks-match-pinned-gfm-parser-structure', () => {
+  const corpus = [
+    readFileSync(join(fixture, 'expected-content.md'), 'utf8'),
+    '# Heading\n\nA snake_case identifier and citation [@ref].\n\n- First\n- Second\n\n## Next\n\n1. First\n2. Second\n\n',
+    '# Heading\r\n\r\nPlain text.\r\n\r\n| One | Two |\r\n| --- | --- |\r\n| A | B |\r\n',
+  ];
+  for (const content of corpus) {
+    const actual = parseContentMarkdown(content);
+    const reference = marked
+      .lexer(content, { gfm: true, breaks: false })
+      .filter((token) => token.type !== 'space');
+    assert.deepEqual(
+      actual.nodes.map((node) => node.type),
+      reference.map((token) => token.type),
+    );
+    for (let i = 0; i < actual.nodes.length; i++) {
+      const node = actual.nodes[i],
+        token = reference[i];
+      if (node.type === 'heading' && token.type === 'heading') {
+        assert.equal(node.level, token.depth);
+        assert.equal(node.title, token.text.normalize('NFC'));
+      }
+      if (node.type === 'table' && token.type === 'table') {
+        assert.equal(node.headers.length, token.header.length);
+        assert.equal(node.rows.length, token.rows.length);
+      }
+      if (node.type === 'list' && token.type === 'list') {
+        assert.equal(node.ordered, token.ordered);
+        assert.equal(node.items.length, token.items.length);
+      }
+    }
+  }
+});
 
 const fixture = fileURLToPath(new URL('../fixtures/assignments/report/', import.meta.url));
 const manifest = JSON.parse(readFileSync(join(fixture, 'fixture-manifest.json'), 'utf8'));
@@ -33,6 +93,7 @@ function input() {
 }
 
 function context() {
+  const suppliedReferences = input().references.references;
   return {
     requirementRevisionId: 'synthetic-report-v1',
     outline: manifest.expectedSections.map(({ id, title }: { id: string; title: string }) => ({
@@ -43,6 +104,10 @@ function context() {
       ({ packetReferenceId, url }: { packetReferenceId: string; url: string }) => ({
         id: packetReferenceId,
         locator: url,
+        title: suppliedReferences.find(
+          (reference: { packetReferenceId: string }) =>
+            reference.packetReferenceId === packetReferenceId,
+        ).title,
       }),
     ),
     criterionIds: rubric.criteria.map(({ id }: { id: string }) => id),
@@ -50,6 +115,12 @@ function context() {
     maxJsonBytes: 2000000,
   };
 }
+
+test('worker-reference-title-cannot-misattribute-the-trusted-source', () => {
+  const value = input();
+  value.references.references[0].title = 'Fabricated source identity';
+  assert.throws(() => validateCandidate(value, context()), /UNTRUSTED_REFERENCE_TITLE/);
+});
 
 test('authored-fixture-validates-with-exact-section-bytes-and-table-cells', () => {
   const result = validateCandidate(input(), context());
