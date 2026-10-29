@@ -180,3 +180,24 @@ runner passes 12 IPC cases (10 staged process cases, 2 checkout-source pipe case
 **M1-01 remains incomplete** pending different-family follow-up review and final
 acceptance/dispositions. Production provenance/licenses and hardware power-loss
 proof remain unverified. No M1-02, inference or school access/write; no owner item.
+
+Verified implementation checkpoint: `bd512c9151183abcecc79d0a0baa84c65e050809`.
+Separate developer tooling check `node --test tests/superpowers-bootstrap.test.mjs`
+remains **3 passed / 1 failed**: `missing and wrong links fail verification`, EPERM
+creating a Windows `dir` symlink during fixture setup. This pre-existing defect
+is not an application-suite pass and does not establish native plugin activation.
+
+## M1-01 final code checkpoint — 2026-10-29
+
+Verified implementation: **`b187cda858bcddbd9aa42cf6c2248dd31a965ab7`**.
+Opus follow-up accepted prior safety/storage fixes and task-boundary deferrals,
+then required Unicode profile support, failed-storage engine shutdown and exact
+evidence binding. Both defects were reproduced and fixed; the canonical task note
+now names the exact SHA and evidence contains fresh redacted schema-v3/WAL output.
+Checks rerun at that SHA: **40 targeted, 52 integration, 1 unit passed**;
+typecheck/build/range diff check exit 0. Nested staged IPC runner passes 14 cases.
+
+**M1-01 remains incomplete pending the final targeted R1/R2/R3 review.**
+Nonblocking review items R4–R10 have explicit M1-02/M1-03/M2/M4 owners in the
+existing review table. Separate developer fixture remains 3 pass / 1 EPERM fail.
+No M1-02, product inference, provider onboarding, school access/write or owner item.

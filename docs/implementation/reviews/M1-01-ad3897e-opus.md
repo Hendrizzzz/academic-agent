@@ -246,3 +246,74 @@ Next: rerun this checkpoint, close remaining mandatory findings (especially L1,
 WAL/error handling and nonce retirement coverage), then request the same different-
 family reviewer to assess the fixes and missing evidence against the final range.
 Do not start M1-02 or call M1-01 complete yet. No owner decision is pending.
+
+## Follow-up independent review of `bd512c9` — 2026-10-29
+
+Exact implementation: `bd512c9151183abcecc79d0a0baa84c65e050809`.
+Actual reviewer result modelUsage: **only `claude-opus-5-5`**, is_error false.
+Existing first-party Claude Max login reverified (`claude.ai`, firstParty, max);
+safe mode, tools disabled, strict empty MCP config, settings sources disabled,
+no session persistence, API/provider overrides removed, no fallback model.
+Read-only review CWD remains `academic-agent-m1-review`; supplied snapshots come
+from `git show <exact SHA>:<path>`, not that worktree's older checkout.
+
+The first attempt timed out at 240 seconds without a report, not approval. The
+retry returned a report with a 600-second deadline. Packet: 32 files, 318,686 UTF-8
+bytes; SHA-256 `7402448de2837f4f43a612c0e013de3ac6629a80ebc126ed16494f9f3fca6895`
+(reconstructed with the same deterministic snapshot builder, no inference).
+It included current source/tests/contracts, task note, both evidence files,
+lockfile, original review and production delta `ad3897e..bd512c9`.
+This is static review; host results remain the lead's independently run checks.
+
+### Reviewer verdict and assessment (preserved finding summary)
+
+**REVISION REQUIRED (narrow).** H1/H2 and most low findings are resolved. R1/R2
+are small engine defects; R3 is required evidence binding. The reviewer explicitly
+allowed a targeted follow-up of this delta rather than another full-range review.
+
+Resolved: non-dedicated-root ACL mutation; expiry and actual nonce-cap retirement;
+takeover audit/resume state and inconsistent paused/cancelled/orphan fencing; WAL
+read-back refusal; primary rollback error preservation; durable retention plans
+across move/bookkeeping windows; bounded rename; temporary tokens; allowlisted
+privacy diagnostics; verbatim imports; proof/frame/slot/rate coverage. Lockfile,
+evidence and task note were supplied and assessed. All named M1-01 tests were
+considered substantive. Reported commands were not rerun by the reviewer.
+
+| ID | Reviewer finding / scenario | Lead disposition |
+|---|---|---|
+| R1 medium | profile.ts reads UTF-8 Node stdin using PowerShell 5.1's OEM decoder. A non-ASCII username/profile path can become mojibake and fail every launch. Suggested ASCII-escaped JSON or explicit UTF-8 input; close if host RED does not reproduce. | Reproduced on host: `academic-ñ-学-` failed with PROFILE_CHECK_FAILED. ASCII JSON escaping preserves UTF-16 code units; real start/reopen/authenticate regression passes. |
+| R2 medium | Secondary rollback failure closes Store, but main keeps authenticating and holding the pipe while requests fail until stop/expiry. Suggested scheduling stop when store.closed. | Reproduced: CLOSED_STORE_STILL_OWNS_SINGLETON. After dispatch, closed storage schedules STORE_UNAVAILABLE shutdown. Process-only SQLite preload injects secondary rollback failure, preserving primary NOT_FOUND response; engine exits 1, replacement launches, restores checkpoint and rejects old fence. No production fault switch is staged. |
+| R3 required | Evidence must name exact implementation SHA and fresh counts/diagnostic. Old task header/counts conflict; old schema-v2 diagnostic contains username fragment and lacks WAL read-back. | Bind final checks to exact code SHA; label historical sections superseded, refresh schema-v3/WAL diagnostic, redact TEMP path, and record packet hash/review binding. Final targeted re-review pending. |
+
+### Nonblocking findings and explicit owners
+
+| ID | Finding | Owner / constraint |
+|---|---|---|
+| R4 | A private legacy root is recognized but never receives a marker; adding an unallowlisted runtime directory then fails recognition. | **M1-02 before creating its runtime tree:** write marker after successful legacy privacy verification; keep existing ACLs read-only. |
+| R5 | Profile identity lowercases paths, while persisted artifact/retention paths compare case-sensitively; case-only folder rename can refuse reopen. | **M4 profile relocation/hardening:** normalize or use relative paths with migration; no profile relocation/switching support claimed in M1. |
+| R6 | Unexpected subdirectories in candidate/artifact/quarantine folders use misleading PROFILE_REPARSE_POINT and stop startup. | **M1-03 before directory candidates:** distinguish unexpected directories, then implement confined directory handoff with M1-05; retain bytes. |
+| R7 | Orphan-active fencing audits NULL pointer rather than linking the orphan attempt ID. | **M2 recovery/history:** select/link the actual active attempt before deactivation. Attempt history itself is preserved; work-level transition is audited now. |
+| R8 | Claim's CAS UPDATE changes result is unchecked; BEGIN IMMEDIATE/single writer makes it safe today. | **M2 claim hardening:** assert one changed row and roll back inserted attempt on failure. |
+| R9 | UNC/network roots are accepted although WAL over SMB is unsafe. | **M4 storage support boundary:** explicitly reject unsupported remote roots (except extended local drive syntax), or validate supported storage before claiming it. No network-filesystem support is claimed now. |
+| R10 | Startup error fallback emits error.message without an allowlist. Current messages reviewed are benign. | **M4 diagnostic hardening:** allowlist startup codes; never forward arbitrary exceptions. Privacy helper reasons already allowlisted. |
+
+The reviewer explicitly said R4–R10 do not block M1-01. These remain owned work,
+not silently resolved findings.
+
+### Accepted task boundaries
+
+- **M2:** current-revision activation/supersession before another revision executes.
+- **M1-03/M1-06:** restrict shell/claim/checkpoint IPC before UI consumption; UI must not mint execution fences. No eligible worker runs exist now.
+- **M1-06/M4:** preauth rate/slot DoS and second-user access/DACL; client handshake, attach, spawning Node directly, pause/resume/hand-back.
+- **M1-02:** actual private-runtime ACL scan budget and R4 compatibility; later UI owns quarantine aging, never automatic draft deletion.
+- **M4:** hardware power-loss roll-forward and production Node provenance/licenses. Missing files never count VERIFIED; bytes are retained.
+- **M1-03/M1-05:** candidate directories, trusted publisher/readiness and PublishConflict.
+- **Capability blocker when observed:** PowerShell CLM/WDAC availability; no blanket managed-device support claim.
+
+The reviewer found these genuine later-task boundaries; no M1-01 Done-when case
+depends on them. Lockfile v3 exact pins match package.json, all entries are dev
+with integrity values, no runtime npm dependency ships, Electron remains metadata.
+Registry integrity and actual host commands cannot be verified statically.
+
+Required exit: fix/test R1/R2, bind R3 evidence to final code SHA, then targeted
+different-family review. No approval or M1-01 completion is inferred yet.
