@@ -24,7 +24,11 @@ const sources = [
 for (const path of sources) {
   const destination = join(output, path);
   mkdirSync(dirname(destination), { recursive: true });
-  copyFileSync(join(root, path), destination);
+  if (path === 'apps/agent/src/store/database.ts') {
+    writeFileSync(destination, assembleStore());
+  } else {
+    copyFileSync(join(root, path), destination);
+  }
 }
 mkdirSync(join(output, 'runtime'));
 copyFileSync(process.execPath, join(output, 'runtime/node.exe'));
@@ -37,3 +41,42 @@ writeFileSync(join(output, 'manifest.json'), JSON.stringify({
 }, null, 2) + '\n');
 writeFileSync(join(output, 'engine.cmd'), '@echo off\r\n"%~dp0runtime\\node.exe" "%~dp0apps\\agent\\src\\main.ts" %*\r\n');
 console.log('Development headless engine staged at ' + output);
+
+// Preserve the existing distribution file list while keeping checkout code split
+// by responsibility. This deliberately handles only these named-import modules;
+// an unfamiliar import fails the build instead of adding a runtime dependency.
+function assembleStore() {
+  const modules = [
+    'types.ts', 'sql.ts', 'connection.ts', 'records.ts',
+    'attempts.ts', 'publication.ts', 'database.ts',
+  ];
+  const externalModules = new Set([
+    'node:sqlite', 'node:crypto', 'node:fs', 'node:path', './files.ts',
+    '../../../../packages/contracts/src/index.ts',
+  ]);
+  const imports = new Map();
+  const bodies = modules.map(name => {
+    const source = readFileSync(join(root, 'apps/agent/src/store', name), 'utf8');
+    const body = source.replace(
+      /^import (type )?\{([^}]+)\} from '([^']+)';\r?\n/gm,
+      (_declaration, typeOnly, bindings, specifier) => {
+        if (modules.some(module => specifier === './' + module)) return '';
+        if (!externalModules.has(specifier)) throw new Error('UNSUPPORTED_STORE_IMPORT');
+        const key = `${typeOnly ?? ''}${specifier}`;
+        if (!imports.has(key)) imports.set(key, { typeOnly, specifier, bindings: new Set() });
+        const entry = imports.get(key);
+        for (const binding of bindings.split(',').map(value => value.trim()).filter(Boolean)) {
+          entry.bindings.add(binding);
+        }
+        return '';
+      },
+    );
+    if (/^import\b/m.test(body)) throw new Error('UNSUPPORTED_STORE_IMPORT');
+    const declarations = name === 'database.ts' ? body : body.replace(/^export /gm, '');
+    return `// Source: store/${name}\n${declarations.trim()}\n`;
+  });
+  const header = [...imports.values()].map(({ typeOnly, specifier, bindings }) =>
+    `import ${typeOnly ?? ''}{ ${[...bindings].join(', ')} } from '${specifier}';`,
+  );
+  return header.join('\n') + '\n\n' + bodies.join('\n');
+}

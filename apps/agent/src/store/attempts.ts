@@ -1,0 +1,191 @@
+import { randomUUID } from 'node:crypto';
+import type { AttemptFence } from '../../../../packages/contracts/src/index.ts';
+import type { WorkRow } from './types.ts';
+import type { Store } from './database.ts';
+import { SQL } from './sql.ts';
+import { utcNow } from './types.ts';
+
+export class WorkAttempts {
+  private store: Store;
+
+  constructor(store: Store) {
+    this.store = store;
+  }
+
+  enqueueWork(projectId: string, revisionId: string, action = 'prepare'): WorkRow {
+    if (!this.store.db.prepare(SQL.selectProjectRevision).get(revisionId, projectId))
+      throw new Error('REVISION_SCOPE');
+    const time = utcNow();
+    this.store.db
+      .prepare(SQL.insertWork)
+      .run(randomUUID(), projectId, revisionId, action, time, this.store.profileId, time);
+    return this.store.db
+      .prepare(SQL.selectEnqueuedWork)
+      .get(projectId, revisionId, action) as unknown as WorkRow;
+  }
+
+  getWork(id: string) {
+    return this.store.db.prepare(SQL.selectWork).get(id, this.store.profileId) as unknown as
+      | WorkRow
+      | undefined;
+  }
+
+  beginAttempt(workId: string): AttemptFence {
+    return this.store.transaction(() => {
+      const work = this.store.getWork(workId);
+      if (!work) throw new Error('NOT_FOUND');
+      if (
+        work.current_attempt_id ||
+        this.store.db
+          .prepare(SQL.selectActiveAttempt)
+          .get(this.store.profileId, work.project_id, work.requirement_revision_id)
+      )
+        throw new Error('ACTIVE_ATTEMPT');
+      if (
+        !['READY_TO_PREPARE', 'RETRYING'].includes(work.state) ||
+        (work.retry_at !== null && work.retry_at > utcNow())
+      )
+        throw new Error('INVALID_TRANSITION');
+      const attemptId = randomUUID(),
+        attemptSeq = work.attempt_seq + 1;
+      const time = utcNow();
+      this.store.db
+        .prepare(SQL.insertAttempt)
+        .run(
+          attemptId,
+          workId,
+          attemptSeq,
+          time,
+          this.store.profileId,
+          work.project_id,
+          work.requirement_revision_id,
+          work.ownership_epoch,
+          time,
+        );
+      this.store.db
+        .prepare(SQL.claimWork)
+        .run(attemptId, attemptSeq, time, workId, work.attempt_seq);
+      this.audit(workId, work.state, 'PREPARING', 'ENGINE_CLAIM', attemptId);
+      return {
+        workId,
+        attemptId,
+        attemptSeq,
+        requirementRevisionId: work.requirement_revision_id,
+        ownershipEpoch: work.ownership_epoch,
+      };
+    });
+  }
+
+  guard(fence: AttemptFence) {
+    const work = this.store.getWork(fence.workId);
+    if (
+      !work ||
+      work.current_attempt_id !== fence.attemptId ||
+      work.attempt_seq !== fence.attemptSeq ||
+      work.requirement_revision_id !== fence.requirementRevisionId ||
+      work.ownership_epoch !== fence.ownershipEpoch ||
+      !['PREPARING', 'VERIFYING'].includes(work.state)
+    )
+      throw new Error('STALE_ATTEMPT');
+  }
+
+  private audit(
+    workId: string,
+    prior: string,
+    nextState: string,
+    reason: string,
+    attemptId: string | null,
+  ) {
+    const work = this.store.getWork(workId)!;
+    const checkpointId = this.store.db.prepare(SQL.selectLatestCheckpoint).get(workId)?.id ?? null;
+    this.store.db.prepare(SQL.insertAuditEvent).run(
+      randomUUID(),
+      workId,
+      attemptId,
+      JSON.stringify({
+        actor: reason === 'USER_TAKEOVER' ? 'user' : 'engine',
+        prior,
+        next: nextState,
+        reason,
+        checkpointId,
+      }),
+      utcNow(),
+      this.store.profileId,
+      work.requirement_revision_id,
+      work.attempt_seq,
+      work.ownership_epoch,
+      utcNow(),
+    );
+  }
+
+  fenceInterrupted(reason = 'PROCESS_RESTART') {
+    this.store.transaction(() => {
+      const rows = this.store.db.prepare(SQL.selectInterruptedWork).all(this.store.profileId);
+      for (const row of rows) this.endAttempt(String(row.id), false, reason);
+    });
+  }
+
+  private endAttempt(workId: string, takeover: boolean, interruptionReason = 'PROCESS_RESTART') {
+    const work = this.store.getWork(workId);
+    if (!work) throw new Error('NOT_FOUND');
+    if (takeover && work.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
+    const shouldRetry = ['PREPARING', 'VERIFYING'].includes(work.state);
+    const nextState = takeover ? 'PAUSED' : shouldRetry ? 'RETRYING' : work.state,
+      reason = takeover ? 'USER_TAKEOVER' : interruptionReason;
+    const time = utcNow();
+    const sequence =
+      Math.max(
+        work.attempt_seq,
+        Number(this.store.db.prepare(SQL.selectMaxAttemptSequence).get(workId)?.seq),
+      ) + 1;
+    this.store.db.prepare(SQL.deactivateAttempts).run(time, workId);
+    this.store.db
+      .prepare(SQL.endAttempt)
+      .run(
+        takeover ? 1 : 0,
+        sequence,
+        nextState,
+        reason,
+        takeover ? 'WAIT_FOR_HAND_BACK' : shouldRetry ? 'REVALIDATE_AND_RETRY' : work.next_action,
+        work.state === 'PAUSED' ? work.resume_state : work.state,
+        time,
+        workId,
+      );
+    this.audit(workId, work.state, nextState, reason, work.current_attempt_id);
+  }
+
+  takeOver(workId: string) {
+    this.store.transaction(() => this.endAttempt(workId, true));
+  }
+
+  checkpoint(fence: AttemptFence, payload: unknown) {
+    return this.record('checkpoints', fence, payload);
+  }
+
+  event(fence: AttemptFence, payload: unknown) {
+    return this.record('events', fence, payload);
+  }
+
+  private record(table: 'events' | 'checkpoints', fence: AttemptFence, payload: unknown) {
+    return this.store.transaction(() => {
+      this.store.guard(fence);
+      const id = randomUUID();
+      const time = utcNow();
+      this.store.db
+        .prepare(SQL.insertFencedRecord(table))
+        .run(
+          id,
+          fence.workId,
+          fence.attemptId,
+          JSON.stringify(payload),
+          time,
+          this.store.profileId,
+          fence.requirementRevisionId,
+          fence.attemptSeq,
+          fence.ownershipEpoch,
+          time,
+        );
+      return id;
+    });
+  }
+}
