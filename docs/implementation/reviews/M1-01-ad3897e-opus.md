@@ -1,5 +1,12 @@
 # Independent M1-01 review record — 2026-10-29
 
+**Latest disposition: M1-01 READY; accepted.** Final targeted review below closes
+R1/R2/R3; the lead verified its documentation-only condition. Reviewed product code
+`b187cda858bcddbd9aa42cf6c2248dd31a965ab7`; final integrated checks at
+`ca37d307b6d3604193114f002bd1cf57c84152a6` include the preserved owner governance
+commit (40 targeted / 52 integration / 2 unit, typecheck/build/spec-freeze pass).
+Earlier open findings/counts are historical; owned nonblocking follow-ups remain.
+
 Range: `9137c5870432a8f57d30034be2b21e03a936089e..ad3897e6375b6d8091dbf0034606e169441f21d0`.
 Reviewer: Anthropic `claude-opus-5-5`; lead: OpenAI Codex. Actual model confirmed by CLI result modelUsage. Existing Claude Max first-party login, safe mode, tools disabled, strict MCP config, no fallback model; API/provider override environment removed. Read-only review in branch `codex/m1-01-independent-review`, separate worktree `academic-agent-m1-review`. Written task/prohibition brief and line-numbered full source/tests/contracts plus full implementation diff supplied on stdin. No product inference, credentials, school access or school writes. Review is static; lead reruns tests and owns all fixes. Snapshot omitted evidence/lockfile, explicitly acknowledged below; follow-up must include them and the final delta.
 
@@ -317,3 +324,47 @@ Registry integrity and actual host commands cannot be verified statically.
 
 Required exit: fix/test R1/R2, bind R3 evidence to final code SHA, then targeted
 different-family review. No approval or M1-01 completion is inferred yet.
+
+## Final targeted review — M1-01 READY, 2026-10-29
+
+Reviewer: actual **Anthropic `claude-opus-5-5` only** in result modelUsage,
+is_error false. Same verified first-party Max login, safe mode, tools disabled,
+strict empty MCP config, settings sources disabled, no session persistence,
+provider overrides removed and no fallback. Static review only; no tool/test run
+or product inference by the reviewer. Ten exact committed file snapshots and the
+code/test delta were supplied for `bd512c9..5dd6a2206581ab3e56dd4049cff13a1769102cbd`.
+Packet: 137,036 UTF-8 bytes, SHA-256
+`93401c07f15730bcdec979c858faa7966dba64db7b3e4460511d0e624b374ab5`.
+It contained both evidence files, canonical task note and prior review; BUILD_STATUS
+was not included in this targeted packet and was explicitly not assessed.
+
+**Verdict: M1-01 READY. No blocking regression found.** Acceptance is for product
+code **`b187cda858bcddbd9aa42cf6c2248dd31a965ab7`**, with the evidence-binding update
+in **`5dd6a2206581ab3e56dd4049cff13a1769102cbd`**.
+
+| Finding | Final reviewer disposition |
+|---|---|
+| R1 | Closed. Regex escapes UTF-16 code units to pure ASCII, including surrogate pairs; JSON.stringify handles controls/lone surrogates. PowerShell ConvertFrom-Json reconstructs the path. Start/reopen/authentication covers empty and read-only recognized roots. |
+| R2 | Closed. The test traces NOT_FOUND → secondary rollback failure → closed store → preserved primary error → scheduled stop → exit 1 → released pipe. Relaunch, without preload, fences the old attempt via PROCESS_RESTART and preserves committed checkpoint data. Staging excludes fault fixtures; stopping latch prevents duplicate shutdown. |
+| R3 | Closed subject to lead confirming b187cda..5dd6a22 is documentation-only. Exact implementation SHA, fresh schema-v3/WAL diagnostic, redacted TEMP path, one canonical next step and consistent 26+14=40 / 50+2=52 counts are present. |
+
+**Mechanical R3 condition verified by the lead:** `git diff --name-only
+b187cda858bcddbd9aa42cf6c2248dd31a965ab7
+5dd6a2206581ab3e56dd4049cff13a1769102cbd` contains only these five docs:
+BUILD_STATUS, M1-01 task note, storage evidence, IPC evidence and this review file.
+No code or test changed. Thus the conditional approval is satisfied.
+
+Nonblocking follow-ups from the final review (keep owners; no hidden resolution):
+
+- Test-only raw-path PowerShell helpers may fail when the host TEMP username is
+  non-ASCII. **M1-06 test portability**; production helper is fixed.
+- Fatal-store exit 1 currently follows the closed-handle fencing error. Keep the
+  exit-status regression test; **M1-06 supervision** should make fatal exit explicit
+  if fencing semantics change.
+- STORE_UNAVAILABLE is not persisted/emitted because storage is already closed.
+  **M1-06 supervision diagnostics / R10 M4** must expose a safe reason.
+
+Reviewer explicitly permitted the lead to record M1-01 acceptance and start
+M1-02 with **R4 legacy marker compatibility before creating the runtime tree**.
+R4–R10 and prior accepted task boundaries stand unchanged. This is not a security
+audit, product inference, production packaging approval or M1 milestone completion.

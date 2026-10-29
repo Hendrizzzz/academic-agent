@@ -28,19 +28,26 @@ Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,tr
 
 ## M1-01 — Runnable storage and process foundation
 
+**Complete, 2026-10-29.** Verified integrated checkpoint: `ca37d307b6d3604193114f002bd1cf57c84152a6`;
+reviewed product code: `b187cda858bcddbd9aa42cf6c2248dd31a965ab7`. [Task/evidence reconciliation](../tasks/M1-01.md)
+and [different-family approval/dispositions](../reviews/M1-01-ad3897e-opus.md).
+Final checks: 40 targeted, 52 integration, 2 unit pass; typecheck/build/spec-freeze pass.
+This completes M1-01 only. CONTRACTS permits M1 development host-copy staging;
+production provenance/licenses and power-loss validation remain explicit M4 gates.
+
 **Objective / prerequisites:** Create the smallest runnable engine and schema needed for the packet-to-artifact slice; approved plan and Node/Git available. No inference.
 
 **Files:** Create proposed root manifest/lockfile/`tsconfig.json`, `packages/contracts/src/{index.ts,states.ts}`, `apps/agent/src/{main.ts,store/database.ts,store/migrations/001-initial.sql,store/publication.ts,store/attempts.ts,transport/pipe-server.ts,transport/handshake.ts}`, `tests/integration/store-recovery.test.ts`, `tests/integration/engine-ipc.test.ts`; update existing READMEs.
 
 **Interfaces:** Implement work/project/observation/checkpoint/artifact records and versioned migrations from CONTRACTS. Export store operations used by `enqueueWork`, `checkpoint` and `publishCandidate`. Engine accepts an explicit profile root and shuts down cleanly.
 
-- [ ] Select supported Electron/TypeScript versions and the pinned bundled Node 24 engine topology in CONTRACTS. Use node:sqlite, direct SQL and one writer; run SQLite/WAL/reopen tests in the actual selected binary. Dev and packaged engine use that Node version; students need no system Node. Record executable provenance/licenses/hash; do not assume Electron's embedded Node supports SQLite.
-- [ ] Create scripts **proposed until implemented**: `typecheck` (`tsc --noEmit`), `test:unit` (`node --test tests/unit`), `test:integration` (`node --test tests/integration`), `build`, `dev`, `smoke:free`; M1-06 adds `test:e2e`. Set `erasableSyntaxOnly` and `.ts` import-extension options in `tsconfig.json`. Document which scripts require live authorization. Default tests never trigger inference or school access.
-- [ ] Write failing tests for migration from empty DB, repeated migration, unique project/revision enqueue, cross-profile lookup denial, aborted transaction and incomplete publication journal recovery. Add only schema needed for this slice; reserve compatible fields for later contracts.
-- [ ] Implement durable SQLite transactions, foreign keys, private profile directory and staged publication/reconciliation. Add current_attempt_id/attempt_seq in this first migration; CAS every event/checkpoint/publish against attempt, requirement and ownership epoch. Successful authenticated named-pipe listen owns the singleton; no inter-engine leases. Disk failure retains prior artifact.
-- [ ] Implement the engine side of CONTRACTS IPC: listen on `\\.\pipe\academic-agent-<profile-hash>` (a second listen fails with EADDRINUSE, verified locally, and that engine exits without touching the token), write the per-launch token record to the current-user-private profile, and run the server half of the mutual HMAC handshake before any query. Use a small Node test client for wrong/stale/cross-profile tokens and a prebound-pipe attempt. No custom Node DACL is assumed. Electron spawn/attach/supervision is M1-06.
-- [ ] Launch the headless engine, persist a fixture work order/checkpoint, exit, reopen and read identical IDs/revisions. Record command/output and database location.
-- [ ] Test stale attempt event/checkpoint/publication rejected after restart and after a user control epoch change. This is required before M1-03/07, not deferred to M2.
+- [x] Select supported Electron/TypeScript versions and the pinned bundled Node 24 engine topology in CONTRACTS. Use node:sqlite, direct SQL and one writer; run SQLite/WAL/reopen tests in the actual selected binary. Dev and packaged engine use that Node version; students need no system Node. Record executable provenance/licenses/hash; do not assume Electron's embedded Node supports SQLite.
+- [x] Create scripts **proposed until implemented**: `typecheck` (`tsc --noEmit`), `test:unit` (`node --test tests/unit`), `test:integration` (`node --test tests/integration`), `build`, `dev`, `smoke:free`; M1-06 adds `test:e2e`. Set `erasableSyntaxOnly` and `.ts` import-extension options in `tsconfig.json`. Document which scripts require live authorization. Default tests never trigger inference or school access.
+- [x] Write failing tests for migration from empty DB, repeated migration, unique project/revision enqueue, cross-profile lookup denial, aborted transaction and incomplete publication journal recovery. Add only schema needed for this slice; reserve compatible fields for later contracts.
+- [x] Implement durable SQLite transactions, foreign keys, private profile directory and staged publication/reconciliation. Add current_attempt_id/attempt_seq in this first migration; CAS every event/checkpoint/publish against attempt, requirement and ownership epoch. Successful authenticated named-pipe listen owns the singleton; no inter-engine leases. Disk failure retains prior artifact.
+- [x] Implement the engine side of CONTRACTS IPC: listen on `\\.\pipe\academic-agent-<profile-hash>` (a second listen fails with EADDRINUSE, verified locally, and that engine exits without touching the token), write the per-launch token record to the current-user-private profile, and run the server half of the mutual HMAC handshake before any query. Use a small Node test client for wrong/stale/cross-profile tokens and a prebound-pipe attempt. No custom Node DACL is assumed. Electron spawn/attach/supervision is M1-06.
+- [x] Launch the headless engine, persist a fixture work order/checkpoint, exit, reopen and read identical IDs/revisions. Record command/output and database location.
+- [x] Test stale attempt event/checkpoint/publication rejected after restart and after a user control epoch change. This is required before M1-03/07, not deferred to M2.
 
 **Verification / acceptance:** Run newly implemented targeted storage tests and typecheck; engine launch/reopen must show identical persisted fixture state, no phantom published file and no duplicate enqueue. Capture actual scripts and exit codes.
 

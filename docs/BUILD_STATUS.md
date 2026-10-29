@@ -1,6 +1,8 @@
 # Implementation status
 
-**Status:** M1-01 in progress: runnable headless storage/IPC foundation.
+**Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
+Last verified integrated checkpoint: `ca37d307b6d3604193114f002bd1cf57c84152a6`.
+Next: M1-02, starting with legacy marker compatibility (R4), then private runtime/DPAPI.
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |
@@ -201,3 +203,25 @@ typecheck/build/range diff check exit 0. Nested staged IPC runner passes 14 case
 Nonblocking review items R4–R10 have explicit M1-02/M1-03/M2/M4 owners in the
 existing review table. Separate developer fixture remains 3 pass / 1 EPERM fail.
 No M1-02, product inference, provider onboarding, school access/write or owner item.
+
+## M1-01 accepted — 2026-10-29
+
+**M1-01 is complete; M1 as a whole remains incomplete.** Opus final targeted
+review returned M1-01 READY for code `b187cda858bcddbd9aa42cf6c2248dd31a965ab7`
+with evidence at `5dd6a2206581ab3e56dd4049cff13a1769102cbd`. The required
+documentation-only delta check passed. [Review/dispositions](implementation/reviews/M1-01-ad3897e-opus.md).
+
+Preserved and merged owner governance commit `91432e9a344a806ddc61b4d236e579796756e9c7`
+without editing frozen specifications. Integrated checkpoint:
+**`ca37d307b6d3604193114f002bd1cf57c84152a6`**. Application code/tests remain the
+reviewed code; owner governance adds the second unit test. Final verification:
+**40 targeted / 52 integration / 2 unit passed**, typecheck/build/range diff check
+exit 0; specification freeze confirms all five files match. An initial merged run
+hit the test helper's ~10-second startup guard (39/40); one exact rerun passed.
+Evidence retains this host-load flake; no timeout or assertion was weakened.
+
+Separate developer bootstrap suite remains **3 pass / 1 existing EPERM fail**.
+No blanket all-repository-tests-green or native Superpowers activation claim.
+Next task is M1-02: address R4 before adding its runtime tree, then private runtime,
+catalog-closure/cost gates and DPAPI. R4–R10 remain owned later-task follow-ups.
+No owner decision or M1-01 blocker remains; no product inference or school action.
