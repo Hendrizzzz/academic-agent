@@ -121,3 +121,46 @@ It rejects tabbed bullets, non-1 ordered paragraph interruptions and FTP
 autolinks; actual differential probe and RED/GREEN regression, 75 unit/59
 integration pass, typecheck/build/freeze/diff exit 0. Last completed verdict
 stays REVISION_REQUIRED until a successful targeted review accepts corrections.
+
+## Owned transport review and owner pause — 2026-10-30
+
+Code reviewed: `4379aa94eda5cd704f7d1a133e21ee87e19b69fe`. Packet 31,568 bytes,
+SHA-256 `6b771bc6ec314bb301a5dd5951022b8c612128a4fbd2beb7eabeedfba0dc9671`.
+Scope: server.ts/events.ts, their tests, and the related private-server/startup/
+bootstrap-test diff from d9f9d75. Existing first-party Claude Max login reverified;
+safe mode, tools off, strict empty MCP, settings sources off, no persistence,
+removed API/provider overrides, explicit model and no fallback. Native bounded
+capture completed exit 0, is_error false; returned modelUsage contains only
+**claude-opus-5-5**. Static review; host checks were run by the lead.
+
+**Verdict: REVISION_REQUIRED. No transport or task acceptance.** The review
+completed before the requested pause cleanup; no review process remains pending.
+The cancellation lookup found no running matching process and killed nothing.
+
+| ID | Reviewer finding | Disposition at explicit owner pause |
+|---|---|---|
+| T1 Medium | netstat -p tcp may omit IPv6 listeners, so cardinality proof is incomplete | Open. Collect both families (e.g. netstat -ano), retain exact PID/address/port/cardinality checks; add a real regression. |
+| T2 Medium | Native crash/external stop can end the event generator normally because state.stopped suppresses failure | Open. Clean return only for caller abort; distinguish unexpected server stop and test the race. |
+| T3 Medium conditional | Discovery safety JSON and server start need native effective-config/schema regression proof | Open. Reconcile pinned schema keys/values and read-back before handle issuance; existing full generated source read-back is not a bootstrap regression. update=disable/share=disabled were inspected schema values, not a typo to guess-correct. |
+| T4 Low–Medium | Global fetch may honor engine proxy settings and send private Basic auth to a proxy | Open. Use a provably direct loopback transport (e.g. node:http with agent:false); prove proxy bypass for metadata and SSE. |
+| T5 Low | once(error), missing stdout/stderr error listeners, and post-greeting stdout accumulation are fragile | Open. Persistent error handlers and explicit bounded post-greeting drain/failure policy. |
+| T6 Low | Localized netstat state text and synchronous blocking can fail portability/latency | Track before broader Windows support; fail-closed behavior is not universal-host proof. |
+| T7 Low | SSE scan/byte-length work can become quadratic for large fragmented frames | Open. Incremental scan offset and partial-line byte count; meaningful fragmentation test. |
+| T8 Low/forward | Duplicate JSON keys need rejection before raw values bind an audit | Open before native audit producer; current JSON is parsed once and no audit authority is issued. |
+
+Reviewer found no defect in greeting parsing, metadata allowlist/redirect refusal,
+auth/CORS probes, WeakMap ownership/retirement, duplicate-start sequencing,
+PID-handle lifetime around taskkill, response cap/fatal UTF-8, strict SSE fields
+or exact-hash legacy migration after privacy verification. These observations do
+not override the required changes or accept the full implementation.
+
+Forward obligations explicitly retained: descendants inherit the native server
+password and must not receive it when tools are enabled; graceful parent exit
+does not prove orphan cleanup (consider a verified Job Object at spawn); cleanup
+failure can mask the primary startup error and lacks a regression. No inference,
+native tools or onboarding may be enabled before these boundaries are resolved.
+HOME/XDG, trusted account/billing/route producer, complete audit, candidate IO and
+runner/CAS/survivor proof remain unfinished and unapproved.
+
+Owner explicitly requested a graceful stop and goal pause. No fixes started after
+that request; findings, verified checkpoint and exact next work are preserved.
