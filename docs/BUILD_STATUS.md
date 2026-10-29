@@ -158,3 +158,25 @@ Verified implementation checkpoint: `308cff504d0278733c41874be34d6d8d2f522e44`.
 **M1-01 remains incomplete:** fix follow-up review, nonce retirement saturation,
 remaining audit/WAL/transaction/quarantine findings and final acceptance are open.
 No M1-02 work, product inference, school access or writes; no owner decision pending.
+
+## M1-01 follow-up implementation — 2026-10-29
+
+Schema v3 preserves existing audit history and supports audited work-level takeover
+without fictional attempts. Repeated takeover preserves resume state; restart fences
+inconsistent claims without resuming paused/cancelled work. Startup verifies WAL;
+rollback failure preserves the primary error and closes storage. Retention plans
+preserve quarantine associations across bookkeeping failures, index orphan/legacy
+bytes and never delete retained drafts. Bounded rename retry preserves prior files.
+Stale temporary endpoint credentials are cleaned after singleton/privacy checks;
+privacy failures expose only allowlisted reasons.
+
+Verified on host Node 24.19.0: targeted storage/IPC **38 passed**, integration
+**50 passed**, unit **1 passed**, typecheck/build/diff check exit 0. Nonce retirement
+uses the actual 16,384 limit; proof-state and frame-cap tests pass. Staging's nested
+runner passes 12 IPC cases (10 staged process cases, 2 checkout-source pipe cases).
+[Storage evidence](implementation/evidence/M1-01-storage-2026-10-29.md),
+[IPC evidence](implementation/evidence/M1-01-ipc-2026-10-29.md).
+
+**M1-01 remains incomplete** pending different-family follow-up review and final
+acceptance/dispositions. Production provenance/licenses and hardware power-loss
+proof remain unverified. No M1-02, inference or school access/write; no owner item.

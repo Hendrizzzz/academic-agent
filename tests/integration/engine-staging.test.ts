@@ -15,7 +15,9 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
     .filter(e => e.isFile()).map(e => resolve(e.parentPath, e.name).slice(stage.length + 1).replaceAll('\\', '/')).sort();
   assert.deepEqual(files, [
     'apps/agent/src/main.ts', 'apps/agent/src/store/database.ts',
+    'apps/agent/src/store/files.ts',
     'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
+    'apps/agent/src/store/migrations/003-work-audit.sql',
     'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts',
     'engine.cmd', 'manifest.json', 'package.json', 'packages/contracts/src/index.ts',
     'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts', 'runtime/node.exe',
@@ -34,5 +36,5 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
   });
   assert.equal(smoke.status, 0, smoke.stdout + smoke.stderr);
   assert.match(smoke.stdout, /headless-persist-reopen-and-reject-old-attempt/);
-  assert.match(smoke.stdout, /tests 11\b/);
+  assert.match(smoke.stdout, /tests 12\b/);
 });

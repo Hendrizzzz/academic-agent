@@ -1,10 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, renameSync, openSync, fsyncSync, closeSync, existsSync, lstatSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync, openSync, fsyncSync, closeSync, existsSync, lstatSync, readdirSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
+import { renameWithRetry } from './files.ts';
 import type { AttemptFence, WorkOrderState, SourceObservation, ProjectContext, RequirementData, RecordEnvelope } from '../../../../packages/contracts/src/index.ts';
 
-interface WorkRow { id: string; project_id: string; profile_id: string; requirement_revision_id: string; current_attempt_id: string | null; attempt_seq: number; ownership_epoch: number; state: WorkOrderState; schema_version: number; updated_at: string; retry_at: string | null }
+interface WorkRow { id: string; project_id: string; profile_id: string; requirement_revision_id: string; current_attempt_id: string | null; attempt_seq: number; ownership_epoch: number; state: WorkOrderState; schema_version: number; updated_at: string; retry_at: string | null; resume_state: WorkOrderState | null; next_action: string | null }
 interface ArtifactRow { id: string; sha256: string; path: string }
 const now = () => new Date().toISOString();
 export class Store {
@@ -19,6 +20,7 @@ export class Store {
     this.db = new DatabaseSync(join(root, 'engine.sqlite'));
     try {
       this.db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=5000;');
+      if (this.journalMode() !== 'wal') throw new Error('WAL_UNAVAILABLE');
       const version = this.schemaVersion();
       if (version === 0) this.transaction(() => {
         this.db.exec(readFileSync(new URL('./migrations/001-initial.sql', import.meta.url), 'utf8'));
@@ -26,7 +28,8 @@ export class Store {
       });
       if (this.db.prepare('SELECT id FROM profile').get()?.id !== profileId) throw new Error('PROFILE_MISMATCH');
       if (this.schemaVersion() === 1) this.transaction(() => this.db.exec(readFileSync(new URL('./migrations/002-compatible-records.sql', import.meta.url), 'utf8')));
-      if (this.schemaVersion() !== 2) throw new Error('UNSUPPORTED_SCHEMA');
+      if (this.schemaVersion() === 2) this.transaction(() => this.db.exec(readFileSync(new URL('./migrations/003-work-audit.sql', import.meta.url), 'utf8')));
+      if (this.schemaVersion() !== 3) throw new Error('UNSUPPORTED_SCHEMA');
     } catch (error) { this.close(); throw error; }
   }
   close() { if (!this.closed) { this.db.close(); this.closed = true; } }
@@ -35,7 +38,11 @@ export class Store {
   transaction<T>(fn: () => T): T {
     this.db.exec('BEGIN IMMEDIATE');
     try { const result = fn(); this.db.exec('COMMIT'); return result; }
-    catch (error) { this.db.exec('ROLLBACK'); throw error; }
+    catch (error) {
+      try { if (this.db.isTransaction) this.db.exec('ROLLBACK'); }
+      catch { try { this.close(); } catch { /* Preserve the primary failure; no further writes. */ } }
+      throw error;
+    }
   }
   createProject(id: string, data?: ProjectContext) {
     const time = now();
@@ -97,26 +104,28 @@ export class Store {
     const w = this.getWork(f.workId);
     if (!w || w.current_attempt_id !== f.attemptId || w.attempt_seq !== f.attemptSeq || w.requirement_revision_id !== f.requirementRevisionId || w.ownership_epoch !== f.ownershipEpoch || !['PREPARING', 'VERIFYING'].includes(w.state)) throw new Error('STALE_ATTEMPT');
   }
-  private audit(workId: string, prior: string, next: string, reason: string, attemptId: string) {
+  private audit(workId: string, prior: string, next: string, reason: string, attemptId: string | null) {
     const w = this.getWork(workId)!;
     const checkpointId = this.db.prepare('SELECT id FROM checkpoints WHERE work_id=? ORDER BY rowid DESC LIMIT 1').get(workId)?.id ?? null;
     this.db.prepare('INSERT INTO events(id,work_id,attempt_id,payload,created_at,profile_id,requirement_revision_id,attempt_seq,ownership_epoch,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(randomUUID(), workId, attemptId, JSON.stringify({ actor: reason === 'USER_TAKEOVER' ? 'user' : 'engine', prior, next, reason, checkpointId }), now(), this.profileId, w.requirement_revision_id, w.attempt_seq, w.ownership_epoch, now());
   }
   fenceInterrupted(reason = 'PROCESS_RESTART') {
     this.transaction(() => {
-      const rows = this.db.prepare('SELECT id FROM work_orders WHERE current_attempt_id IS NOT NULL AND profile_id=?').all(this.profileId);
+      const rows = this.db.prepare('SELECT id FROM work_orders WHERE profile_id=? AND (current_attempt_id IS NOT NULL OR EXISTS(SELECT 1 FROM attempts WHERE work_id=work_orders.id AND active=1))').all(this.profileId);
       for (const row of rows) this.endAttempt(String(row.id), false, reason);
     });
   }
   private endAttempt(workId: string, takeover: boolean, interruptionReason = 'PROCESS_RESTART') {
     const w = this.getWork(workId);
     if (!w) throw new Error('NOT_FOUND');
-    if (w.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
-    const next = takeover ? 'PAUSED' : 'RETRYING', reason = takeover ? 'USER_TAKEOVER' : interruptionReason;
+    if (takeover && w.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
+    const retry = ['PREPARING', 'VERIFYING'].includes(w.state);
+    const next = takeover ? 'PAUSED' : retry ? 'RETRYING' : w.state, reason = takeover ? 'USER_TAKEOVER' : interruptionReason;
     const time = now();
+    const sequence = Math.max(w.attempt_seq, Number(this.db.prepare('SELECT COALESCE(MAX(seq),0) AS seq FROM attempts WHERE work_id=?').get(workId)?.seq)) + 1;
     this.db.prepare('UPDATE attempts SET active=0,updated_at=? WHERE work_id=? AND active=1').run(time, workId);
-    this.db.prepare('UPDATE work_orders SET ownership_epoch=ownership_epoch+?, attempt_seq=attempt_seq+1, current_attempt_id=NULL, state=?, reason=?, next_action=?, resume_state=?, updated_at=?, record_version=record_version+1 WHERE id=?').run(takeover ? 1 : 0, next, reason, takeover ? 'WAIT_FOR_HAND_BACK' : 'REVALIDATE_AND_RETRY', w.state, time, workId);
-    if (w.current_attempt_id) this.audit(workId, w.state, next, reason, w.current_attempt_id);
+    this.db.prepare('UPDATE work_orders SET ownership_epoch=ownership_epoch+?, attempt_seq=?, current_attempt_id=NULL, state=?, reason=?, next_action=?, resume_state=?, updated_at=?, record_version=record_version+1 WHERE id=?').run(takeover ? 1 : 0, sequence, next, reason, takeover ? 'WAIT_FOR_HAND_BACK' : retry ? 'REVALIDATE_AND_RETRY' : w.next_action, w.state === 'PAUSED' ? w.resume_state : w.state, time, workId);
+    this.audit(workId, w.state, next, reason, w.current_attempt_id);
   }
   takeOver(workId: string) { this.transaction(() => this.endAttempt(workId, true)); }
   checkpoint(f: AttemptFence, payload: unknown) { return this.record('checkpoints', f, payload); }
@@ -143,7 +152,7 @@ export class Store {
     const dir = this.directory('artifacts');
     const final = join(dir, staged.id);
     return this.transaction(() => {
-      this.guard(f); renameSync(staged.path, final);
+      this.guard(f); renameWithRetry(staged.path, final);
       const time = now();
       this.db.prepare("INSERT INTO artifacts(id,work_id,sha256,path,readiness,created_at,profile_id,requirement_revision_id,ownership_epoch,version_id,content_type,updated_at,integrity_status) VALUES (?,?,?,?,'DRAFT_INCOMPLETE',?,?,?,?,?,'application/octet-stream',?,'VERIFIED')").run(staged.id, f.workId, staged.sha256, final, time, this.profileId, f.requirementRevisionId, f.ownershipEpoch, staged.id, time);
       this.db.prepare("UPDATE publication_journal SET phase='COMMITTED',updated_at=? WHERE id=?").run(time, staged.id);
@@ -159,23 +168,38 @@ export class Store {
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('PROFILE_REPARSE_POINT');
     return dir;
   }
-  private quarantine(source: string) {
+  private finishRetention(id: string, source: string, retained: string) {
+    if (!/^[a-f0-9-]{36}$/.test(id) || retained !== join(this.directory('quarantine'), id) || !['candidates', 'artifacts'].some(dir => dirname(source) === join(this.root, dir)) || basename(source) === '.' || basename(source) === '..') throw new Error('INVALID_RETENTION_PATH');
+    if (existsSync(retained)) {
+      if (!lstatSync(retained).isFile() || lstatSync(retained).isSymbolicLink()) throw new Error('PROFILE_REPARSE_POINT');
+      if (existsSync(source)) throw new Error('RETENTION_CONFLICT');
+    } else if (existsSync(source)) {
+      const stat = lstatSync(source);
+      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('PROFILE_REPARSE_POINT');
+      renameWithRetry(source, retained);
+    }
+    this.db.prepare('UPDATE retained_files SET phase=?,updated_at=? WHERE id=?').run(existsSync(retained) ? 'RETAINED' : 'MISSING', now(), id);
+  }
+  private quarantine(source: string, journalId: string | null = null) {
     const stat = lstatSync(source);
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('PROFILE_REPARSE_POINT');
-    const path = join(this.directory('quarantine'), randomUUID());
-    renameSync(source, path); return path;
+    const id = randomUUID(), path = join(this.directory('quarantine'), id), time = now();
+    this.db.prepare("INSERT INTO retained_files(id,journal_id,source_path,retained_path,phase,created_at,updated_at) VALUES (?,?,?,?,'PLANNED',?,?)").run(id, journalId, source, path, time, time);
+    this.finishRetention(id, source, path);
+    return path;
   }
   reconcile() {
     let quarantined = 0, orphans = 0, invalidArtifacts = 0;
     const candidates = this.directory('candidates'), artifacts = this.directory('artifacts');
+    for (const row of this.db.prepare("SELECT * FROM retained_files WHERE phase='PLANNED'").all()) this.finishRetention(String(row.id), String(row.source_path), String(row.retained_path));
     for (const row of this.db.prepare("SELECT id FROM publication_journal WHERE phase='STAGED'").all()) {
       // Never adopt a possibly stale interrupted publication. Retain bytes for later review.
       const id = String(row.id);
       if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)) throw new Error('INVALID_JOURNAL_ID');
-      let retained: string | null = null;
+      let retained = this.db.prepare("SELECT retained_path FROM retained_files WHERE journal_id=? AND phase='RETAINED' ORDER BY rowid LIMIT 1").get(id)?.retained_path ?? null;
       for (const dir of ['candidates', 'artifacts']) {
         const source = join(this.root, dir, id);
-        if (existsSync(source)) retained = this.quarantine(source);
+        if (existsSync(source)) retained = this.quarantine(source, id);
       }
       this.db.prepare("UPDATE publication_journal SET phase='QUARANTINED',quarantine_path=?,updated_at=? WHERE id=?").run(retained, now(), id); quarantined++;
     }
@@ -195,6 +219,18 @@ export class Store {
     for (const dir of [candidates, artifacts]) for (const name of readdirSync(dir)) {
       if (dir === artifacts && knownArtifacts.has(name)) continue;
       this.quarantine(join(dir, name)); orphans++;
+    }
+    // Inventory bytes retained by pre-index versions without inventing origin
+    // or readiness. Never age out drafts as a side effect of engine startup.
+    const quarantine = this.directory('quarantine');
+    const indexed = new Set(this.db.prepare('SELECT retained_path FROM retained_files').all().map(row => String(row.retained_path)));
+    for (const name of readdirSync(quarantine)) {
+      const path = join(quarantine, name);
+      if (indexed.has(path)) continue;
+      const stat = lstatSync(path);
+      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('PROFILE_REPARSE_POINT');
+      const journal = this.db.prepare('SELECT id FROM publication_journal WHERE quarantine_path=?').get(path)?.id ?? null;
+      this.db.prepare("INSERT INTO retained_files(id,journal_id,source_path,retained_path,phase,created_at,updated_at) VALUES (?,?,NULL,?,'RETAINED',?,?)").run(randomUUID(), journal, path, now(), now());
     }
     return { quarantined, orphans, invalidArtifacts };
   }

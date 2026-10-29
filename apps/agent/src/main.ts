@@ -1,9 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { closeSync, fsyncSync, openSync, renameSync, writeFileSync, lstatSync } from 'node:fs';
+import { closeSync, fsyncSync, openSync, writeFileSync, lstatSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Store } from './store/database.ts';
-import { profileLocation, secureProfile } from './transport/profile.ts';
+import { profileLocation, secureProfile, privacyFailureReason } from './transport/profile.ts';
+import { renameWithRetry } from './store/files.ts';
 import { listenPipe } from './transport/pipe-server.ts';
 import type { EndpointRecord } from './transport/handshake.ts';
 import type { AttemptFence } from '../../../packages/contracts/src/index.ts';
@@ -62,11 +63,16 @@ async function main() {
     }
     store = new Store(location.root, location.profileId);
     store.fenceInterrupted(); store.reconcile();
+    // Singleton ownership and read-only privacy checks precede secret cleanup.
+    // These are engine-owned temporary credentials, never retained drafts.
+    for (const name of readdirSync(location.root)) {
+      if (/^endpoint-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}\.tmp$/.test(name)) unlinkSync(join(location.root, name));
+    }
     const record: EndpointRecord = { version: 1, profileId: location.profileId, endpoint: location.endpoint, launchId: randomUUID(), token: randomBytes(32).toString('hex'), issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), pid: process.pid };
     const temporary = join(location.root, 'endpoint-' + record.launchId + '.tmp');
     writeFileSync(temporary, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
     const fd = openSync(temporary, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
-    renameSync(temporary, join(location.root, 'endpoint.json'));
+    renameWithRetry(temporary, join(location.root, 'endpoint.json'));
     let stopping = false;
     const stop = async (reason = 'ENGINE_STOP') => {
       if (stopping) return; stopping = true;
@@ -87,5 +93,5 @@ async function main() {
 }
 main().catch(error => {
   const code = (error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : 'ENGINE_START_FAILED');
-  console.error(JSON.stringify({ event: 'engine-error', code })); process.exitCode = 1;
+  console.error(JSON.stringify({ event: 'engine-error', code, reason: privacyFailureReason(error) })); process.exitCode = 1;
 });

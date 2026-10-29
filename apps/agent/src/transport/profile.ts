@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 // Fixed developer-independent OS helper. Paths enter via stdin, never script text.
 const aclScript = `
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 try {
   $inputData = [Console]::In.ReadToEnd() | ConvertFrom-Json
   $root = $inputData.root
@@ -50,8 +51,19 @@ try {
     }
   }
   [Console]::Out.Write('PRIVATE_PROFILE_VERIFIED')
-} catch { [Console]::Error.Write('PROFILE_PRIVACY_UNAVAILABLE'); exit 1 }
+} catch {
+  $reason = $_.Exception.Message
+  if ($reason -notin @('PROFILE_OWNER','PROFILE_NOT_EMPTY','PROFILE_INHERITANCE','PROFILE_ACL','PROFILE_CHILD_ACL','PROFILE_REPARSE_POINT')) { $reason = 'PROFILE_CHECK_FAILED' }
+  [Console]::Error.Write($reason); exit 1
+}
 `;
+
+const privacyReasons = ['PROFILE_OWNER', 'PROFILE_NOT_EMPTY', 'PROFILE_INHERITANCE', 'PROFILE_ACL', 'PROFILE_CHILD_ACL', 'PROFILE_REPARSE_POINT', 'PROFILE_CHECK_FAILED', 'PROFILE_HELPER_UNAVAILABLE', 'PROFILE_CHECK_TIMEOUT', 'PROFILE_UNRECOGNIZED'];
+function privacyFailure(reason: string) { return Object.assign(new Error('PROFILE_PRIVACY_UNAVAILABLE'), { reason }); }
+export function privacyFailureReason(error: unknown) {
+  const reason = (error as { reason?: unknown } | null)?.reason;
+  return typeof reason === 'string' && privacyReasons.includes(reason) ? reason : undefined;
+}
 
 export function profileLocation(input: string) {
   if (process.platform !== 'win32') throw new Error('UNSUPPORTED_PLATFORM');
@@ -70,7 +82,7 @@ export function profileLocation(input: string) {
   return { root: canonical, profileId, endpoint: '\\\\.\\pipe\\academic-agent-' + profileId };
 }
 export function secureProfile(root: string) {
-  if (lstatSync(root).isSymbolicLink()) throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
+  if (lstatSync(root).isSymbolicLink()) throw privacyFailure('PROFILE_REPARSE_POINT');
   const marker = join(root, '.academic-agent-profile'), markerValue = 'AcademicAgent profile v1\n';
   const entries = readdirSync(root), initialize = entries.length === 0;
   let recognized = false;
@@ -90,9 +102,10 @@ export function secureProfile(root: string) {
       }
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
   }
-  if (!initialize && !recognized) throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
+  if (!initialize && !recognized) throw privacyFailure('PROFILE_UNRECOGNIZED');
   const executable = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
   const result = spawnSync(executable, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(aclScript, 'utf16le').toString('base64')], { input: JSON.stringify({ root, initialize }), encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4096 });
-  if (result.error || result.status !== 0 || result.stdout !== 'PRIVATE_PROFILE_VERIFIED') throw new Error('PROFILE_PRIVACY_UNAVAILABLE');
+  if (result.error) throw privacyFailure((result.error as NodeJS.ErrnoException).code === 'ETIMEDOUT' ? 'PROFILE_CHECK_TIMEOUT' : 'PROFILE_HELPER_UNAVAILABLE');
+  if (result.status !== 0 || result.stdout !== 'PRIVATE_PROFILE_VERIFIED') throw privacyFailure(privacyReasons.includes(result.stderr) ? result.stderr : 'PROFILE_CHECK_FAILED');
   if (!recognized) writeFileSync(marker, markerValue, { flag: 'wx', mode: 0o600 });
 }

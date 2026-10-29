@@ -205,7 +205,7 @@ test('profile-refuses-preexisting-broad-child-acl', async () => {
       [void]$acl.AddAccessRule($rule)
       [IO.File]::SetAccessControl($path,$acl)`, root);
     assert.equal(setup.status, 0, setup.stderr);
-    await assert.rejects(launch(root), /PROFILE_PRIVACY_UNAVAILABLE/);
+    await assert.rejects(launch(root), /PROFILE_CHILD_ACL/);
     assert.equal(readFileSync(join(root, 'endpoint.json'), 'utf8'), 'sentinel');
     assert.deepEqual(readFileSync(join(root, 'engine.sqlite')), databaseBefore);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -228,6 +228,21 @@ test('nonce-reuse-reflection-and-malformed-frames-rejected', async () => {
       finally { c.socket.destroy(); }
     }
     const valid = await authenticate(engine.record); valid.socket.destroy();
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+test('restart-removes-only-stale-endpoint-temporary-tokens', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-token-'));
+  let engine = await launch(root);
+  try {
+    const old = engine.record;
+    await engine.stop();
+    const temporary = join(root, 'endpoint-' + old.launchId + '.tmp');
+    writeFileSync(temporary, JSON.stringify(old));
+    writeFileSync(join(root, 'retained-draft.tmp'), 'private draft');
+    engine = await launch(root);
+    assert.equal(existsSync(temporary), false);
+    assert.equal(readFileSync(join(root, 'retained-draft.tmp'), 'utf8'), 'private draft');
+    assert.notEqual(engine.record.token, old.token);
   } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
 });
 test('expired-launch-token-cannot-authenticate', async () => {
