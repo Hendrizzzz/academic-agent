@@ -22,6 +22,7 @@ import {
   assertStartupFiles,
   configurationHash,
   safeGeneratedConfiguration,
+  isLegacyBootstrapConfiguration,
 } from './startup.ts';
 import { renameWithRetry } from '../../store/files.ts';
 
@@ -97,6 +98,21 @@ export function createPrivateRuntime(profileRoot: string): PrivateRuntime {
   }
   // Also verifies the actual new runtime tree, not just the root's inheritance.
   secureProfile(location.root);
+  if (isLegacyBootstrapConfiguration(configPath)) {
+    const temporary = join(paths.config, `bootstrap-${randomUUID()}.tmp`);
+    try {
+      writeFileSync(temporary, bootstrapConfigurationText, { flag: 'wx', mode: 0o600 });
+      const descriptor = openSync(temporary, 'r+');
+      try {
+        fsyncSync(descriptor);
+      } finally {
+        closeSync(descriptor);
+      }
+      renameWithRetry(temporary, configPath);
+    } finally {
+      if (existsSync(temporary)) unlinkSync(temporary);
+    }
+  }
   const expectedConfiguration = trustedConfigurationHash(root, configPath);
   const environment: NodeJS.ProcessEnv = {};
   for (const key of ['SystemRoot', 'WINDIR', 'SystemDrive', 'ProgramData', 'ComSpec']) {
@@ -214,7 +230,10 @@ export function executableProfileId(identity: ExecutableIdentity): string | unde
   return ownedExecutables.get(identity)?.profileId;
 }
 
-function executeMetadata(runtime: PrivateRuntime, executable: ExecutableIdentity, args: string[]) {
+export function assertPrivateExecutable(
+  runtime: PrivateRuntime,
+  executable: ExecutableIdentity,
+): void {
   if (!ownedRuntimes.has(runtime) || ownedExecutables.get(executable) !== runtime)
     throw new Error('UNOWNED_RUNTIME');
   if (
@@ -225,6 +244,10 @@ function executeMetadata(runtime: PrivateRuntime, executable: ExecutableIdentity
   // Includes fingerprint, extra config entries, ancestor and system sources;
   // nothing is allowed to load code before source/effective-policy verification.
   assertStartupConfiguration(runtime);
+}
+
+function executeMetadata(runtime: PrivateRuntime, executable: ExecutableIdentity, args: string[]) {
+  assertPrivateExecutable(runtime, executable);
   return spawnSync(executable.path, args, {
     env: runtime.environment,
     cwd: runtime.root,

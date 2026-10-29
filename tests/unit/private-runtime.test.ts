@@ -18,6 +18,41 @@ import {
   readPrivateMetadata,
 } from '../../apps/agent/src/workers/opencode/private-server.ts';
 
+test('metadata-discovery-disables-background-model-and-integration-behavior', () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-discovery-config-'));
+  try {
+    const runtime = createPrivateRuntime(root),
+      config = JSON.parse(readFileSync(runtime.configPath, 'utf8'));
+    assert.equal(config.warming, false);
+    assert.equal(config.share, 'disabled');
+    assert.equal(config.update, 'disable');
+    assert.equal(config.compaction.auto, false);
+    assert.equal(config.websearch, false);
+    assert.equal(config.lsp, false);
+    assert.equal(config.formatter, false);
+    assert.equal(config.snapshots, false);
+    assert.deepEqual(config.skills, []);
+    assert.deepEqual(config.mcp.servers, {});
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('exact-known-legacy-bootstrap-upgrades-after-privacy-check-without-touching-drafts', () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-discovery-legacy-'));
+  try {
+    const runtime = createPrivateRuntime(root);
+    mkdirSync(join(root, 'workspaces'));
+    writeFileSync(join(root, 'workspaces', 'draft.txt'), 'retained draft');
+    writeFileSync(runtime.configPath, '{"plugins":[]}\n');
+    const reopened = createPrivateRuntime(root);
+    assert.equal(JSON.parse(readFileSync(reopened.configPath, 'utf8')).warming, false);
+    assert.equal(readFileSync(join(root, 'workspaces', 'draft.txt'), 'utf8'), 'retained draft');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('private-runtime-roots-and-environment-exclude-global-auth-and-integrations', () => {
   const root = mkdtempSync(join(tmpdir(), 'academic-runtime-env-'));
   try {

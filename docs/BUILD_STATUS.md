@@ -17,12 +17,15 @@ M1-03 sourced synthetic fixture is integrated; CandidateContent has 16 targeted
 cases and the scoped text packet broker has 13. Native worker boundaries remain
 unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
-application verification: **75 unit / 59 integration**, typecheck/build/freeze/diff
+application verification: **85 unit / 59 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
 enabled. Follow-up static review timed out without a verdict; the last completed
 review remains REVISION_REQUIRED with lead corrections, not acceptance.
 [Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
 The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.
+Owned authenticated ephemeral native-server metadata and initial SSE framing now
+have actual no-inference proof; full permissions/audit/worker execution remain
+unfinished. [Runtime evidence](implementation/evidence/M1-02-runtime-2026-10-29.md).
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |

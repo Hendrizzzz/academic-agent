@@ -5,8 +5,34 @@ import { object } from './catalog.ts';
 import { classifiedConfigKeys } from './identity.ts';
 import { isDeepStrictEqual } from 'node:util';
 
-export const bootstrapConfigurationText = JSON.stringify({ plugins: [] }) + '\n';
+// Discovery has no inference operation. Still turn off automatic work before
+// even a metadata server can start; full route pins follow catalog inspection.
+export const bootstrapConfigurationText =
+  JSON.stringify({
+    plugins: [],
+    skills: [],
+    commands: {},
+    instructions: [],
+    references: {},
+    enterprise: {},
+    mcp: { servers: {} },
+    warming: false,
+    share: 'disabled',
+    update: 'disable',
+    websearch: false,
+    formatter: false,
+    lsp: false,
+    snapshots: false,
+    compaction: { auto: false },
+    experimental: { background_compaction: false, policies: [] },
+    permissions: [{ action: '*', resource: '*', effect: 'deny' }],
+    policies: [
+      { action: 'tool.use', resource: '*', effect: 'deny' },
+      { action: 'integration.use', resource: '*', effect: 'deny' },
+    ],
+  }) + '\n';
 const bootstrapHash = createHash('sha256').update(bootstrapConfigurationText).digest('hex');
+const legacyBootstrapHash = createHash('sha256').update('{"plugins":[]}\n').digest('hex');
 const fingerprintName = '.generated-config.sha256';
 
 export function configurationHash(path: string): string {
@@ -14,6 +40,10 @@ export function configurationHash(path: string): string {
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 16 * 1024 * 1024)
     throw new Error('UNVERIFIED_EXISTING_CONFIG');
   return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+export function isLegacyBootstrapConfiguration(path: string): boolean {
+  return configurationHash(path) === legacyBootstrapHash;
 }
 
 function emptyArray(value: unknown): boolean {
