@@ -1,8 +1,13 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified integrated checkpoint: `ca37d307b6d3604193114f002bd1cf57c84152a6`.
+Last verified implementation checkpoint: `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
+Owner-requested Store/transport readability follow-up complete, separately committed:
+same 40 targeted / 52 integration / 2 unit; typecheck/build/spec-freeze/diff checks
+exit 0. Tests and behavior contracts unchanged; exact staging file list preserved.
+Focused Opus review and follow-up READY; [evidence](implementation/evidence/M1-01-storage-2026-10-29.md).
 Next: M1-02, starting with legacy marker compatibility (R4), then private runtime/DPAPI.
+M1-02 remains unstarted; write its task note before feature work. M1 is incomplete.
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |

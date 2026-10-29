@@ -368,3 +368,51 @@ Reviewer explicitly permitted the lead to record M1-01 acceptance and start
 M1-02 with **R4 legacy marker compatibility before creating the runtime tree**.
 R4–R10 and prior accepted task boundaries stand unchanged. This is not a security
 audit, product inference, production packaging approval or M1 milestone completion.
+
+## Owner-directed readability delta review — 2026-10-29
+
+Base: `5f6af2dee2fe8e18624a3d161b5f8f8cdc9ea1d6`.
+Final implementation: **`2f281e17f7c7ceab62d266fd6db319fe35ed62fa`**.
+This is a focused review of new Store/transport/build organization, not another
+full-range M1-01 acceptance review. All production code was lead-written.
+
+Actual reviewer: Anthropic **`claude-opus-5-5` only** in both modelUsage results;
+both processes exit 0, is_error false. Existing first-party Claude Max login
+was reverified. Safe mode, tools disabled, strict empty MCP configuration,
+settings sources disabled, no session persistence, API/provider overrides removed,
+explicit model and no fallback. No product runtime, coursework or school access.
+List-price cost estimates in modelUsage are not account billing evidence.
+
+| Packet | SHA-256 | Scope / actual verdict |
+|---|---|---|
+| Focused comparison (86,635 bytes) | `2cbad9e20852b02f60635b192365cf4d5c02d22a587df76edea15f00e0228101` | Base and current Store modules, transport and staging code. **READY**, conditional on full final verification; no blocking regression. |
+| Targeted dispatch correction | `d315c74066dfb9260ff142abab6e41ec5daf4599b40ec1da0bbd07169995fd57` | Final publication.ts, assembler and unchanged staging test. **READY, pending the fresh rerun**; remaining blockers none if verification passes. |
+
+Reviewer findings and lead dispositions:
+
+| Finding | Disposition / evidence |
+|---|---|
+| Low: publishCandidate called collaborator.stageCandidate, bypassing a public Store override/spy | Accepted and corrected to `this.store.stageCandidate`. Lead had independently found the same dispatch difference. Targeted reviewer confirms resolution; facade forwards to publication.stageCandidate, so no recursion. Fresh final checks run after correction. |
+| Low: erasable-private helpers move off Store; own collaborator fields change Object.keys | Evaluated: deliberate internal organization, not public persistence/IPC/API behavior. Code scan found no external private-helper access in product/tests; unchanged suites pass. All 19 public Store methods, db/root/profileId/closed and connection operations remain available. |
+| Low: generated staged module differs from checkout bytes; future assembler syntax/name collisions need care | Accepted evidence distinction. Final staged database.ts has its own SHA-256 in storage evidence. Fixed allowlisted modules and current import/declaration order checked; unchanged exact staging assertion and nested process runner pass. No claim of a general-purpose bundler or arbitrary future syntax support. |
+| Info: SQL whitespace could bypass exact-string instrumentation | All 43 token streams match. Exact BEGIN/COMMIT/ROLLBACK text retained; the initial rollback-injection failure and correction are recorded. Final unchanged suites exercise the existing failure instrumentation. |
+| Nit: comma declarations, terse profile locals and timestamp helper in types.ts | Optional readability preferences; no blocker. Retained to keep this refactor bounded; transport bodies and major store names are already expanded. |
+
+Clarification: the assembler's `[^}]+` named-import matcher supports multiline
+bindings (used by the actual inputs). The follow-up's optional remark that it
+only accepts single-line named imports is inaccurate; default/namespace imports
+remain unsupported and fail the import guard. Re-exports/duplicate top-level
+bindings are not a supported future extension; no current input contains them.
+
+The final reviewer condition is met: on Windows / Node v24.19.0 the lead ran
+**40 targeted / 52 integration / 2 unit**, typecheck, build, five-file spec-freeze
+and range diff checks, all exit 0. Exact original 16-file staging allowlist and
+nested 14-case IPC smoke pass (12 staged-process, 2 checkout-source). Tests,
+assertions, migrations, dependencies, contracts and frozen files are unchanged.
+See final storage/IPC evidence sections. No production edits followed that run.
+
+Static limits: reviewer ran no commands. Initial packet omitted tests/main.ts/
+files.ts/migrations/tsconfig; targeted packet added the unchanged staging test,
+not the generated output or facade. Lead inspected facade dispatch and executed
+the staged process cases. Existing M1-01 security/provenance limits and R4-R10
+ownership remain. No M1-02 implementation or M1 milestone completion is inferred.
