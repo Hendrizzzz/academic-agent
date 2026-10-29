@@ -1,8 +1,8 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified incremental implementation: `556bde2e16912904b9e3ef7b09bed256aeafeabd`
-(M1-02 foundation, not task acceptance). M1-01 readability checkpoint:
+Last verified incremental implementation: `5285aab2de3869d2d6f85ce21855445d5be5ec79`
+(M1-02 corrections/M1-03 pure core, not task acceptance). M1-01 readability checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
 Owner-requested Store/transport readability follow-up complete, separately committed:
 same 40 targeted / 52 integration / 2 unit; typecheck/build/spec-freeze/diff checks
