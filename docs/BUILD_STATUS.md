@@ -6,8 +6,13 @@ Owner-requested Store/transport readability follow-up complete, separately commi
 same 40 targeted / 52 integration / 2 unit; typecheck/build/spec-freeze/diff checks
 exit 0. Tests and behavior contracts unchanged; exact staging file list preserved.
 Focused Opus review and follow-up READY; [evidence](implementation/evidence/M1-01-storage-2026-10-29.md).
-Next: M1-02, starting with legacy marker compatibility (R4), then private runtime/DPAPI.
-M1-02 remains unstarted; write its task note before feature work. M1 is incomplete.
+M1-02 is in progress: R4, DPAPI, isolated metadata and deterministic route gates
+have targeted evidence in its [task note](implementation/tasks/M1-02.md).
+Live disabled-model selection does not enforce catalog closure on v2.1.4:
+[blocker](implementation/blockers/M1-02-disabled-model-selection.md). Live execution
+on exposed/unknown billing remains blocked; safe deterministic work continues.
+M1-03 fixture preparation has a task note; production implementation is pending.
+The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |

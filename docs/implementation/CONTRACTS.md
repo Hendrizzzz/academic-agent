@@ -132,6 +132,7 @@ Catalog/API responses may wrap data as `{location, data}`; validate installed sc
 
 | Key(s) | Runtime value for M1 coursework | Why |
 |---|---|---|
+| `$schema` | Empty string; no schema URL is fetched by the engine | M1-02 installed-schema compatibility classification (2026-10-29): declared metadata, not an inference or tool capability; unknown other keys still block |
 | `model`, `default_agent` | Approved FREE model; a pinned primary agent | No implicit default ([verified]: the machine default resolves to a paid OpenRouter model) |
 | `agents.<id>.{model,disabled,permissions,steps}` | Pin `model` on every reachable agent; `disabled: true` on unused agents; deny-by-default permissions | [schema] declares per-agent `model` and `disabled`; hidden maintenance routes still need audit proof |
 | `providers.<id>.models.<id>.disabled` | `true` for every catalog model of an allowed provider that is not all-tier FREE | [schema] model-level control. This is the catalog-closure mechanism below |

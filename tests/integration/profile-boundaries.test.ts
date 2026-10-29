@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, unlinkSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, unlinkSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { profileLocation, secureProfile } from '../../apps/agent/src/transport/profile.ts';
@@ -70,4 +70,50 @@ test('owned-profile-can-reopen-beyond-10000-entries-without-rewriting-root-acl',
     secureProfile(root);
     assert.equal(rootAcl(root), before);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('legacy-marker-established-before-runtime-tree-with-existing-acls-preserved', () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-legacy-runtime-'));
+  try {
+    secureProfile(root);
+    const store = new Store(root, 'legacy-runtime');
+    store.createProject('retained-project');
+    store.close();
+    const marker = join(root, '.academic-agent-profile');
+    unlinkSync(marker);
+    const rootBefore = rootAcl(root);
+    secureProfile(root);
+    assert.equal(readFileSync(marker, 'utf8'), 'AcademicAgent profile v1\n');
+    assert.equal(rootAcl(root), rootBefore);
+    const runtime = join(root, 'opencode-runtime');
+    mkdirSync(runtime);
+    mkdirSync(join(runtime, 'data'));
+    writeFileSync(join(runtime, 'data', 'inert-state'), 'synthetic runtime state');
+    const runtimeBefore = rootAcl(runtime);
+    secureProfile(root);
+    assert.equal(rootAcl(root), rootBefore);
+    assert.equal(rootAcl(runtime), runtimeBefore);
+    const reopened = new Store(root, 'legacy-runtime');
+    try { assert.equal(reopened.getProject('retained-project')?.id, 'retained-project'); }
+    finally { reopened.close(); }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('failed-legacy-privacy-verification-never-establishes-marker', () => {
+  const fixture = mkdtempSync(join(tmpdir(), 'academic-legacy-refusal-'));
+  const root = join(fixture, 'profile'), outside = join(fixture, 'outside');
+  mkdirSync(root); mkdirSync(outside);
+  try {
+    secureProfile(root);
+    new Store(root, 'legacy-refusal').close();
+    const marker = join(root, '.academic-agent-profile');
+    unlinkSync(marker);
+    writeFileSync(join(outside, 'sentinel'), 'retained outside bytes');
+    symlinkSync(outside, join(root, 'candidates'), 'junction');
+    const before = rootAcl(root);
+    assert.throws(() => secureProfile(root), /PROFILE_PRIVACY_UNAVAILABLE/);
+    assert.equal(existsSync(marker), false);
+    assert.equal(rootAcl(root), before);
+    assert.equal(readFileSync(join(outside, 'sentinel'), 'utf8'), 'retained outside bytes');
+  } finally { rmSync(fixture, { recursive: true, force: true }); }
 });

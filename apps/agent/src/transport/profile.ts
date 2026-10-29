@@ -124,6 +124,7 @@ export function secureProfile(root: string) {
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
+  const hasVerifiedMarker = recognized;
   // Compatibility with the already-private M1 checkpoint before markers existed.
   // Recognition never authorizes ACL mutation: existing roots are read-only checked.
   if (
@@ -194,5 +195,5 @@ export function secureProfile(root: string) {
     throw privacyFailure(
       privacyReasons.includes(result.stderr) ? result.stderr : 'PROFILE_CHECK_FAILED',
     );
-  if (!recognized) writeFileSync(marker, markerValue, { flag: 'wx', mode: 0o600 });
+  if (!hasVerifiedMarker) writeFileSync(marker, markerValue, { flag: 'wx', mode: 0o600 });
 }
