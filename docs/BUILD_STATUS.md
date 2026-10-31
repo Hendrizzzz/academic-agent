@@ -358,3 +358,9 @@ pass, typecheck and build pass. Injected faults are labelled injected, not real 
 
 `engine-crash-is-supervised-and-recovers` (e2e): a hard-killed engine is restarted/re-attached by the running app and the window shows the same persisted
 artifact. 7 e2e cases pass. No tray; real run artifact still pending the account.
+
+## M1-03 gated prompt path and section worker adapter — 2026-11-01 (MOCK transport; LIVE_BLOCKED)
+
+Adds the only inference-capable code path (`inference.ts`, `server.ts: promptOnRoute`, loopback allowlists) and the SectionWorker adapter. Protocol shapes were read from the pinned
+OpenAPI via the metadata path; tests use a mock transport/prompt (8 cases) and one runner+validator case. Full suites **94 unit / 132 integration** pass, typecheck passes.
+Never run against a real server or model; no inference, sign-in or school access occurred. `tools/runtime/smoke-free.mjs` still fails closed.

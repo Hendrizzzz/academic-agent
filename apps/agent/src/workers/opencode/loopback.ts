@@ -29,6 +29,31 @@ export async function directProbePost(endpoint: string, operation: ProbePostOper
   return sendLoopbackRequest(endpoint, request.path, 'POST', headers, signal, request.body);
 }
 
+// The only inference-capable calls: create a session, prompt, interrupt, and read that session's
+// messages. Paths are validated here again (defense in depth) and the caller must hold the gates.
+const inferencePostPath = /^\/api\/session(?:\/[A-Za-z0-9_-]{1,128}\/(?:prompt|interrupt))?$/;
+const inferenceGetPath = /^\/api\/session\/[A-Za-z0-9_-]{1,128}\/message\?order=asc&limit=200$/;
+
+export async function directInferencePost(
+  endpoint: string,
+  request: { path: string; body?: string },
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<Response> {
+  if (!inferencePostPath.test(request.path)) throw new Error('UNSAFE_LOOPBACK_TARGET');
+  return sendLoopbackRequest(endpoint, request.path, 'POST', headers, signal, request.body);
+}
+
+export async function directInferenceGet(
+  endpoint: string,
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<Response> {
+  if (!inferenceGetPath.test(path)) throw new Error('UNSAFE_LOOPBACK_TARGET');
+  return sendLoopbackRequest(endpoint, path, 'GET', headers, signal);
+}
+
 async function sendLoopbackRequest(endpoint: string, path: string, method: 'GET' | 'POST',
   headers: Record<string, string>, signal: AbortSignal, body?: string): Promise<Response> {
   let target: URL;

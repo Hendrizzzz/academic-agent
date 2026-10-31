@@ -19,6 +19,8 @@ export interface SectionRequest {
   readonly documents: readonly PacketDocument[];
   // Already-accepted content, so a fresh session resumes without rewriting it.
   readonly completedContent: string;
+  // References already accepted for this candidate (the next commit replaces the whole document).
+  readonly completedReferences: ReferencesDocument;
   readonly signal: AbortSignal;
 }
 
@@ -99,6 +101,7 @@ export async function runCandidate(request: RunRequest): Promise<RunOutcome> {
           title: section.title,
           documents,
           completedContent: loadCandidate(files, context)?.content ?? '',
+          completedReferences: loadCandidate(files, context)?.references ?? { schemaVersion: 1, references: [] },
           signal: controller.signal,
         });
       } catch (error) {

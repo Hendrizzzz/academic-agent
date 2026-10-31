@@ -12,7 +12,11 @@ import { verifyConfigurationSources } from './configuration.ts';
 import { NativeEventDecoder } from './events.ts';
 import type { NativeEventFrame } from './events.ts';
 import { nativeListenerOwned } from './listeners.ts';
-import { directLoopbackGet, directProbePost } from './loopback.ts';
+import { directInferenceGet, directInferencePost, directLoopbackGet, directProbePost } from './loopback.ts';
+import { runPrompt } from './inference.ts';
+import type { PromptResult } from './inference.ts';
+import { assertCurrentRoute } from './eligibility.ts';
+import type { EligibleRoute, RouteEvidence } from './eligibility.ts';
 import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
 import type { ProbePostOperation } from './protocol-requests.ts';
 import { observeServerOutput } from './server-output.ts';
@@ -504,4 +508,67 @@ export async function* readProtocolEvents(
     await reader?.cancel().catch(() => {});
     state.streams.delete(controller);
   }
+}
+
+// The single production path that can start inference. Every gate is evaluated here, in order,
+// before any request: a trusted engine-issued LIVE route (never a fixture), freshly refreshed
+// evidence bound to this dispatch, the route's model being exactly the model this private server
+// was configured with, the server/config/executable still owned and unchanged, and the catalog
+// (re-read, metadata only) still listing that model as enabled and FREE. The same route gate is
+// re-evaluated before the session and again before the prompt. Output is untrusted text.
+export async function promptOnRoute(
+  server: PrivateServer,
+  input: {
+    route: EligibleRoute;
+    current: () => RouteEvidence;
+    dispatchRequest: unknown;
+    text: string;
+    signal: AbortSignal;
+    deadlineMs?: number;
+    pollMs?: number;
+  },
+): Promise<PromptResult> {
+  const state = stateFor(server);
+  const gate = () => {
+    active(state);
+    assertCurrentRoute(input.route, input.current(), input.dispatchRequest, 'LIVE_METADATA');
+    if (modelKey({ providerID: input.route.providerId, id: input.route.modelId }) !== state.configuredModel)
+      throw new Error('ROUTE_MODEL_NOT_CONFIGURED');
+  };
+  gate();
+  const catalog = parseCatalog(await readServerMetadata(server, '/api/model'));
+  const entry = catalog.find(
+    (model) => modelKey(model) === state.configuredModel && model.enabled && classifyCost(model.cost) === 'FREE',
+  );
+  if (!entry) throw new Error('WAITING_MODEL');
+  const headers = { authorization: state.authorization };
+  const readBody = async (response: Response): Promise<unknown> => {
+    try {
+      return response.status === 204 ? null : await readJson(response);
+    } catch {
+      return null;
+    }
+  };
+  const result = await runPrompt(
+    {
+      async post(path, body, signal) {
+        const response = await directInferencePost(state.endpoint, { path, ...(body !== undefined ? { body } : {}) }, headers, signal);
+        return { status: response.status, json: await readBody(response) };
+      },
+      async get(path, signal) {
+        const response = await directInferenceGet(state.endpoint, path, headers, signal);
+        return { status: response.status, json: await readBody(response) };
+      },
+    },
+    {
+      model: { providerID: input.route.providerId, id: input.route.modelId },
+      text: input.text,
+      pollMs: input.pollMs ?? 750,
+      deadlineMs: input.deadlineMs ?? 10 * 60 * 1000,
+      signal: input.signal,
+      gate,
+    },
+  );
+  active(state);
+  return result;
 }
