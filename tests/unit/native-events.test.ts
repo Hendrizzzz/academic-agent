@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { NativeEventDecoder } from '../../apps/agent/src/workers/opencode/events.ts';
 
 test('native-event-framing-preserves-split-utf8-crlf-and-multiline-json', () => {
@@ -56,4 +57,25 @@ test('native-effect-failure-frame-cannot-be-worker-progress', () => {
       ),
     /NATIVE_EVENT_STREAM_FAILED/,
   );
+});
+
+test('fragmented-native-frame-finishes-within-the-stream-idle-budget', () => {
+  const moduleURL = new URL('../../apps/agent/src/workers/opencode/events.ts', import.meta.url).href;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-'], {
+    input: `
+      import { NativeEventDecoder } from ${JSON.stringify(moduleURL)};
+      const payload = 'z'.repeat(4 * 1024 * 1024);
+      const wire = Buffer.from('data: ' + JSON.stringify({ payload }) + '\\n\\n');
+      const decoder = new NativeEventDecoder(wire.length);
+      let frames = [];
+      for (let offset = 0; offset < wire.length; offset += 16)
+        frames.push(...decoder.push(wire.subarray(offset, offset + 16)));
+      decoder.finish();
+      console.log(JSON.stringify({ frames: frames.length, bytes: frames[0]?.data.payload.length }));
+    `,
+    encoding: 'utf8', timeout: 10000, windowsHide: true, maxBuffer: 4096,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { frames: 1, bytes: 4 * 1024 * 1024 });
 });

@@ -12,6 +12,7 @@ export class NativeEventDecoder {
   private readonly decoder = new TextDecoder('utf-8', { fatal: true });
   private readonly maximumFrameBytes: number;
   private buffer = '';
+  private partialLineBytes = 0;
   private frameBytes = 0;
   private event: string | undefined;
   private id: string | undefined;
@@ -24,18 +25,27 @@ export class NativeEventDecoder {
   }
 
   push(chunk: Uint8Array): NativeEventFrame[] {
+    let decoded: string;
     try {
-      this.buffer += this.decoder.decode(chunk, { stream: true });
+      decoded = this.decoder.decode(chunk, { stream: true });
     } catch {
       throw new Error('INVALID_NATIVE_EVENT');
     }
     const frames: NativeEventFrame[] = [];
+    let offset = 0;
     for (;;) {
-      const newline = this.buffer.indexOf('\n');
+      // Search only newly decoded text. Rescanning/counting the accumulated
+      // partial line on every tiny chunk makes a valid frame quadratic.
+      const newline = decoded.indexOf('\n', offset);
+      const fragment = decoded.slice(offset, newline < 0 ? undefined : newline);
+      this.buffer += fragment;
+      this.partialLineBytes += Buffer.byteLength(fragment);
       if (newline < 0) break;
-      const rawLine = this.buffer.slice(0, newline);
-      this.buffer = this.buffer.slice(newline + 1);
-      this.frameBytes += Buffer.byteLength(rawLine) + 1;
+      const rawLine = this.buffer;
+      this.buffer = '';
+      this.frameBytes += this.partialLineBytes + 1;
+      this.partialLineBytes = 0;
+      offset = newline + 1;
       this.checkLimit(false);
       const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
       if (line.includes('\r') || line.includes('\0')) throw new Error('INVALID_NATIVE_EVENT');
@@ -81,7 +91,7 @@ export class NativeEventDecoder {
 
   private checkLimit(includePartialLine = true): void {
     if (
-      this.frameBytes + (includePartialLine ? Buffer.byteLength(this.buffer) : 0) >
+      this.frameBytes + (includePartialLine ? this.partialLineBytes : 0) >
       this.maximumFrameBytes
     )
       throw new Error('EVENT_FRAME_TOO_LARGE');
