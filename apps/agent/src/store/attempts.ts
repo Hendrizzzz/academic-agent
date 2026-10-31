@@ -76,20 +76,25 @@ export class WorkAttempts {
     });
   }
 
-  // Active -> WAITING_MODEL (a specific missing capability). Releases the attempt under its CAS and
-  // keeps every checkpoint; a later claim (beginAttempt) resumes the next safe step.
-  park(fence: AttemptFence, reason: string, nextAction: string) {
+  // Releases the current attempt under its CAS into a runnable/parked state, keeping every
+  // checkpoint. WAITING_MODEL = a specific missing capability; RETRYING = an engine-classified
+  // error (the next claim resumes the next safe step with a new attempt fence).
+  release(fence: AttemptFence, state: 'WAITING_MODEL' | 'RETRYING', reason: string, nextAction: string) {
     this.store.transaction(() => {
       this.store.guard(fence);
       const prior = this.store.getWork(fence.workId)!.state;
       const time = utcNow();
       const result = this.store.db
         .prepare(SQL.parkWork)
-        .run('WAITING_MODEL', reason, nextAction, time, fence.workId, fence.attemptId, fence.attemptSeq, fence.ownershipEpoch);
+        .run(state, reason, nextAction, time, fence.workId, fence.attemptId, fence.attemptSeq, fence.ownershipEpoch);
       if (Number(result.changes) !== 1) throw new Error('STALE_ATTEMPT');
       this.store.db.prepare(SQL.deactivateAttempts).run(time, fence.workId);
-      this.audit(fence.workId, prior, 'WAITING_MODEL', reason, fence.attemptId);
+      this.audit(fence.workId, prior, state, reason, fence.attemptId);
     });
+  }
+
+  park(fence: AttemptFence, reason: string, nextAction: string) {
+    this.release(fence, 'WAITING_MODEL', reason, nextAction);
   }
 
   // PREPARING -> VERIFYING under the current attempt CAS (the runner has a validated candidate).

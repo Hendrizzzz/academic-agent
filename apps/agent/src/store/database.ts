@@ -108,6 +108,10 @@ export class Store extends StoreConnection {
     return this.attempts.todayRows();
   }
 
+  release(fence: AttemptFence, state: 'WAITING_MODEL' | 'RETRYING', reason: string, nextAction: string) {
+    return this.attempts.release(fence, state, reason, nextAction);
+  }
+
   park(fence: AttemptFence, reason: string, nextAction: string) {
     return this.attempts.park(fence, reason, nextAction);
   }

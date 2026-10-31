@@ -259,3 +259,78 @@ test('real-render-evidence-drives-publication-readiness', renderer ? {} : { skip
     s.cleanup();
   }
 });
+
+// ---- injected filesystem faults (labelled injected, not real disk exhaustion) ----
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { mock } from 'node:test';
+
+function failing(method: 'writeFileSync' | 'renameSync', code: string, when: (path: string) => boolean) {
+  const original = fs[method] as (...args: any[]) => unknown;
+  mock.method(fs, method as never, ((...args: any[]) => {
+    if (when(String(args[0]))) throw Object.assign(new Error(`${code}: injected ${method}`), { code });
+    return original(...args);
+  }) as never);
+  syncBuiltinESMExports();
+  return () => {
+    mock.restoreAll();
+    syncBuiltinESMExports();
+  };
+}
+
+test('disk-full-and-access-denied-during-publication-keep-the-prior-version', async () => {
+  const s = await setup();
+  try {
+    s.store.beginVerification(s.fence);
+    const first = s.publish();
+    assert.equal(first.status, 'PUBLISHED');
+    if (first.status !== 'PUBLISHED') return;
+    s.store.db.prepare("UPDATE work_orders SET state='READY_TO_PREPARE' WHERE id=?").run(s.work.id);
+    const fence = s.store.beginAttempt(s.work.id);
+    s.store.beginVerification(fence);
+    const revised = await generateDocx({ markdown: content, title: 'Format comparison v2', references: referenceFile.references });
+    const path = join(s.root, 'candidate-v2.docx');
+    writeFileSync(path, revised.docx);
+    const hash = sha(revised.docx);
+    const base = {
+      fence,
+      stagingPath: path,
+      sha256: hash,
+      expectedRequirementRevisionId: 'synthetic-report-v1',
+      report: verifyArtifact(verifyRequest({ candidateHash: hash })),
+      priorArtifactId: first.artifactId,
+    };
+    const intact = () => {
+      assert.equal(sha(readFileSync(first.path)), s.candidateHash);
+      assert.equal(s.store.latestArtifact(s.work.id)?.id, first.artifactId);
+      assert.equal(s.store.artifacts(s.work.id).length, 1);
+      assert.equal(s.store.verificationReport(first.artifactId)?.sha256, first.reportSha256);
+      assert.equal(s.store.getWork(s.work.id)?.state, 'VERIFYING');
+    };
+    // Disk full while staging the new candidate bytes.
+    let restore = failing('writeFileSync', 'ENOSPC', (target) => target.includes(join(s.root, 'candidates')));
+    try {
+      assert.throws(() => publishCandidate(s.store, base as never), /ENOSPC/);
+    } finally {
+      restore();
+    }
+    intact();
+    // Access denied while moving the staged candidate into place (inside the publication transaction).
+    restore = failing('renameSync', 'EACCES', (target) => target.includes(join(s.root, 'candidates')));
+    try {
+      assert.throws(() => publishCandidate(s.store, base as never), /EACCES/);
+    } finally {
+      restore();
+    }
+    intact();
+    // Faults cleared: the same attempt publishes the new version, chained to the preserved one.
+    const reconciled = s.store.reconcile();
+    assert.ok(reconciled.quarantined + reconciled.orphans >= 1);
+    const second = publishCandidate(s.store, base as never);
+    assert.equal(second.status, 'PUBLISHED');
+    assert.equal(s.store.artifacts(s.work.id).length, 2);
+    assert.equal(sha(readFileSync(first.path)), s.candidateHash);
+  } finally {
+    s.cleanup();
+  }
+});

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../../apps/agent/src/store/database.ts';
@@ -93,8 +93,10 @@ test('crash-before-db-commit-reconciles', needsRenderer, async () => {
   try {
     // The engine dies after the artifact file moved but before the database commit completes.
     s.store.db.exec("CREATE TRIGGER die_at_commit BEFORE INSERT ON verification_reports BEGIN SELECT RAISE(ABORT,'INJECTED_CRASH'); END;");
-    await assert.rejects(prepareArtifact(s.request()), /INJECTED_CRASH/);
-    assert.equal(s.store.getWork(s.work.id)?.state, 'VERIFYING');
+    const crashed = await prepareArtifact(s.request());
+    // The engine survives the commit failure: it releases the attempt (no stuck VERIFYING) and reports the code.
+    assert.deepEqual(crashed, { status: 'VERIFICATION_ERROR', code: 'INJECTED_CRASH' });
+    assert.equal(s.store.getWork(s.work.id)?.state, 'RETRYING');
     assert.equal(s.store.artifacts(s.work.id).length, 0);
     const callsBefore = s.calls.length;
     // New process: fence the interrupted attempt, reconcile the journal, retain the bytes.
@@ -114,7 +116,7 @@ test('crash-before-db-commit-reconciles', needsRenderer, async () => {
     assert.equal(s.calls.length, callsBefore, 'no section is regenerated');
     assert.equal(outcome.artifact.readiness, 'PREPARED_PRIVATE');
     assert.equal(store.artifacts(s.work.id).length, 1);
-    assert.equal(store.getWork(s.work.id)?.attempt_seq, 3);
+    assert.equal(store.getWork(s.work.id)?.attempt_seq, 2);
     assert.equal(sha(readFileSync(outcome.artifact.path)), outcome.artifact.sha256);
   } finally {
     s.cleanup();
@@ -250,6 +252,31 @@ test('renderer-unavailable-publishes-an-unknown-draft-never-prepared', async () 
     assert.ok(outcome.report.unresolved.includes('render'));
     assert.match(outcome.report.render[0].detail, /RENDER_FAILED/);
     assert.equal(s.store.getWork(s.work.id)?.state, 'DRAFT_INCOMPLETE');
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('verification-error-releases-the-attempt-and-resumes-without-regeneration', needsRenderer, async () => {
+  const s = setup();
+  try {
+    // The scratch directory cannot be created (its parent is a regular file): an unexpected error after VERIFYING began.
+    const blocker = join(s.renderDirectory, 'a-regular-file');
+    writeFileSync(blocker, 'x');
+    const failed = await prepareArtifact(s.request({ renderDirectory: join(blocker, 'scratch') }));
+    assert.equal(failed.status, 'VERIFICATION_ERROR');
+    const generated = s.calls.length;
+    assert.equal(generated, 5);
+    // The attempt was released under its fence: runnable again, nothing stuck in VERIFYING, nothing published.
+    const work = s.store.getWork(s.work.id)!;
+    assert.equal(work.state, 'RETRYING');
+    assert.equal(work.current_attempt_id, null);
+    assert.equal(work.next_action, 'RETRY_VERIFICATION');
+    assert.equal(s.store.artifacts(s.work.id).length, 0);
+    const outcome = await prepareArtifact(s.request());
+    assert.equal(outcome.status, 'PUBLISHED');
+    assert.equal(s.calls.length, generated, 'verification retry regenerates no section');
+    assert.equal(s.store.getWork(s.work.id)?.state, 'PREPARED_PRIVATE');
   } finally {
     s.cleanup();
   }

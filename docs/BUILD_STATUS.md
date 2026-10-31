@@ -346,3 +346,10 @@ artifact: version/hash, both genuine rendered pages, checks and disclosed gaps, 
 UNCONNECTED. `npm run test:e2e -- tests/e2e/first-artifact.test.ts` 6 pass; full suites **94 unit / 122 integration**, typecheck, build pass.
 The artifact content comes from a mock worker over a synthetic fixture; no live model, account, sign-in or school access. No restart-supervision
 loop or Needs-you/Upcoming views yet.
+
+## M1-07 additions: verification-error release and injected publication faults — 2026-11-01 (mock worker; real render)
+
+An unexpected error after VERIFYING began now releases the attempt to RETRYING under its fence (no stuck claim; a retry regenerates no section),
+and injected ENOSPC/EACCES during publication keep the prior immutable version with the attempt still valid. Full suites **94 unit / 124 integration**
+pass, typecheck and build pass. Injected faults are labelled injected, not real disk exhaustion. Different-family review prompt for M1-04 to M1-07 is
+`docs/implementation/reviews/M1-04-07-codex-review-prompt.md`. M1 remains incomplete until a real free-model run passes eligibility.

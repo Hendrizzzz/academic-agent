@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import type { AttemptFence } from '../../../../packages/contracts/src/index.ts';
 import { candidateContextFromPacket } from '../documents/candidate-context.ts';
 import { candidateStore, loadCandidate } from '../documents/candidate-io.ts';
 import { runCandidate } from '../workers/opencode/runner.ts';
@@ -52,7 +53,8 @@ export type PrepareOutcome =
       render: ValidationReport | undefined;
       previews: PreviewManifest | undefined;
     }
-  | { status: 'PUBLISH_CONFLICT'; conflict: PublishConflict };
+  | { status: 'PUBLISH_CONFLICT'; conflict: PublishConflict }
+  | { status: 'VERIFICATION_ERROR'; code: string };
 
 export async function prepareArtifact(request: PrepareRequest): Promise<PrepareOutcome> {
   const run = await runCandidate(request);
@@ -66,6 +68,22 @@ export async function prepareArtifact(request: PrepareRequest): Promise<PrepareO
       return { status: 'STALE_ATTEMPT', fence, completedSectionIds: run.completedSectionIds };
     throw error;
   }
+  try {
+    return await verifyAndPublish(request, fence);
+  } catch (error) {
+    // An unexpected error must not leave the work claimed in VERIFYING: release it under its fence.
+    const code = /^[A-Z_]{3,64}$/.test((error as Error).message) ? (error as Error).message : 'VERIFICATION_FAILED';
+    try {
+      store.release(fence, 'RETRYING', code, 'RETRY_VERIFICATION');
+    } catch {
+      // already fenced (takeover/restart): nothing left to release
+    }
+    return { status: 'VERIFICATION_ERROR', code };
+  }
+}
+
+async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): Promise<PrepareOutcome> {
+  const { store, workId } = request;
   const context = candidateContextFromPacket(request.packet, request.plan, request.packetSource ?? 'LIVE_METADATA');
   const state = loadCandidate(candidateStore(request.profileRoot, workId), context);
   if (!state || !state.complete) throw new Error('CANDIDATE_INCOMPLETE_CHECKPOINT');
