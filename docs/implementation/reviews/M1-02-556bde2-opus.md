@@ -194,3 +194,15 @@ partial-line byte count replace repeated whole-line scanning/counting.
 Full 87 unit/65 integration, typecheck/build/freeze/diff and pinned native probe
 pass. T7 lead-fixed, independent acceptance pending. T5/T6/T8 and forward
 credential/tree/cleanup obligations remain open. No new Opus invocation.
+
+### T5 lead correction — 2026-10-31
+
+Source `e16bd33f5beaec7ee4056c21579e0a0ccdbf04f3`: persistent process/pipe error
+listeners, greeting bound before concatenation, explicit post-greeting stdout
+failure and bounded stderr drain. Observer failures revoke the owned handle and
+request shutdown. Four real-child IO cases pass, including injected repeated
+errors on the actual child and pipe emitters; not a native-crash/tree proof.
+Full 87 unit/69 integration, typecheck/build/freeze/diff and actual pinned native
+probe pass. First RED was missing new observer module; no broader reproduction
+claim. T5 lead-fixed pending independent acceptance. T6/T8 and forward lifecycle
+obligations remain. No new review invocation or live eligibility enabled.
