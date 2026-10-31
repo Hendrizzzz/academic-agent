@@ -16,6 +16,8 @@ import { directLoopbackGet, directProbePost } from './loopback.ts';
 import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
 import type { ProbePostOperation } from './protocol-requests.ts';
 import { observeServerOutput } from './server-output.ts';
+import { injectionEnvironment } from './onboarding.ts';
+import type { ProviderInjection } from './onboarding.ts';
 export { listenerOwnedBy } from './listeners.ts';
 
 export interface PrivateServer {
@@ -217,6 +219,7 @@ async function readJson(response: Response): Promise<unknown> {
 export async function startPrivateServer(
   runtime: PrivateRuntime,
   executable: ExecutableIdentity,
+  injection?: ProviderInjection,
 ): Promise<PrivateServer> {
   assertPrivateExecutable(runtime, executable);
   if (runtimeServers.has(runtime.profileId)) throw new Error('PRIVATE_SERVER_ALREADY_RUNNING');
@@ -225,13 +228,17 @@ export async function startPrivateServer(
   if (!safeGeneratedConfiguration(expectedConfiguration, runtime.root))
     throw new Error('GENERATED_RUNTIME_CONFIG_REQUIRED');
   const password = randomBytes(32).toString('base64url');
-  const environment = { ...runtime.environment, OPENCODE_SERVER_PASSWORD: password };
+  // The only route for a provider credential: a DPAPI-unsealed, single-use handle
+  // issued for this exact runtime. Nothing is inherited from the engine environment.
+  const injected = injection ? injectionEnvironment(injection, runtime) : {};
+  const environment = { ...runtime.environment, ...injected, OPENCODE_SERVER_PASSWORD: password };
   const child = spawn(
     executable.path,
     ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0'],
     { env: environment, cwd: runtime.root, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
   );
   delete (environment as NodeJS.ProcessEnv).OPENCODE_SERVER_PASSWORD;
+  for (const name of Object.keys(injected)) delete (environment as NodeJS.ProcessEnv)[name];
   let settleGreeting: (text: string) => void = () => {};
   let failGreeting: (error: Error) => void = () => {};
   const greeting = new Promise<string>((resolveGreeting, rejectGreeting) => {

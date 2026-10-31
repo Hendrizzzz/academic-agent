@@ -24,6 +24,7 @@ import {
   safeGeneratedConfiguration,
   isLegacyBootstrapConfiguration,
 } from './startup.ts';
+export { assertNoRuntimeAuthentication } from './startup.ts';
 import { renameWithRetry } from '../../store/files.ts';
 
 export interface PrivateRuntime {

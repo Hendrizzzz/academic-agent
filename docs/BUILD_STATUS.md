@@ -267,3 +267,18 @@ No blanket all-repository-tests-green or native Superpowers activation claim.
 Next task is M1-02: address R4 before adding its runtime tree, then private runtime,
 catalog-closure/cost gates and DPAPI. R4–R10 remain owned later-task follow-ups.
 No owner decision or M1-01 blocker remains; no product inference or school action.
+
+## M1-02 isolated provider onboarding mechanism — 2026-11-01 (mock/local; LIVE_BLOCKED)
+
+Adds `apps/agent/src/workers/opencode/onboarding.ts`: explicit single-use, opaque
+owner authorization (provider, account label, terms URL, dated billing declaration),
+DPAPI-sealed credential under `<profile>/secrets/` (outside `opencode-runtime/`),
+non-secret reference record, and a single-use injection handle consumed only by
+`startPrivateServer` (`OPENCODE_API_KEY`, verified in pinned upstream
+`packages/ai/src/providers/opencode.ts:20`). A pre-existing `auth.json` in the runtime
+data tree now refuses startup (`UNVERIFIED_RUNTIME_AUTH`). Verified with synthetic
+sentinels only: 6 new integration cases (`tests/integration/provider-onboarding.test.ts`);
+full suites **88 unit / 75 integration**, typecheck, spec-freeze (5 files), diff check pass.
+Not verified: any live provider connection, account billing state, free-model access
+under a key, catalog closure (still false), other-user DPAPI. No sign-in, payment,
+inference or school access occurred. Owner account step requested; see task note.

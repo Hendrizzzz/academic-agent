@@ -274,6 +274,19 @@ function present(path: string): boolean {
   }
 }
 
+// The runtime's own credential store must come only from onboarding (an injected,
+// DPAPI-held key). A pre-existing OpenCode auth store in the private data tree is a
+// copied or foreign credential and is refused before any native launch.
+export function assertNoRuntimeAuthentication(runtime: {
+  environment: Readonly<NodeJS.ProcessEnv>;
+}): void {
+  const data = runtime.environment.XDG_DATA_HOME;
+  if (!data) throw new Error('UNVERIFIED_RUNTIME_AUTH');
+  for (const directory of [data, join(data, 'opencode')])
+    for (const name of ['auth.json', 'mcp-auth.json'])
+      if (present(join(directory, name))) throw new Error('UNVERIFIED_RUNTIME_AUTH');
+}
+
 export function assertStartupFiles(
   runtime: { root: string; configPath: string; environment: Readonly<NodeJS.ProcessEnv> },
   expectedHash: string,
@@ -296,4 +309,5 @@ export function assertStartupFiles(
   }
   if (runtime.environment.ProgramData && present(join(runtime.environment.ProgramData, 'opencode')))
     throw new Error('UNVERIFIED_SYSTEM_CONFIG');
+  assertNoRuntimeAuthentication(runtime);
 }
