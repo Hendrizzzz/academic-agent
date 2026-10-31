@@ -203,3 +203,38 @@ test('revision-sibling-order', async () => {
     own.cleanup();
   }
 });
+
+test('engine-crash-is-supervised-and-recovers', async () => {
+  const own = await seeded();
+  own.store.close();
+  await startEngine(own.root);
+  const { app, page } = await launchApp(own.root);
+  const oldPid = (JSON.parse(readFileSync(join(own.root, 'endpoint.json'), 'utf8')) as { pid: number }).pid;
+  let newPid: number | undefined;
+  try {
+    await expect(page.getByTestId('work-item')).toHaveCount(1);
+    // The engine dies underneath the running app (hard kill, no graceful stop).
+    process.kill(oldPid);
+    // Main re-attaches or restarts it on the next request; the window recovers on its own with the same persisted artifact.
+    await expect(async () => {
+      const pid = (JSON.parse(readFileSync(join(own.root, 'endpoint.json'), 'utf8')) as { pid: number }).pid;
+      expect(pid).not.toBe(oldPid);
+      newPid = pid;
+      await expect(page.getByTestId('work-item')).toHaveCount(1);
+      await expect(page.getByTestId('engine-error')).toHaveCount(0);
+    }).toPass({ timeout: 60_000, intervals: [1000, 2000, 3000] });
+    await page.getByTestId('work-item').getByRole('button').click();
+    await expect(page.getByTestId('artifact-hash')).toHaveText(own.outcome.artifact.sha256);
+  } finally {
+    app.process().kill();
+    for (const pid of [oldPid, newPid]) {
+      try {
+        if (pid) process.kill(pid);
+      } catch {
+        // already gone
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    own.cleanup();
+  }
+});

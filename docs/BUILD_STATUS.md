@@ -353,3 +353,8 @@ An unexpected error after VERIFYING began now releases the attempt to RETRYING u
 and injected ENOSPC/EACCES during publication keep the prior immutable version with the attempt still valid. Full suites **94 unit / 124 integration**
 pass, typecheck and build pass. Injected faults are labelled injected, not real disk exhaustion. Different-family review prompt for M1-04 to M1-07 is
 `docs/implementation/reviews/M1-04-07-codex-review-prompt.md`. M1 remains incomplete until a real free-model run passes eligibility.
+
+## M1-06 supervision case — 2026-11-01
+
+`engine-crash-is-supervised-and-recovers` (e2e): a hard-killed engine is restarted/re-attached by the running app and the window shows the same persisted
+artifact. 7 e2e cases pass. No tray; real run artifact still pending the account.
