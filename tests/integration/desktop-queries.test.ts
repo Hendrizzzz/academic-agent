@@ -2,74 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { Store } from '../../apps/agent/src/store/database.ts';
-import { profileLocation, secureProfile } from '../../apps/agent/src/transport/profile.ts';
-import { prepareArtifact } from '../../apps/agent/src/artifacts/pipeline.ts';
-import { discoverRenderer } from '../../apps/agent/src/artifacts/render.ts';
 import { handleQuery } from '../../apps/agent/src/transport/queries.ts';
 import { EngineClient } from '../../apps/desktop/electron/engine-client.ts';
-import { packetFixture, references } from '../fixtures/opencode/candidate-packet.ts';
-import { frozen, supportedReviews } from '../fixtures/artifacts/verification.ts';
-
-// A real persisted artifact: mock section worker text (synthetic fixture), real LibreOffice
-// render, real page images, production store/verifier/publisher. Queried both directly and
-// through the engine process the desktop attaches to.
-
-let renderer: ReturnType<typeof discoverRenderer> | undefined;
-try {
-  renderer = discoverRenderer();
-} catch {
-  renderer = undefined;
-}
-const needsRenderer = renderer ? {} : { skip: 'RENDERER_UNAVAILABLE: LibreOffice not detected' };
-
-async function seeded() {
-  const root = mkdtempSync(join(tmpdir(), 'academic-desktop-'));
-  const location = profileLocation(root);
-  secureProfile(location.root);
-  const store = new Store(location.root, location.profileId);
-  store.createProject('project');
-  store.createRevision('project', 'synthetic-report-v1');
-  const work = store.enqueueWork('project', 'synthetic-report-v1');
-  const f = packetFixture(work.id);
-  const answers = new Map<string, string>(f.sections.map((section: any) => [section.id, section.markdown]));
-  const outcome = await prepareArtifact({
-    store,
-    profileRoot: f.root,
-    workId: work.id,
-    route: f.route,
-    recheckRoute: () => f.route,
-    packet: f.packet,
-    packetSource: 'SANITIZED_FIXTURE',
-    plan: { requirementRevisionId: 'synthetic-report-v1', outline: f.outline },
-    worker: { generateSection: async (request) => ({ markdown: answers.get(request.sectionId)!, references }) },
-    title: 'Format comparison',
-    criteria: frozen,
-    wordBand: { min: 900, max: 1100 },
-    requiredTables: [{ sectionId: 'comparison', minBodyRows: 3 }],
-    reviewer: async () => supportedReviews(),
-    renderDirectory: join(root, 'render-scratch'),
-  });
-  assert.equal(outcome.status, 'PUBLISHED');
-  if (outcome.status !== 'PUBLISHED') throw new Error('seed failed');
-  return {
-    root: location.root,
-    work,
-    store,
-    outcome,
-    f,
-    cleanup() {
-      store.close();
-      rmSync(root, { recursive: true, force: true });
-      f.dispose();
-    },
-  };
-}
+import { needsRenderer, seeded } from '../fixtures/desktop/seed.ts';
 
 test('real-persisted-queries-resolve-the-published-artifact-and-its-render', needsRenderer, async () => {
   const s = await seeded();

@@ -338,3 +338,11 @@ Identifier-only engine queries and version-guarded commands, page-image previews
 (migration 005), and the desktop client half of the authenticated handshake. Verified with a real persisted artifact (mock worker text, real
 LibreOffice render) through the real engine process: **94 unit / 121 integration** pass, typecheck and build pass. The Electron shell, React UI and
 Playwright e2e do **not** exist yet; nothing in the desktop is claimed as running. No inference, sign-in or school access.
+
+## M1-06 desktop shell, UI and e2e — 2026-11-01 (real local persisted artifact; no model)
+
+Electron 45.1.0 app (main/preload/narrow IPC, React Today/Folio) attaches to the independent detached engine and shows a real persisted
+artifact: version/hash, both genuine rendered pages, checks and disclosed gaps, optional review, revision requests, model access
+UNCONNECTED. `npm run test:e2e -- tests/e2e/first-artifact.test.ts` 6 pass; full suites **94 unit / 122 integration**, typecheck, build pass.
+The artifact content comes from a mock worker over a synthetic fixture; no live model, account, sign-in or school access. No restart-supervision
+loop or Needs-you/Upcoming views yet.

@@ -1,0 +1,17 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { AcademicApi } from './ipc.ts';
+
+// Narrow, fixed surface. Every call is an invoke on a named channel; nothing generic is exposed.
+const api: AcademicApi = {
+  todayList: () => ipcRenderer.invoke('today:list', {}),
+  folioGet: (workId) => ipcRenderer.invoke('folio:get', { workId }),
+  preview: (artifactId, page) => ipcRenderer.invoke('artifact:preview', { artifactId, page }),
+  openArtifact: (artifactId) => ipcRenderer.invoke('artifact:open', { artifactId }),
+  modelAccess: () => ipcRenderer.invoke('model:access', {}),
+  pause: (workId, expectedRecordVersion) => ipcRenderer.invoke('work:pause', { workId, expectedRecordVersion }),
+  resume: (workId, expectedRecordVersion) => ipcRenderer.invoke('work:resume', { workId, expectedRecordVersion }),
+  abort: (workId, expectedRecordVersion) => ipcRenderer.invoke('work:abort', { workId, expectedRecordVersion }),
+  requestRevision: (workId, expectedRecordVersion, notes) =>
+    ipcRenderer.invoke('work:requestRevision', { workId, expectedRecordVersion, notes }),
+};
+contextBridge.exposeInMainWorld('academic', Object.freeze(api));

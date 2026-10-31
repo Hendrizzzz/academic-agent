@@ -50,3 +50,7 @@ Thumbs.db
 /coursework/
 /user-data/
 /generated/
+
+# Playwright
+test-results/
+playwright-report/

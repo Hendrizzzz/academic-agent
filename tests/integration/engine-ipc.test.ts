@@ -417,3 +417,29 @@ test('renderer-cannot-open-arbitrary-path', async () => {
     });
   } finally { client.close(); await engine.stop(); rmSync(root, { recursive: true, force: true }); }
 });
+
+test('ensure-engine-starts-a-detached-engine-when-none-is-listening', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  let client: EngineClient | undefined;
+  try {
+    const started = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
+    client = started.client;
+    assert.equal(started.started, true);
+    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    // It is a separate process that outlives this client.
+    assert.notEqual(client.pid, process.pid);
+    const pid = client.pid;
+    client.close();
+    await delay(300);
+    assert.doesNotThrow(() => process.kill(pid, 0));
+    const again = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
+    assert.equal(again.started, false);
+    assert.equal(again.client.pid, pid);
+    await again.client.request({ op: 'engine.stop' }).catch(() => undefined);
+    again.client.close();
+    for (let i = 0; i < 60; i++) { try { process.kill(pid, 0); await delay(100); } catch { break; } }
+  } finally {
+    client?.close();
+    for (let i = 0; i < 8; i++) { try { rmSync(root, { recursive: true, force: true }); break; } catch { await delay(300); } }
+  }
+});
