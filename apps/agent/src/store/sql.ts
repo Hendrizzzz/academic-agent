@@ -304,6 +304,31 @@ export const SQL = {
       AND ownership_epoch=?
       AND state='PREPARING'
   `,
+  selectTodayRows: `
+    SELECT w.id, w.project_id, w.requirement_revision_id, w.action, w.state, w.reason, w.next_action,
+           w.attempt_seq, w.ownership_epoch, w.updated_at,
+           a.id AS artifact_id, a.readiness AS readiness, a.sha256 AS artifact_sha256
+    FROM work_orders w
+    LEFT JOIN artifacts a ON a.id = (
+      SELECT id FROM artifacts
+      WHERE work_id=w.id AND profile_id=w.profile_id AND integrity_status='VERIFIED'
+      ORDER BY rowid DESC LIMIT 1)
+    WHERE w.profile_id=?
+    ORDER BY w.created_at, w.rowid
+  `,
+  resumePaused: `
+    UPDATE work_orders
+    SET state='RETRYING', reason='USER_RESUME', next_action='REVALIDATE_AND_RETRY',
+        updated_at=?, record_version=record_version+1
+    WHERE id=? AND state='PAUSED' AND current_attempt_id IS NULL
+  `,
+  insertRevisionRequest: `
+    INSERT INTO revision_requests (id, work_id, source_work_id, parent_artifact_id, notes, profile_id, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `,
+  selectRevisionRequest: `
+    SELECT * FROM revision_requests WHERE work_id=? AND profile_id=?
+  `,
   parkWork: `
     UPDATE work_orders
     SET state=?,

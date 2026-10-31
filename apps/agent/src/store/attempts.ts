@@ -178,13 +178,19 @@ export class WorkAttempts {
     });
   }
 
-  private endAttempt(workId: string, takeover: boolean, interruptionReason = 'PROCESS_RESTART') {
+  private endAttempt(
+    workId: string,
+    takeover: boolean,
+    interruptionReason = 'PROCESS_RESTART',
+    terminal?: 'CANCELLED',
+  ) {
     const work = this.store.getWork(workId);
     if (!work) throw new Error('NOT_FOUND');
     if (takeover && work.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
+    if (terminal && work.state === 'PREPARED_PRIVATE') throw new Error('INVALID_TRANSITION');
     const shouldRetry = ['PREPARING', 'VERIFYING'].includes(work.state);
-    const nextState = takeover ? 'PAUSED' : shouldRetry ? 'RETRYING' : work.state,
-      reason = takeover ? 'USER_TAKEOVER' : interruptionReason;
+    const nextState = terminal ?? (takeover ? 'PAUSED' : shouldRetry ? 'RETRYING' : work.state),
+      reason = terminal ? 'USER_CANCEL' : takeover ? 'USER_TAKEOVER' : interruptionReason;
     const time = utcNow();
     const sequence =
       Math.max(
@@ -195,11 +201,11 @@ export class WorkAttempts {
     this.store.db
       .prepare(SQL.endAttempt)
       .run(
-        takeover ? 1 : 0,
+        takeover || terminal ? 1 : 0,
         sequence,
         nextState,
         reason,
-        takeover ? 'WAIT_FOR_HAND_BACK' : shouldRetry ? 'REVALIDATE_AND_RETRY' : work.next_action,
+        terminal ? null : takeover ? 'WAIT_FOR_HAND_BACK' : shouldRetry ? 'REVALIDATE_AND_RETRY' : work.next_action,
         work.state === 'PAUSED' ? work.resume_state : work.state,
         time,
         workId,
@@ -209,6 +215,61 @@ export class WorkAttempts {
 
   takeOver(workId: string) {
     this.store.transaction(() => this.endAttempt(workId, true));
+  }
+
+  // User controls (M1-06). pause = takeover fencing; resume only makes the work runnable (a new
+  // attempt still needs the route/packet gates); abort fences and retains every record.
+  pause(workId: string) {
+    this.store.transaction(() => {
+      if (this.store.getWork(workId)?.state === 'PAUSED') throw new Error('INVALID_TRANSITION');
+      this.endAttempt(workId, true);
+    });
+  }
+
+  resume(workId: string) {
+    this.store.transaction(() => {
+      const result = this.store.db.prepare(SQL.resumePaused).run(utcNow(), workId);
+      if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
+      this.audit(workId, 'PAUSED', 'RETRYING', 'USER_RESUME', null);
+    });
+  }
+
+  abort(workId: string) {
+    this.store.transaction(() => this.endAttempt(workId, true, 'USER_CANCEL', 'CANCELLED'));
+  }
+
+  // A revision request is a new sibling order on the current requirement revision.
+  requestRevision(sourceWorkId: string, notes: unknown) {
+    if (typeof notes !== 'string' || notes.trim().length < 1 || notes.length > 5000)
+      throw new Error('INVALID_REQUEST');
+    return this.store.transaction(() => {
+      const source = this.store.getWork(sourceWorkId);
+      if (!source) throw new Error('NOT_FOUND');
+      const created = this.enqueueWork(
+        source.project_id,
+        source.requirement_revision_id,
+        `revise-${randomUUID().slice(0, 8)}`,
+      );
+      const parent = this.store.latestArtifact(sourceWorkId);
+      this.store.db
+        .prepare(SQL.insertRevisionRequest)
+        .run(randomUUID(), created.id, sourceWorkId, parent?.id ?? null, notes, this.store.profileId, utcNow());
+      return created;
+    });
+  }
+
+  revisionNotes(workId: string) {
+    return this.store.db.prepare(SQL.selectRevisionRequest).get(workId, this.store.profileId) as unknown as
+      | { notes: string; source_work_id: string; parent_artifact_id: string | null; created_at: string }
+      | undefined;
+  }
+
+  todayRows() {
+    return this.store.db.prepare(SQL.selectTodayRows).all(this.store.profileId) as unknown as (WorkRow & {
+      artifact_id: string | null;
+      readiness: string | null;
+      artifact_sha256: string | null;
+    })[];
   }
 
   checkpoint(fence: AttemptFence, payload: unknown) {

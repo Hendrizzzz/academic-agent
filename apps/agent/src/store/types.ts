@@ -14,6 +14,8 @@ export interface WorkRow {
   retry_at: string | null;
   resume_state: WorkOrderState | null;
   next_action: string | null;
+  action: string;
+  reason: string | null;
 }
 export interface ArtifactRow {
   id: string;

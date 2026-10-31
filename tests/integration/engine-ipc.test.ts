@@ -11,7 +11,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { listenPipe } from '../../apps/agent/src/transport/pipe-server.ts';
 
-interface EndpointRecord { version: number; endpoint: string; profileId: string; launchId: string; token: string; expiresAt: string }
+interface EndpointRecord { version: number; pid: number; endpoint: string; profileId: string; launchId: string; token: string; expiresAt: string }
 const main = process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT
   ? new URL('apps/agent/src/main.ts', new URL('file:///' + process.env.ACADEMIC_AGENT_TEST_STAGE_ROOT.replaceAll('\\', '/') + '/'))
   : new URL('../../apps/agent/src/main.ts', import.meta.url);
@@ -161,7 +161,7 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
     const status = await call('ping');
-    assert.equal(status.schemaVersion, 4); assert.equal(status.journalMode, 'wal');
+    assert.equal(status.schemaVersion, 5); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
@@ -337,4 +337,83 @@ test('expired-engine-fences-work-exits-and-releases-singleton-for-relaunch', { t
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
   } finally { c.socket.destroy(); await engine.stop().catch(() => engine.crash()); rmSync(root, { recursive: true, force: true }); }
+});
+
+// ---- M1-06: desktop client half of the handshake and renderer-safe queries ----
+import { EngineClient, ensureEngine } from '../../apps/desktop/electron/engine-client.ts';
+
+test('main-attaches-to-running-engine', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  try {
+    const attached = await EngineClient.attach(root);
+    assert.equal(attached.pid, engine.record.pid);
+    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    // ensureEngine reuses the listening engine and never starts a second one.
+    const again = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
+    assert.equal(again.started, false);
+    assert.equal(again.client.pid, engine.record.pid);
+    // The engine, not the client, owns the lifecycle: closing the client leaves it running.
+    attached.close();
+    again.client.close();
+    await delay(200);
+    assert.equal(engine.child.exitCode, null);
+    const reattached = await EngineClient.attach(root);
+    assert.deepEqual(await reattached.request({ op: 'today.list' }), { items: [] });
+    reattached.close();
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('prebound-pipe-not-trusted', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const hash = createHash('sha256').update(realpathSync.native(resolve(root)).toLowerCase()).digest('hex');
+  const endpoint = '\\\\.\\pipe\\academic-agent-' + hash;
+  const received: string[] = [];
+  // An impostor owns the pipe and a copied endpoint record with a different token.
+  const server = createServer(socket => {
+    socket.on('data', b => {
+      received.push(String(b));
+      if (received.length === 1) socket.write(JSON.stringify({ type: 'challenge', serverNonce: 'a'.repeat(64), proof: 'b'.repeat(64) }) + '\n');
+    });
+    socket.on('error', () => {});
+  });
+  server.listen(endpoint);
+  await once(server, 'listening');
+  const record = { version: 1, profileId: 'impostor-profile', launchId: randomBytes(16).toString('hex'), endpoint, token: randomBytes(32).toString('hex'), issuedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 60000).toISOString(), pid: 4242 };
+  writeFileSync(join(root, 'endpoint.json'), JSON.stringify(record));
+  try {
+    await assert.rejects(EngineClient.attach(root, 1500), /SERVER_PROOF_INVALID/);
+    // The client proof (derived from the credential) was never sent to the impostor.
+    assert.equal(received.length, 1);
+    assert.match(received[0], /"hello"/);
+    assert.doesNotMatch(received.join(''), /authenticate/);
+    // A malformed or expired record is refused before any connection.
+    writeFileSync(join(root, 'endpoint.json'), JSON.stringify({ ...record, expiresAt: new Date(Date.now() - 1000).toISOString() }));
+    await assert.rejects(EngineClient.attach(root), /ENDPOINT_RECORD_INVALID/);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('renderer-cannot-open-arbitrary-path', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  const client = await EngineClient.attach(root);
+  const unknown = '00000000-0000-4000-8000-000000000000';
+  try {
+    const hostile = ['..\\..\\secret.docx', 'C:\\Windows\\win.ini', '\\\\server\\share\\x', '/etc/passwd', 'file:///C:/x', '../x', unknown + '/../x', 123, null, { path: 'C:\\x' }];
+    for (const value of hostile) {
+      for (const op of ['artifact.preview', 'artifact.location'])
+        await assert.rejects(client.request({ op, artifactId: value, page: 1 }), /INVALID_REQUEST/, op + JSON.stringify(value));
+    }
+    // Well-formed but unknown identifiers resolve through the store only, so nothing exists to open.
+    await assert.rejects(client.request({ op: 'artifact.location', artifactId: unknown }), /NOT_FOUND/);
+    await assert.rejects(client.request({ op: 'artifact.preview', artifactId: unknown, page: 1 }), /NOT_FOUND/);
+    // Page and command fields are validated too; unknown operations are refused.
+    await assert.rejects(client.request({ op: 'artifact.preview', artifactId: unknown, page: '1' }), /INVALID_REQUEST/);
+    await assert.rejects(client.request({ op: 'shell.exec', command: 'calc' }), /INVALID_REQUEST/);
+    await assert.rejects(client.request({ op: 'work.pause', workId: 'missing' }), /INVALID_REQUEST/);
+    assert.deepEqual(await client.request({ op: 'model.access' }), {
+      connection: 'UNCONNECTED', freeRoute: 'NOT_VERIFIED', billing: 'UNKNOWN', dataTerms: 'UNKNOWN',
+      detail: 'No model provider is connected, so no model work can run. Work waits; nothing is faked.',
+    });
+  } finally { client.close(); await engine.stop(); rmSync(root, { recursive: true, force: true }); }
 });

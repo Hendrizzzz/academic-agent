@@ -24,7 +24,7 @@ test('migration-reopens-identical-ids', () => {
     const reopened = new Store(f.root, 'test-profile');
     assert.equal(reopened.getWork(order.id)?.id, order.id);
     assert.equal(reopened.getWork(order.id)?.requirement_revision_id, 'revision');
-    assert.equal(reopened.schemaVersion(), 4);
+    assert.equal(reopened.schemaVersion(), 5);
     reopened.close();
   } finally { f.cleanup(); }
 });
@@ -176,7 +176,7 @@ test('v1-upgrade-preserves-existing-checkpoint-and-fences-claims', () => {
   old.close();
   const upgraded = new Store(root, 'legacy');
   try {
-    assert.equal(upgraded.schemaVersion(), 4);
+    assert.equal(upgraded.schemaVersion(), 5);
     assert.equal(upgraded.getWork('w')?.current_attempt_id, 'a');
     assert.throws(() => upgraded.beginAttempt('w'), /ACTIVE_ATTEMPT/);
     assert.deepEqual(upgraded.getCheckpoint('c')?.data, { nextAction: 'write' });
@@ -200,7 +200,7 @@ test('v2-upgrade-preserves-existing-audit-events', () => {
   const before = old.prepare('SELECT * FROM events').get(); old.close();
   const next = new Store(root, 'legacy');
   try {
-    assert.equal(next.schemaVersion(), 4);
+    assert.equal(next.schemaVersion(), 5);
     assert.deepEqual(next.db.prepare('SELECT * FROM events WHERE id=?').get('e'), before);
     next.takeOver('w');
     assert.equal(next.db.prepare('SELECT COUNT(*) AS n FROM events').get()?.n, 2);

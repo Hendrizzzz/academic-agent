@@ -84,6 +84,30 @@ export class Store extends StoreConnection {
     return this.publication.publishCandidate(fence, bytes);
   }
 
+  pause(workId: string) {
+    return this.attempts.pause(workId);
+  }
+
+  resume(workId: string) {
+    return this.attempts.resume(workId);
+  }
+
+  abort(workId: string) {
+    return this.attempts.abort(workId);
+  }
+
+  requestRevision(sourceWorkId: string, notes: unknown) {
+    return this.attempts.requestRevision(sourceWorkId, notes);
+  }
+
+  revisionNotes(workId: string) {
+    return this.attempts.revisionNotes(workId);
+  }
+
+  todayRows() {
+    return this.attempts.todayRows();
+  }
+
   park(fence: AttemptFence, reason: string, nextAction: string) {
     return this.attempts.park(fence, reason, nextAction);
   }

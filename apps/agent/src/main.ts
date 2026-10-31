@@ -6,6 +6,7 @@ import { Store } from './store/database.ts';
 import { profileLocation, secureProfile, privacyFailureReason } from './transport/profile.ts';
 import { renameWithRetry } from './store/files.ts';
 import { listenPipe } from './transport/pipe-server.ts';
+import { handleQuery } from './transport/queries.ts';
 import type { EndpointRecord } from './transport/handshake.ts';
 import type { AttemptFence } from '../../../packages/contracts/src/index.ts';
 
@@ -19,7 +20,7 @@ function fence(value: unknown): AttemptFence {
   for (const key of ['attemptSeq', 'ownershipEpoch']) if (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0) throw new Error('INVALID_REQUEST');
   return { workId: string(f.workId), attemptId: string(f.attemptId), requirementRevisionId: string(f.requirementRevisionId), attemptSeq: Number(f.attemptSeq), ownershipEpoch: Number(f.ownershipEpoch) };
 }
-function dispatch(store: Store, value: unknown) {
+function dispatch(store: Store, profileRoot: string, value: unknown) {
   let id = '';
   try {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_REQUEST');
@@ -36,12 +37,16 @@ function dispatch(store: Store, value: unknown) {
         if (!r.payload || typeof r.payload !== 'object' || Array.isArray(r.payload)) throw new Error('INVALID_REQUEST');
         result = { id: store.checkpoint(fence(r.fence), r.payload) }; break;
       case 'checkpoint.get': result = store.getCheckpoint(string(r.checkpointId)) ?? null; break;
-      default: throw new Error('INVALID_REQUEST');
+      default: {
+        const answer = handleQuery(store, profileRoot, r);
+        if (answer === undefined) throw new Error('INVALID_REQUEST');
+        result = answer;
+      }
     }
     return { id, ok: true, result };
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
-    return { id, ok: false, error: ['INVALID_REQUEST', 'STALE_ATTEMPT', 'ACTIVE_ATTEMPT', 'INVALID_TRANSITION', 'NOT_FOUND', 'REVISION_SCOPE'].includes(code) ? code : 'STORE_OPERATION_FAILED' };
+    return { id, ok: false, error: ['INVALID_REQUEST', 'STALE_ATTEMPT', 'ACTIVE_ATTEMPT', 'INVALID_TRANSITION', 'NOT_FOUND', 'REVISION_SCOPE', 'STALE_COMMAND', 'PREVIEW_UNAVAILABLE'].includes(code) ? code : 'STORE_OPERATION_FAILED' };
   }
 }
 
@@ -85,7 +90,7 @@ async function main() {
       if (r.op === 'engine.stop' && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 256) {
         setImmediate(() => { void stop(); }); return { id: r.id, ok: true, result: { stopping: true } };
       }
-      const response = dispatch(store!, request);
+      const response = dispatch(store!, location.root, request);
       if (store!.closed) setImmediate(() => { void stop('STORE_UNAVAILABLE'); });
       return response;
     }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });
