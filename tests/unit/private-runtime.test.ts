@@ -76,6 +76,8 @@ test('private-runtime-roots-and-environment-exclude-global-auth-and-integrations
     assert.equal(runtime.environment.ANTHROPIC_API_KEY, undefined);
     assert.equal(runtime.environment.OPENAI_API_KEY, undefined);
     assert.equal(runtime.environment.OPENCODE_CONFIG_CONTENT, undefined);
+    assert.equal(runtime.environment.OPENCODE_CONFIG_PROJECT_DISABLE, '1');
+    assert.equal(runtime.environment.OPENCODE_DISABLE_CLAUDE_CODE, '1');
     assert.deepEqual(JSON.parse(readFileSync(runtime.configPath, 'utf8')).plugins, []);
     assert.equal(
       readFileSync(join(root, '.academic-agent-profile'), 'utf8'),

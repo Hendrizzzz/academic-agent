@@ -132,6 +132,10 @@ export function createPrivateRuntime(profileRoot: string): PrivateRuntime {
     OPENCODE_DB: join(paths.data, 'opencode.db'),
     OPENCODE_CONFIG: configPath,
     OPENCODE_CONFIG_DIR: paths.config,
+    // V2 compatibility skills are discovered separately from config.skills.
+    // Disable ancestor discovery and Claude compatibility at the CLI boundary.
+    OPENCODE_CONFIG_PROJECT_DISABLE: '1',
+    OPENCODE_DISABLE_CLAUDE_CODE: '1',
   });
   const runtime = Object.freeze({
     profileId: location.profileId,

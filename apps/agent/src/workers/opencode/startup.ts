@@ -280,6 +280,10 @@ export function assertStartupFiles(
 ): void {
   if (configurationHash(runtime.configPath) !== expectedHash)
     throw new Error('STARTUP_CONFIG_DRIFT');
+  const home = runtime.environment.HOME;
+  if (!home || resolve(home) !== resolve(join(runtime.root, 'home')) ||
+    ['.agents', '.claude'].some(name => present(join(home, name))))
+    throw new Error('UNVERIFIED_HOME_CONFIG');
   const configDirectory = dirname(runtime.configPath);
   if (readdirSync(configDirectory).some((name) => name !== 'opencode.json'))
     throw new Error('UNVERIFIED_CONFIG_DIRECTORY');

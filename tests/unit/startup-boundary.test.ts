@@ -76,6 +76,17 @@ test('config-directory-plugin-sentinel-is-refused-without-loading-code', (t) => 
   assert.throws(() => assertStartupConfiguration(runtime), /UNVERIFIED_CONFIG_DIRECTORY/);
 });
 
+test('private-home-compatibility-roots-are-refused-before-native-skill-loading', (t) => {
+  const runtime = fixture(t);
+  for (const name of ['.agents', '.claude']) {
+    const directory = join(runtime.environment.HOME!, name, 'skills', 'inert');
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'SKILL.md'), 'NONEXECUTABLE_SENTINEL');
+    assert.throws(() => assertStartupConfiguration(runtime), /UNVERIFIED_HOME_CONFIG/);
+    rmSync(join(runtime.environment.HOME!, name), { recursive: true });
+  }
+});
+
 test('ancestor-project-config-is-refused-before-any-plugin-can-load', (t) => {
   const runtime = fixture(t);
   writeFileSync(
