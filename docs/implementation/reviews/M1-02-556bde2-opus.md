@@ -206,3 +206,14 @@ Full 87 unit/69 integration, typecheck/build/freeze/diff and actual pinned nativ
 probe pass. First RED was missing new observer module; no broader reproduction
 claim. T5 lead-fixed pending independent acceptance. T6/T8 and forward lifecycle
 obligations remain. No new review invocation or live eligibility enabled.
+
+### F9 partial loader correction / owner stop — 2026-10-31
+
+Source `7c00574de273a264977bb032ef32b7463540df43`: official pinned loader discovery
+and compatibility plugin reveal .agents/.claude skill roots outside config.skills.
+Explicit project/Claude-discovery disable flags and private HOME-root refusal now
+pass actual RED→GREEN boundary tests. Full 88 unit/69 integration and remaining
+checks pass; native metadata/permission/SSE probe exits 0. Detailed source links,
+hash and limits are in runtime evidence. F9 stays open for actual skill discovery
+and complete cache reconciliation. No independent acceptance/new Opus invocation.
+Owner requested graceful stop; preserved work and task notes precede goal pause.

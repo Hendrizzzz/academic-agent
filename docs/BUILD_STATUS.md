@@ -1,7 +1,7 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified incremental implementation: `e16bd33f5beaec7ee4056c21579e0a0ccdbf04f3`
+Last verified incremental implementation: `7c00574de273a264977bb032ef32b7463540df43`
 (M1-02 corrections/M1-03 pure core, not task acceptance). M1-01 readability checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
 Owner-requested Store/transport readability follow-up complete, separately committed:
@@ -17,7 +17,7 @@ M1-03 sourced synthetic fixture is integrated; CandidateContent has 16 targeted
 cases and the scoped text packet broker has 13. Native worker boundaries remain
 unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
-application verification: **87 unit / 69 integration**, typecheck/build/freeze/diff
+application verification: **88 unit / 69 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
 enabled. Earlier correction review timed out; the latest transport review completed
 with REVISION_REQUIRED. [Findings](implementation/reviews/M1-02-556bde2-opus.md)
@@ -25,7 +25,8 @@ are recorded; no transport/task acceptance. Owner resumed the goal on 2026-10-31
 Lead transport fixes now have real dual-stack/proxy regressions and native stop/
 source-drift checks; remaining review findings and worker boundaries stay open.
 [Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
-The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.
+The owner goal is to finish M1-01 through M1-03. Owner requested graceful stop;
+checkpoint preserved for goal pause. Explicit resume is owner-pending. M1 is incomplete.
 Owned authenticated ephemeral native-server metadata and initial SSE framing now
 have actual no-inference proof; full permissions/audit/worker execution remain
 unfinished. [Runtime evidence](implementation/evidence/M1-02-runtime-2026-10-29.md).
@@ -39,6 +40,11 @@ about 0.2 seconds afterward. T5 now has persistent process/pipe error listeners,
 a bounded first greeting, rejection of later stdout and a private stderr budget;
 four real-child IO tests and the pinned native probe pass. Independent acceptance
 and other native-worker gates remain open.
+Pinned loader-source investigation identified separate compatibility-skill roots.
+Private launches now explicitly disable ancestor/Claude discovery and refuse
+private HOME compatibility roots before launch. Tests reproduced absent flags
+and missing refusal, then passed. Native metadata/permission/SSE probe passes;
+actual skill-discovery/cache reconciliation remains incomplete. See runtime evidence.
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |
