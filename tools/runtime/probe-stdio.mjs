@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { nativeListenerOwned } from '../../apps/agent/src/workers/opencode/listeners.ts';
+import { directLoopbackGet } from '../../apps/agent/src/workers/opencode/loopback.ts';
 import {
   createPrivateRuntime,
   inspectExecutable,
@@ -39,31 +41,12 @@ const greetingReady = new Promise((resolveGreeting) => {
 });
 
 function ownsListener(port) {
-  const systemRoot = process.env.SystemRoot;
-  if (!systemRoot || !Number.isSafeInteger(child?.pid)) return false;
-  // Native netstat avoids the slow PowerShell/CIM module startup. Inspect the
-  // OS-owned PID mapping, never infer ownership merely from a successful fetch.
-  const result = spawnSync(join(systemRoot, 'System32', 'netstat.exe'), ['-ano', '-p', 'tcp'], {
-    windowsHide: true,
-    timeout: 10000,
-    encoding: 'utf8',
-    maxBuffer: 1048576,
-  });
-  if (result.status !== 0) return false;
-  const listeners = result.stdout
-    .split(/\r?\n/)
-    .map((line) => line.trim().split(/\s+/))
-    .filter(
-      (fields) =>
-        fields.length === 5 &&
-        fields[0] === 'TCP' &&
-        fields[3] === 'LISTENING' &&
-        fields[1].endsWith(':' + port),
-    );
-  return (
-    listeners.length === 1 &&
-    listeners[0][1] === '127.0.0.1:' + port &&
-    Number(listeners[0][4]) === child.pid
+  return Boolean(
+    child &&
+      child.exitCode === null &&
+      child.signalCode === null &&
+      Number.isSafeInteger(child.pid) &&
+      nativeListenerOwned(port, child.pid),
   );
 }
 
@@ -172,12 +155,12 @@ try {
     const authorization =
       'Basic ' + Buffer.from(serverUsername + ':' + serverPassword).toString('base64');
     const request = async (headers) => {
-      const response = await fetch(new URL('/openapi.json', url), {
-        method: 'GET',
+      const response = await directLoopbackGet(
+        url.origin,
+        '/openapi.json',
         headers,
-        redirect: 'error',
-        signal: AbortSignal.timeout(5000),
-      });
+        AbortSignal.timeout(5000),
+      );
       const report = {
         status: response.status,
         corsOrigin: response.headers.get('access-control-allow-origin'),

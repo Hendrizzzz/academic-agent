@@ -161,8 +161,10 @@ export function normalizeConfiguration(value: unknown): Record<string, unknown> 
       if (!agent) throw new Error('UNVERIFIED_CONFIG');
       if (agent.model !== undefined) agent.model = modelReference(agent.model);
     }
-  // Observed v2.1.4 serialization elides only these empty collections. Nonempty
+  // Observed v2.1.4 serialization elides only these empty collections. An MCP
+  // object containing only empty servers is omitted as a whole. Nonempty
   // values remain in the digest; unrelated missing fields are never normalized.
+  if (!Object.hasOwn(configuration, 'mcp')) configuration.mcp = { servers: {} };
   const mcp = object(configuration.mcp),
     experimental = object(configuration.experimental);
   if (mcp && !Object.hasOwn(mcp, 'servers')) mcp.servers = {};

@@ -1,0 +1,98 @@
+import { Agent, request } from 'node:http';
+import { Readable } from 'node:stream';
+
+const paths = new Set([
+  '/openapi.json',
+  '/api/config',
+  '/api/model',
+  '/api/model/default',
+  '/api/provider',
+  '/api/agent',
+  '/api/event',
+]);
+
+export async function directLoopbackGet(
+  endpoint: string,
+  path: string,
+  headers: Record<string, string>,
+  signal: AbortSignal,
+): Promise<Response> {
+  let target: URL;
+  try {
+    target = new URL(endpoint);
+    if (
+      target.protocol !== 'http:' ||
+      target.hostname !== '127.0.0.1' ||
+      target.username ||
+      target.password ||
+      target.pathname !== '/' ||
+      target.search ||
+      target.hash ||
+      !target.port ||
+      target.port === '4096' ||
+      !paths.has(path) ||
+      Object.keys(headers).some(
+        (key) => !['authorization', 'origin', 'accept'].includes(key.toLowerCase()),
+      )
+    )
+      throw new Error();
+  } catch {
+    throw new Error('UNSAFE_LOOPBACK_TARGET');
+  }
+  // A fresh core HTTP agent has no proxyEnv. Do not use the engine's global
+  // fetch/globalAgent, which can honor proxy environment variables or flags.
+  return new Promise<Response>((resolve, reject) => {
+    const agent = new Agent({ keepAlive: false });
+    try {
+      const outgoing = request(
+        {
+          hostname: '127.0.0.1',
+          port: Number(target.port),
+          path,
+          method: 'GET',
+          headers,
+          agent,
+          signal,
+        },
+        (incoming) => {
+          const status = incoming.statusCode ?? 0;
+          if (status >= 300 && status < 400) {
+            incoming.destroy();
+            reject(new Error('PRIVATE_HTTP_REDIRECT'));
+            return;
+          }
+          try {
+            const responseHeaders = new Headers();
+            for (const [key, value] of Object.entries(incoming.headers)) {
+              if (Array.isArray(value))
+                for (const entry of value) responseHeaders.append(key, entry);
+              else if (value !== undefined) responseHeaders.set(key, value);
+            }
+            const body =
+              status === 204 || status === 205
+                ? null
+                : (Readable.toWeb(incoming) as ReadableStream<Uint8Array>);
+            if (body === null) incoming.destroy();
+            resolve(new Response(body, { status, headers: responseHeaders }));
+          } catch {
+            incoming.destroy();
+            reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
+          }
+        },
+      );
+      outgoing.on('error', () => {
+        agent.destroy();
+        reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
+      });
+      outgoing.on('upgrade', (_, socket) => {
+        socket.destroy();
+        agent.destroy();
+        reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
+      });
+      outgoing.end();
+    } catch {
+      agent.destroy();
+      reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
+    }
+  });
+}

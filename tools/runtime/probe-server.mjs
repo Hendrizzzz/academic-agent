@@ -3,6 +3,8 @@
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createPrivateRuntime,
   inspectExecutable,
@@ -18,6 +20,7 @@ import {
   buildConfiguration,
   writeRuntimeConfiguration,
   verifyConfigurationSources,
+  normalizeConfiguration,
 } from '../../apps/agent/src/workers/opencode/configuration.ts';
 import {
   parseCatalog,
@@ -32,6 +35,56 @@ let server;
 try {
   const runtime = createPrivateRuntime(root),
     executable = inspectExecutable(process.argv[2], runtime);
+  const discoveryConfiguration = JSON.parse(readFileSync(runtime.configPath, 'utf8'));
+  const discoveryResponse = readPrivateMetadata(runtime, executable, '/api/config');
+  let discoverySources;
+  try {
+    discoverySources = verifyConfigurationSources(
+      runtime,
+      discoveryResponse,
+      discoveryConfiguration,
+    );
+  } catch (error) {
+    const document = unwrap(discoveryResponse)?.find((source) => source.type === 'document');
+    const differences = [];
+    const shape = (value) =>
+      value === undefined
+        ? 'undefined'
+        : value === null
+          ? 'null'
+          : typeof value === 'object'
+            ? { type: Array.isArray(value) ? 'array' : 'object', keys: Object.keys(value) }
+            : typeof value === 'boolean' || typeof value === 'number'
+              ? value
+              : typeof value;
+    function compare(expected, actual, path = '') {
+      if (JSON.stringify(expected) === JSON.stringify(actual)) return;
+      if (
+        expected &&
+        actual &&
+        typeof expected === 'object' &&
+        typeof actual === 'object' &&
+        !Array.isArray(expected) &&
+        !Array.isArray(actual)
+      ) {
+        for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)]))
+          compare(expected[key], actual[key], path + '.' + key);
+      } else differences.push({ path, expected: shape(expected), actual: shape(actual) });
+    }
+    compare(normalizeConfiguration(discoveryConfiguration), normalizeConfiguration(document?.info));
+    console.log(JSON.stringify({ status: 'DISCOVERY_DRIFT_DIAGNOSTIC', differences }));
+    throw error;
+  }
+  console.log(
+    JSON.stringify({
+      status: 'DISCOVERY_CONFIG_READBACK',
+      verified: discoverySources.verified,
+      warming: discoveryConfiguration.warming,
+      share: discoveryConfiguration.share,
+      update: discoveryConfiguration.update,
+      compactionAuto: discoveryConfiguration.compaction.auto,
+    }),
+  );
   const catalog = parseCatalog(readPrivateMetadata(runtime, executable, '/api/model'));
   const selected = catalog.find((model) => model.enabled && classifyCost(model.cost) === 'FREE');
   if (!selected) throw new Error('WAITING_MODEL');
@@ -45,6 +98,8 @@ try {
   });
   writeRuntimeConfiguration(runtime, configuration);
   server = await startPrivateServer(runtime, executable);
+  assert.match(server.configurationDigest, /^[a-f0-9]{64}$/);
+  assert.match(server.sourceDigest, /^[a-f0-9]{64}$/);
   let secondServerRefused = false;
   try {
     await startPrivateServer(runtime, executable);
@@ -142,6 +197,14 @@ try {
         auditVerified: false,
       }),
     );
+    const pending = events.next().then(
+      (result) => ({ kind: 'RETURNED', done: result.done }),
+      (error) => ({ kind: 'FAILED', code: error.message }),
+    );
+    eventController.abort();
+    const outcome = await pending;
+    assert.deepEqual(outcome, { kind: 'RETURNED', done: true });
+    console.log(JSON.stringify({ status: 'CALLER_ABORT_STREAM_CHECK', outcome }));
   } finally {
     clearTimeout(eventTimer);
     eventController.abort();
@@ -162,7 +225,26 @@ try {
       note: 'No account/entitlement/closure, permissions/events or worker tree proof.',
     }),
   );
-  await stopPrivateServer(server);
+  const unexpectedController = new AbortController();
+  const unexpectedEvents = readProtocolEvents(server, {
+    signal: unexpectedController.signal,
+    maximumFrameBytes: 1048576,
+    idleTimeoutMs: 10000,
+  });
+  try {
+    assert.equal((await unexpectedEvents.next()).done, false);
+    const pending = unexpectedEvents.next().then(
+      (result) => ({ kind: 'RETURNED', done: result.done }),
+      (error) => ({ kind: 'FAILED', code: error.message }),
+    );
+    await stopPrivateServer(server);
+    const outcome = await pending;
+    console.log(JSON.stringify({ status: 'EXTERNAL_STOP_STREAM_CHECK', outcome }));
+    assert.deepEqual(outcome, { kind: 'FAILED', code: 'PRIVATE_SERVER_STOPPED' });
+  } finally {
+    unexpectedController.abort();
+    await unexpectedEvents.return();
+  }
   let retired = false;
   try {
     await readServerMetadata(server, '/api/config');
@@ -171,6 +253,26 @@ try {
   }
   if (!retired) throw new Error('RETIRED_SERVER_USABLE');
   console.log(JSON.stringify({ status: 'SERVER_RETIRED', metadataRefused: retired }));
+  server = await startPrivateServer(runtime, executable);
+  const changedWorkspace = join(runtime.profileRoot, 'workspaces', 'reconfigured-probe');
+  mkdirSync(changedWorkspace, { recursive: true });
+  writeRuntimeConfiguration(
+    runtime,
+    buildConfiguration({
+      model: modelKey(selected),
+      catalog,
+      workspace: changedWorkspace,
+      runtimeRoot: runtime.root,
+    }),
+  );
+  let driftRefused = false;
+  try {
+    await readServerMetadata(server, '/api/config');
+  } catch {
+    driftRefused = true;
+  }
+  console.log(JSON.stringify({ status: 'CHANGED_CONFIG_HANDLE_CHECK', driftRefused }));
+  assert.equal(driftRefused, true);
 } finally {
   if (server) await stopPrivateServer(server);
   if (dirname(resolve(root)) !== resolve(tmpdir()) || !root.includes('academic-server-adapter-'))

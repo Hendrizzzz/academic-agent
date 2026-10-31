@@ -161,6 +161,38 @@ test('known-v2-model-and-empty-collection-encoding-is-compared-semantically', (t
   );
 });
 
+test('known-v2-empty-mcp-elision-preserves-required-timeouts-and-server-rejections', (t) => {
+  const runtime = runtimeFixture(t);
+  const response = [{ type: 'document', path: runtime.configPath, info: { plugins: [] } }];
+  assert.equal(
+    verifyConfigurationSources(runtime, response, { plugins: [], mcp: { servers: {} } }).verified,
+    true,
+  );
+  assert.throws(
+    () =>
+      verifyConfigurationSources(runtime, response, {
+        plugins: [],
+        mcp: { servers: {}, timeout: { startup: 1000, catalog: 1000, execution: 1000 } },
+      }),
+    /CONFIGURATION_DRIFT/,
+  );
+  assert.throws(
+    () =>
+      verifyConfigurationSources(
+        runtime,
+        [
+          {
+            type: 'document',
+            path: runtime.configPath,
+            info: { plugins: [], mcp: { servers: { injected: { command: 'inert-never-run' } } } },
+          },
+        ],
+        { plugins: [], mcp: { servers: {} } },
+      ),
+    /CONFIGURATION_DRIFT/,
+  );
+});
+
 test('forged-runtime-cannot-write-outside-profile-or-verify-sources', (t) => {
   const runtime = runtimeFixture(t);
   const outside = mkdtempSync(join(tmpdir(), 'academic-config-outside-'));

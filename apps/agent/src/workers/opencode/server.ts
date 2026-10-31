@@ -7,15 +7,21 @@ import { readFileSync } from 'node:fs';
 import { assertPrivateExecutable } from './private-server.ts';
 import type { ExecutableIdentity, PrivateRuntime } from './private-server.ts';
 import { inspectCapabilities } from './capabilities.ts';
-import { safeGeneratedConfiguration } from './startup.ts';
+import { safeGeneratedConfiguration, configurationHash } from './startup.ts';
+import { verifyConfigurationSources } from './configuration.ts';
 import { NativeEventDecoder } from './events.ts';
 import type { NativeEventFrame } from './events.ts';
+import { nativeListenerOwned } from './listeners.ts';
+import { directLoopbackGet } from './loopback.ts';
+export { listenerOwnedBy } from './listeners.ts';
 
 export interface PrivateServer {
   readonly id: string;
   readonly profileId: string;
   readonly executableHash: string;
   readonly schemaDigest: string;
+  readonly configurationDigest: string;
+  readonly sourceDigest: string;
 }
 
 interface ServerState {
@@ -27,6 +33,7 @@ interface ServerState {
   port: number;
   authorization: string;
   stopped: boolean;
+  configurationFileHash: string;
   stopping?: Promise<void>;
   streams: Set<AbortController>;
 }
@@ -82,32 +89,6 @@ export function parseServerGreeting(text: string): { endpoint: string; port: num
   }
 }
 
-export function listenerOwnedBy(snapshot: string, port: number, pid: number): boolean {
-  if (
-    !Number.isSafeInteger(port) ||
-    port <= 0 ||
-    port > 65535 ||
-    !Number.isSafeInteger(pid) ||
-    pid <= 0
-  )
-    return false;
-  const listeners = snapshot
-    .split(/\r?\n/)
-    .map((line) => line.trim().split(/\s+/))
-    .filter(
-      (fields) =>
-        fields.length === 5 &&
-        fields[0] === 'TCP' &&
-        fields[3] === 'LISTENING' &&
-        fields[1].endsWith(':' + port),
-    );
-  return (
-    listeners.length === 1 &&
-    listeners[0][1] === '127.0.0.1:' + port &&
-    Number(listeners[0][4]) === pid
-  );
-}
-
 function ownedListener(state: ServerState): boolean {
   const systemRoot = state.runtime.environment.SystemRoot;
   if (
@@ -117,19 +98,14 @@ function ownedListener(state: ServerState): boolean {
     state.child.signalCode !== null
   )
     return false;
-  const result = spawnSync(join(systemRoot, 'System32', 'netstat.exe'), ['-ano', '-p', 'tcp'], {
-    env: state.runtime.environment,
-    windowsHide: true,
-    timeout: 10000,
-    encoding: 'utf8',
-    maxBuffer: 1048576,
-  });
-  return result.status === 0 && listenerOwnedBy(result.stdout, state.port, state.child.pid!);
+  return nativeListenerOwned(state.port, state.child.pid!);
 }
 
 function active(state: ServerState): void {
   if (state.stopped || !ownedListener(state)) throw new Error('PRIVATE_SERVER_UNAVAILABLE');
   assertPrivateExecutable(state.runtime, state.executable);
+  if (configurationHash(state.runtime.configPath) !== state.configurationFileHash)
+    throw new Error('PRIVATE_SERVER_CONFIG_DRIFT');
 }
 
 async function deadline<T>(promise: Promise<T>, milliseconds: number, code: string): Promise<T> {
@@ -200,12 +176,12 @@ async function fetchMetadata(
   const headers: Record<string, string> = {};
   if (authorization !== undefined) headers.authorization = authorization;
   if (origin !== undefined) headers.origin = origin;
-  const response = await fetch(state.endpoint + serverMetadataPath(path), {
-    method: 'GET',
+  const response = await directLoopbackGet(
+    state.endpoint,
+    serverMetadataPath(path),
     headers,
-    redirect: 'error',
-    signal: AbortSignal.timeout(10000),
-  });
+    AbortSignal.timeout(10000),
+  );
   return response;
 }
 
@@ -239,9 +215,9 @@ export async function startPrivateServer(
 ): Promise<PrivateServer> {
   assertPrivateExecutable(runtime, executable);
   if (runtimeServers.has(runtime.profileId)) throw new Error('PRIVATE_SERVER_ALREADY_RUNNING');
-  if (
-    !safeGeneratedConfiguration(JSON.parse(readFileSync(runtime.configPath, 'utf8')), runtime.root)
-  )
+  const expectedConfiguration = JSON.parse(readFileSync(runtime.configPath, 'utf8'));
+  const configurationFileHash = configurationHash(runtime.configPath);
+  if (!safeGeneratedConfiguration(expectedConfiguration, runtime.root))
     throw new Error('GENERATED_RUNTIME_CONFIG_REQUIRED');
   const password = randomBytes(32).toString('base64url');
   const environment = { ...runtime.environment, OPENCODE_SERVER_PASSWORD: password };
@@ -270,6 +246,7 @@ export async function startPrivateServer(
     port: 0,
     authorization: 'Basic ' + Buffer.from('opencode:' + password).toString('base64'),
     stopped: false,
+    configurationFileHash,
     streams: new Set(),
   };
   runtimeServers.set(runtime.profileId, state);
@@ -321,6 +298,16 @@ export async function startPrivateServer(
       throw new Error('PRIVATE_SERVER_AUTH_UNVERIFIED');
     }
     const capabilities = inspectCapabilities(await readJson(response));
+    const configurationResponse = await fetchMetadata(state, '/api/config', state.authorization);
+    if (configurationResponse.status !== 200) {
+      await configurationResponse.body?.cancel();
+      throw new Error('UNVERIFIED_CONFIG_SOURCE');
+    }
+    const configurationSources = verifyConfigurationSources(
+      runtime,
+      await readJson(configurationResponse),
+      expectedConfiguration,
+    );
     const cors = await fetchMetadata(
       state,
       '/openapi.json',
@@ -336,6 +323,8 @@ export async function startPrivateServer(
       profileId: runtime.profileId,
       executableHash: executable.sha256,
       schemaDigest: capabilities.schemaDigest,
+      configurationDigest: configurationSources.configurationDigest,
+      sourceDigest: configurationSources.sourceDigest,
     });
     servers.set(handle, state);
     return handle;
@@ -400,12 +389,12 @@ export async function* readProtocolEvents(
   let headerTimer: NodeJS.Timeout | undefined;
   try {
     headerTimer = setTimeout(() => controller.abort(), 10000);
-    const response = await fetch(state.endpoint + '/api/event', {
-      method: 'GET',
-      headers: { authorization: state.authorization, accept: 'text/event-stream' },
-      redirect: 'error',
+    const response = await directLoopbackGet(
+      state.endpoint,
+      '/api/event',
+      { authorization: state.authorization, accept: 'text/event-stream' },
       signal,
-    });
+    );
     clearTimeout(headerTimer);
     headerTimer = undefined;
     if (
@@ -425,16 +414,20 @@ export async function* readProtocolEvents(
       );
       if (chunk.done) {
         decoder.finish();
-        if (!options.signal.aborted && !state.stopped)
-          throw new Error('UNEXPECTED_NATIVE_STREAM_END');
+        if (!options.signal.aborted) throw new Error('UNEXPECTED_NATIVE_STREAM_END');
         return;
       }
-      for (const frame of decoder.push(chunk.value)) yield frame;
+      for (const frame of decoder.push(chunk.value)) {
+        if (options.signal.aborted) return;
+        if (state.stopped) throw new Error('PRIVATE_SERVER_STOPPED');
+        yield frame;
+      }
     }
   } catch {
-    if (!options.signal.aborted && !state.stopped) {
+    if (!options.signal.aborted) {
+      const failure = state.stopped ? 'PRIVATE_SERVER_STOPPED' : 'UNVERIFIED_NATIVE_EVENT_STREAM';
       await stop(state);
-      throw new Error('UNVERIFIED_NATIVE_EVENT_STREAM');
+      throw new Error(failure);
     }
   } finally {
     if (headerTimer) clearTimeout(headerTimer);
