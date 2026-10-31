@@ -184,3 +184,13 @@ as observed in the pinned API. No claim that source read-back proves tool policy
 All are lead corrections pending targeted acceptance. T5 process IO, T7 fragment
 cost, T6 host portability, T8 audit ambiguity, inherited credentials, whole-tree
 survivors and cleanup-error masking remain tracked; none is waived by these tests.
+
+### T7 lead correction — 2026-10-31
+
+Code `705c1e6ede0e2485deb0d91463eea2ca0f81dfc9`: fragmented 4 MiB JSON frame,
+16-byte chunks, real isolated host-Node child. RED ETIMEDOUT at 10 seconds;
+GREEN about 0.2 seconds with the same bound. Incremental new-text scan and
+partial-line byte count replace repeated whole-line scanning/counting.
+Full 87 unit/65 integration, typecheck/build/freeze/diff and pinned native probe
+pass. T7 lead-fixed, independent acceptance pending. T5/T6/T8 and forward
+credential/tree/cleanup obligations remain open. No new Opus invocation.

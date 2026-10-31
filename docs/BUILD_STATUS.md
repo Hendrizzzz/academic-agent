@@ -1,7 +1,7 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified incremental implementation: `f14b0698be3bc17ea61a2cbe4da1eeb757e6969b`
+Last verified incremental implementation: `705c1e6ede0e2485deb0d91463eea2ca0f81dfc9`
 (M1-02 corrections/M1-03 pure core, not task acceptance). M1-01 readability checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
 Owner-requested Store/transport readability follow-up complete, separately committed:
@@ -17,7 +17,7 @@ M1-03 sourced synthetic fixture is integrated; CandidateContent has 16 targeted
 cases and the scoped text packet broker has 13. Native worker boundaries remain
 unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
-application verification: **86 unit / 65 integration**, typecheck/build/freeze/diff
+application verification: **87 unit / 65 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
 enabled. Earlier correction review timed out; the latest transport review completed
 with REVISION_REQUIRED. [Findings](implementation/reviews/M1-02-556bde2-opus.md)
@@ -33,6 +33,9 @@ Native metadata-only sessions now show workspace read allowed and private read,
 shell, web, MCP and a synthetic session ask override denied. Interrupt requests
 complete. Pending-ask rejection and hard-tool confinement remain unverified;
 these permission decisions do not mint live eligibility or execution fences.
+T7 fragmentation correction: a real child decoding a 4 MiB frame in 16-byte
+fragments exceeded the unchanged 10-second budget before the fix and passed in
+about 0.2 seconds afterward. T5 process IO and other native-worker gates remain.
 **No autonomous academic workflow implemented yet.**
 
 | Capability | Actual verified state | Next proof |
