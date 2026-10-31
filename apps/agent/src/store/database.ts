@@ -8,6 +8,7 @@ import { StoreConnection } from './connection.ts';
 import { SourceRecords } from './records.ts';
 import { WorkAttempts } from './attempts.ts';
 import { ArtifactPublication } from './publication.ts';
+import type { PublishVerifiedRequest } from './publication.ts';
 
 // Public storage API; each collaborator owns one part of the persistence lifecycle.
 export class Store extends StoreConnection {
@@ -81,6 +82,30 @@ export class Store extends StoreConnection {
 
   publishCandidate(fence: AttemptFence, bytes: Uint8Array) {
     return this.publication.publishCandidate(fence, bytes);
+  }
+
+  beginVerification(fence: AttemptFence) {
+    return this.attempts.beginVerification(fence);
+  }
+
+  completeVerification(
+    fence: AttemptFence,
+    nextState: 'PREPARED_PRIVATE' | 'DRAFT_INCOMPLETE',
+    nextAction: string,
+  ) {
+    return this.attempts.completeVerification(fence, nextState, nextAction);
+  }
+
+  publishVerified(request: PublishVerifiedRequest) {
+    return this.publication.publishVerified(request);
+  }
+
+  verificationReport(artifactId: string) {
+    return this.publication.report(artifactId);
+  }
+
+  latestArtifact(workId: string) {
+    return this.publication.latestArtifact(workId);
   }
 
   artifacts(workId: string) {

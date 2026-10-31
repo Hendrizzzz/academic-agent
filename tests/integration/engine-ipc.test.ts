@@ -161,7 +161,7 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
     const status = await call('ping');
-    assert.equal(status.schemaVersion, 3); assert.equal(status.journalMode, 'wal');
+    assert.equal(status.schemaVersion, 4); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });

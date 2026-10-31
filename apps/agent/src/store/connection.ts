@@ -41,7 +41,16 @@ export class StoreConnection {
             readFileSync(new URL('./migrations/003-work-audit.sql', import.meta.url), 'utf8'),
           ),
         );
-      if (this.schemaVersion() !== 3) throw new Error('UNSUPPORTED_SCHEMA');
+      if (this.schemaVersion() === 3)
+        this.transaction(() =>
+          this.db.exec(
+            readFileSync(
+              new URL('./migrations/004-verification-reports.sql', import.meta.url),
+              'utf8',
+            ),
+          ),
+        );
+      if (this.schemaVersion() !== 4) throw new Error('UNSUPPORTED_SCHEMA');
     } catch (error) {
       this.close();
       throw error;

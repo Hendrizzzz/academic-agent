@@ -17,7 +17,7 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
     'apps/agent/src/main.ts', 'apps/agent/src/store/database.ts',
     'apps/agent/src/store/files.ts',
     'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
-    'apps/agent/src/store/migrations/003-work-audit.sql',
+    'apps/agent/src/store/migrations/003-work-audit.sql', 'apps/agent/src/store/migrations/004-verification-reports.sql',
     'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts',
     'engine.cmd', 'manifest.json', 'package.json', 'packages/contracts/src/index.ts',
     'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts', 'runtime/node.exe',

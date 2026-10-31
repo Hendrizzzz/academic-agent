@@ -267,6 +267,57 @@ export const SQL = {
       'VERIFIED'
     )
   `,
+  insertVerifiedArtifact: `
+    INSERT INTO artifacts (
+      id, work_id, sha256, path, readiness, created_at, profile_id,
+      requirement_revision_id, ownership_epoch, version_id, parent_artifact_id,
+      content_type, updated_at, integrity_status
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'VERIFIED')
+  `,
+  insertVerificationReport: `
+    INSERT INTO verification_reports (
+      id, artifact_id, work_id, profile_id, requirement_revision_id,
+      readiness, sha256, body, brief, created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `,
+  selectVerificationReport: `
+    SELECT * FROM verification_reports WHERE artifact_id=? AND profile_id=?
+  `,
+  selectLatestVerifiedArtifact: `
+    SELECT * FROM artifacts
+    WHERE work_id=? AND profile_id=? AND integrity_status='VERIFIED'
+    ORDER BY rowid DESC LIMIT 1
+  `,
+  selectArtifactById: `
+    SELECT * FROM artifacts WHERE id=? AND profile_id=?
+  `,
+  beginVerification: `
+    UPDATE work_orders
+    SET state='VERIFYING',
+        updated_at=?,
+        record_version=record_version+1
+    WHERE id=?
+      AND current_attempt_id=?
+      AND attempt_seq=?
+      AND ownership_epoch=?
+      AND state='PREPARING'
+  `,
+  completeVerification: `
+    UPDATE work_orders
+    SET state=?,
+        current_attempt_id=NULL,
+        reason=?,
+        next_action=?,
+        updated_at=?,
+        record_version=record_version+1
+    WHERE id=?
+      AND current_attempt_id=?
+      AND attempt_seq=?
+      AND ownership_epoch=?
+      AND state='VERIFYING'
+  `,
   commitPublication: `
     UPDATE publication_journal
     SET phase='COMMITTED',

@@ -115,6 +115,13 @@ const check = (id: string, status: CheckStatus, detail: string, location?: strin
 const worst = (statuses: CheckStatus[]): CheckStatus =>
   statuses.includes('FAIL') ? 'FAIL' : statuses.includes('UNKNOWN') ? 'UNKNOWN' : 'PASS';
 
+// Only reports produced by verifyArtifact in this process can be published; a serialized,
+// cloned or hand-built report never confers readiness.
+const issued: WeakSet<object> = ((globalThis as Record<symbol, unknown>)[Symbol.for('academic-agent.issued-verification-reports')] ??= new WeakSet<object>()) as WeakSet<object>;
+export function isIssuedReport(report: unknown): report is VerificationReport {
+  return typeof report === 'object' && report !== null && issued.has(report);
+}
+
 export function verifyArtifact(request: VerifyRequest): VerificationReport {
   if (request.policy !== 'READINESS_V1') throw new Error('UNSUPPORTED_POLICY');
   const frozen = request.criteria;
@@ -283,7 +290,7 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
   const reviewers = new Set(request.reviews.map((review) => review.reviewer.kind));
   if (reviewers.has('SELF_REVIEW') && !reviewers.has('INDEPENDENT_REVIEW'))
     limitations.push('Rubric coverage was judged by self-review (the producing agent); it is located in the text but not independently reviewed.');
-  return Object.freeze({
+  const report: VerificationReport = Object.freeze({
     schemaVersion: 1 as const,
     policy: request.policy,
     requirementRevisionId: request.requirementRevisionId,
@@ -302,6 +309,8 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
     readiness: mandatory === 'PASS' ? ('PREPARED_PRIVATE' as const) : ('DRAFT_INCOMPLETE' as const),
     unresolved,
   });
+  issued.add(report);
+  return report;
 }
 
 export interface ProgressHistory {

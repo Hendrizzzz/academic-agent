@@ -314,3 +314,12 @@ reported as UNKNOWN (no vision route ran); manual page-image inspection has not 
 this change. Not verified: a real split-row negative, registry-based renderer discovery,
 shared-profile contention, a locked/read-only output. Render tests need LibreOffice and skip with an
 explicit RENDERER_UNAVAILABLE reason if it is absent. No inference, sign-in or school access.
+
+## M1-05 verification and atomic publication — 2026-11-01 (mock reviewer input; real local render; no model)
+
+`verifyArtifact` (Readiness Policy v1 with located evidence and frozen criteria) and a journaled, attempt/revision/ownership-CAS
+`publishCandidate` with immutable reports (migration 004). `tests/unit/rubric-report.test.ts` 6 and
+`tests/integration/publication.test.ts` 7 cases pass; full suites **94 unit / 106 integration**, typecheck and build pass.
+Rubric review findings are supplied test data, not a model reviewer; visual confidence is UNKNOWN. A one-off 180 s stall of a LibreOffice
+case was seen once when several test files rendered concurrently (not reproduced in two later full runs); no machine-wide render lock exists.
+No inference, sign-in or school access.

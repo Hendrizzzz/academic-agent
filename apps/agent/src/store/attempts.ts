@@ -76,6 +76,43 @@ export class WorkAttempts {
     });
   }
 
+  // PREPARING -> VERIFYING under the current attempt CAS (the runner has a validated candidate).
+  beginVerification(fence: AttemptFence) {
+    this.store.transaction(() => {
+      this.store.guard(fence);
+      const result = this.store.db
+        .prepare(SQL.beginVerification)
+        .run(utcNow(), fence.workId, fence.attemptId, fence.attemptSeq, fence.ownershipEpoch);
+      if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
+      this.audit(fence.workId, 'PREPARING', 'VERIFYING', 'CANDIDATE_READY', fence.attemptId);
+    });
+  }
+
+  // VERIFYING -> PREPARED_PRIVATE | DRAFT_INCOMPLETE. The caller holds the publication
+  // transaction, so the artifact, report, journal commit and this transition are atomic.
+  completeVerification(
+    fence: AttemptFence,
+    nextState: 'PREPARED_PRIVATE' | 'DRAFT_INCOMPLETE',
+    nextAction: string,
+  ) {
+    const time = utcNow();
+    const result = this.store.db
+      .prepare(SQL.completeVerification)
+      .run(
+        nextState,
+        nextState === 'PREPARED_PRIVATE' ? 'READINESS_POLICY_PASSED' : 'READINESS_POLICY_UNRESOLVED',
+        nextAction,
+        time,
+        fence.workId,
+        fence.attemptId,
+        fence.attemptSeq,
+        fence.ownershipEpoch,
+      );
+    if (Number(result.changes) !== 1) throw new Error('STALE_ATTEMPT');
+    this.store.db.prepare(SQL.deactivateAttempts).run(time, fence.workId);
+    this.audit(fence.workId, 'VERIFYING', nextState, 'READINESS_POLICY_APPLIED', fence.attemptId);
+  }
+
   guard(fence: AttemptFence) {
     const work = this.store.getWork(fence.workId);
     if (
