@@ -84,6 +84,10 @@ export class Store extends StoreConnection {
     return this.publication.publishCandidate(fence, bytes);
   }
 
+  park(fence: AttemptFence, reason: string, nextAction: string) {
+    return this.attempts.park(fence, reason, nextAction);
+  }
+
   beginVerification(fence: AttemptFence) {
     return this.attempts.beginVerification(fence);
   }

@@ -1,9 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { registerOwnedProcess, terminateOwnedTree } from '../workers/opencode/process-tree.ts';
+import { processAlive, registerOwnedProcess, terminateOwnedTree } from '../workers/opencode/process-tree.ts';
 
 // LibreOffice headless rendering. Every render owns a unique UserInstallation profile
 // and work directory, runs under a deadline, and the whole process tree is killed on
@@ -83,17 +84,57 @@ export function discoverRenderer(configuredPath?: string, candidates: string[] =
   throw new Error('RENDERER_UNAVAILABLE');
 }
 
-// Bounded parallelism: concurrent headless runs are allowed only with distinct
-// profiles, and never more than this many at once.
+// Bounded parallelism: concurrent headless runs are allowed only with distinct profiles,
+// never more than MAX_PARALLEL per process and never more than MAX_MACHINE_SLOTS across every
+// process on the machine (the engine, a second app instance, test runners). Machine slots are
+// atomic directories owned by a PID; a slot whose owner died is reclaimed.
 const MAX_PARALLEL = 2;
+const MAX_MACHINE_SLOTS = 2;
 let active = 0;
 const waiting: (() => void)[] = [];
-async function slot<T>(work: () => Promise<T>): Promise<T> {
+
+
+async function acquireMachineSlot(maxWaitMs: number, directory: string): Promise<() => void> {
+  mkdirSync(directory, { recursive: true });
+  const deadline = Date.now() + maxWaitMs;
+  for (;;) {
+    for (let index = 0; index < MAX_MACHINE_SLOTS; index++) {
+      const slot = join(directory, `slot-${index}`);
+      try {
+        mkdirSync(slot);
+        writeFileSync(join(slot, 'owner'), String(process.pid));
+        return () => rmSync(slot, { recursive: true, force: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        let owner = NaN;
+        try {
+          owner = Number(readFileSync(join(slot, 'owner'), 'utf8'));
+        } catch {
+          // The owner file may not exist yet; only a slot older than a few seconds is treated as abandoned.
+          try {
+            if (Date.now() - statSync(slot).mtimeMs > 5000) owner = 0;
+          } catch {
+            continue;
+          }
+        }
+        if (owner === 0 || (Number.isSafeInteger(owner) && owner > 4 && owner !== process.pid && !processAlive(owner)))
+          rmSync(slot, { recursive: true, force: true });
+      }
+    }
+    if (Date.now() > deadline) throw new Error('RENDER_BUSY');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+async function slot<T>(work: () => Promise<T>, maxWaitMs: number, directory: string): Promise<T> {
   if (active >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
   active++;
+  let release: (() => void) | undefined;
   try {
+    release = await acquireMachineSlot(maxWaitMs, directory);
     return await work();
   } finally {
+    release?.();
     active--;
     waiting.shift()?.();
   }
@@ -131,6 +172,10 @@ export async function renderDocxToPdf(input: {
   workDirectory: string;
   renderer?: Renderer;
   timeoutMs?: number;
+  // How long to wait for a machine-wide render slot before RENDER_BUSY.
+  queueTimeoutMs?: number;
+  // Machine-wide slot directory; tests pass an isolated one.
+  slotDirectory?: string;
 }): Promise<RenderResult> {
   const renderer = input.renderer ?? discoverRenderer();
   const timeoutMs = input.timeoutMs ?? 120_000;
@@ -150,15 +195,21 @@ export async function renderDocxToPdf(input: {
           stdio: 'ignore',
           windowsHide: true,
         });
-        registerOwnedProcess(child);
         let settled = false;
+        let timer: NodeJS.Timeout | undefined;
         const finish = (error?: Error) => {
           if (settled) return;
           settled = true;
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
           error ? reject(error) : resolve();
         };
-        const timer = setTimeout(() => {
+        // The error listener exists before anything else can throw, so a failed spawn
+        // (missing or non-executable renderer) is a RENDER_FAILED, not an uncaught event.
+        child.once('error', () => finish(new Error('RENDER_FAILED')));
+        child.once('close', (code) => finish(code === 0 ? undefined : new Error('RENDER_FAILED')));
+        if (child.pid === undefined) return finish(new Error('RENDER_FAILED'));
+        registerOwnedProcess(child);
+        timer = setTimeout(() => {
           try {
             terminateOwnedTree(child.pid as number, systemRoot());
           } catch {
@@ -166,8 +217,6 @@ export async function renderDocxToPdf(input: {
           }
           finish(new Error('RENDER_TIMEOUT'));
         }, timeoutMs);
-        child.once('error', () => finish(new Error('RENDER_FAILED')));
-        child.once('close', (code) => finish(code === 0 ? undefined : new Error('RENDER_FAILED')));
       });
       const produced = readdirSync(out).filter((name) => name.toLowerCase().endsWith('.pdf'));
       if (produced.length !== 1 || statSync(join(out, produced[0])).size === 0) throw new Error('RENDER_NO_OUTPUT');
@@ -183,5 +232,5 @@ export async function renderDocxToPdf(input: {
     } finally {
       removeTree(profile);
     }
-  });
+  }, input.queueTimeoutMs ?? 10 * 60 * 1000, input.slotDirectory ?? join(tmpdir(), 'academic-agent-render-slots'));
 }

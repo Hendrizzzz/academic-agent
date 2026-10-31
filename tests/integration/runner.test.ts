@@ -116,22 +116,39 @@ test('route-not-current-blocks-before-any-claim-or-dispatch', async () => {
   }
 });
 
-test('route-expiring-mid-run-stops-dispatch-and-keeps-completed-sections', async () => {
+test('route-expiring-mid-run-parks-waiting-model-and-resumes-the-next-section', async () => {
   const s = setup();
   try {
     let current = true;
+    let tripped = false;
     const worker: SectionWorker = {
       async generateSection(request) {
         s.calls.push(request.sectionId);
-        if (s.calls.length === 2) current = false;
+        if (s.calls.length === 2 && !tripped) {
+          tripped = true;
+          current = false;
+        }
         return { markdown: s.answers.get(request.sectionId)!, references };
       },
     };
-    const outcome = await runCandidate(
-      s.request({ worker, recheckRoute: () => (current ? s.f.route : ({ status: 'WAITING_MODEL', reason: 'MODEL_UNAVAILABLE' } as never)) }),
-    );
+    const gated = () => (current ? s.f.route : ({ status: 'WAITING_MODEL', reason: 'MODEL_UNAVAILABLE' } as never));
+    const outcome = await runCandidate(s.request({ worker, recheckRoute: gated }));
     assert.equal(outcome.status, 'WAITING_MODEL');
     assert.deepEqual(s.calls, ['context', 'text-position']);
+    // The attempt is released and the work parked with intact sections and a next action.
+    const parked = s.store.getWork(s.work.id)!;
+    assert.equal(parked.state, 'WAITING_MODEL');
+    assert.equal(parked.current_attempt_id, null);
+    assert.equal(parked.next_action, 'REFRESH_ROUTE_AND_RESUME');
+    // No dispatch happens until the route is eligible again; then only the remaining sections run.
+    s.calls.length = 0;
+    assert.equal((await runCandidate(s.request({ worker, recheckRoute: gated }))).status, 'WAITING_MODEL');
+    assert.deepEqual(s.calls, []);
+    current = true;
+    const resumed = await runCandidate(s.request({ worker, recheckRoute: gated }));
+    assert.equal(resumed.status, 'CANDIDATE_COMPLETE');
+    assert.deepEqual(s.calls, ['pdf-position', 'comparison', 'conclusion']);
+    assert.equal(s.store.getWork(s.work.id)?.attempt_seq, 2);
   } finally {
     s.cleanup();
   }

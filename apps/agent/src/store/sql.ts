@@ -304,6 +304,20 @@ export const SQL = {
       AND ownership_epoch=?
       AND state='PREPARING'
   `,
+  parkWork: `
+    UPDATE work_orders
+    SET state=?,
+        current_attempt_id=NULL,
+        reason=?,
+        next_action=?,
+        updated_at=?,
+        record_version=record_version+1
+    WHERE id=?
+      AND current_attempt_id=?
+      AND attempt_seq=?
+      AND ownership_epoch=?
+      AND state IN ('PREPARING','VERIFYING')
+  `,
   completeVerification: `
     UPDATE work_orders
     SET state=?,

@@ -42,7 +42,7 @@ export class WorkAttempts {
       )
         throw new Error('ACTIVE_ATTEMPT');
       if (
-        !['READY_TO_PREPARE', 'RETRYING'].includes(work.state) ||
+        !['READY_TO_PREPARE', 'RETRYING', 'WAITING_MODEL'].includes(work.state) ||
         (work.retry_at !== null && work.retry_at > utcNow())
       )
         throw new Error('INVALID_TRANSITION');
@@ -73,6 +73,22 @@ export class WorkAttempts {
         requirementRevisionId: work.requirement_revision_id,
         ownershipEpoch: work.ownership_epoch,
       };
+    });
+  }
+
+  // Active -> WAITING_MODEL (a specific missing capability). Releases the attempt under its CAS and
+  // keeps every checkpoint; a later claim (beginAttempt) resumes the next safe step.
+  park(fence: AttemptFence, reason: string, nextAction: string) {
+    this.store.transaction(() => {
+      this.store.guard(fence);
+      const prior = this.store.getWork(fence.workId)!.state;
+      const time = utcNow();
+      const result = this.store.db
+        .prepare(SQL.parkWork)
+        .run('WAITING_MODEL', reason, nextAction, time, fence.workId, fence.attemptId, fence.attemptSeq, fence.ownershipEpoch);
+      if (Number(result.changes) !== 1) throw new Error('STALE_ATTEMPT');
+      this.store.db.prepare(SQL.deactivateAttempts).run(time, fence.workId);
+      this.audit(fence.workId, prior, 'WAITING_MODEL', reason, fence.attemptId);
     });
   }
 

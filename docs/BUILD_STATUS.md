@@ -323,3 +323,11 @@ explicit RENDERER_UNAVAILABLE reason if it is absent. No inference, sign-in or s
 Rubric review findings are supplied test data, not a model reviewer; visual confidence is UNKNOWN. A one-off 180 s stall of a LibreOffice
 case was seen once when several test files rendered concurrently (not reproduced in two later full runs); no machine-wide render lock exists.
 No inference, sign-in or school access.
+
+## M1-07 deterministic restart cases and pipeline — 2026-11-01 (mock worker/reviewer, real render; LIVE_BLOCKED)
+
+`prepareArtifact` wires gates -> runner -> VERIFYING -> DOCX -> LibreOffice render -> checks -> verify -> journaled publish.
+`tests/integration/restart.test.ts` 5 cases pass (crash before DB commit, late old attempt, no free model waits then resumes,
+manual relaunch resumes, renderer unavailable => unknown draft). Also: fenced `park` to WAITING_MODEL (fixes a stuck claimed attempt
+when the route lapses), machine-wide render slots. Full suites **94 unit / 112 integration**, typecheck, build pass. The model and reviewer are
+mocks; no live inference, account, sign-in or school access. M1 is NOT complete until a real free-model run passes eligibility.

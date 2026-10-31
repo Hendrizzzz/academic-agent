@@ -72,6 +72,8 @@ export interface VerifyRequest {
   readonly requiredTables?: readonly { sectionId: string; minBodyRows: number }[];
   // M1-04 validation of the actual render. Absent means the renderer evidence is missing.
   readonly render?: ValidationReport;
+  // Why render evidence is missing (RENDERER_UNAVAILABLE, RENDER_TIMEOUT, ...), shown in the report.
+  readonly renderFailure?: string;
   readonly reviews: readonly CriterionReview[];
 }
 
@@ -200,7 +202,13 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
 
   const render: Check[] = [];
   if (!request.render) {
-    render.push(check('render', 'UNKNOWN', 'no render evidence: the renderer was unavailable or did not run'));
+    render.push(
+      check(
+        'render',
+        'UNKNOWN',
+        `no render evidence: ${request.renderFailure ?? 'the renderer was unavailable or did not run'}`,
+      ),
+    );
   } else {
     const problems = request.render.checks.filter((entry) => entry.status !== 'PASS');
     if (problems.length === 0 && request.render.mandatory === 'PASS')

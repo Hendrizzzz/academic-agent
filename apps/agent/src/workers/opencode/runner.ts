@@ -86,6 +86,8 @@ export async function runCandidate(request: RunRequest): Promise<RunOutcome> {
       }
       if (!currentRoute(request)) {
         request.store.event(fence, { type: 'ROUTE_NOT_CURRENT', sectionId: section.id });
+        // Release the attempt: completed sections stay checkpointed for the next claim.
+        request.store.park(fence, 'ROUTE_NOT_CURRENT', 'REFRESH_ROUTE_AND_RESUME');
         return { status: 'WAITING_MODEL', reason: 'ROUTE_NOT_CURRENT' };
       }
       const controller = new AbortController();

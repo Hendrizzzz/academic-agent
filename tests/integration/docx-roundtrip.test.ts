@@ -29,7 +29,7 @@ test('malformed-markdown-rejected', async () => {
 });
 
 // ---- renderer cases (LibreOffice is a detected prerequisite, never bundled) ----
-import { mkdtempSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -265,6 +265,38 @@ test('unintended-blank-page-is-a-failed-check', needsRenderer, async () => {
     assert.ok(report.pages >= 3);
     assert.ok(report.checks.some((check) => check.id.startsWith('page-not-blank:') && check.status === 'FAIL'));
     assert.equal(report.mandatory, 'FAIL');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+// ---- machine-wide render slots ----
+import { mkdirSync } from 'node:fs';
+
+test('machine-render-slots-bound-concurrency-and-reclaim-dead-owners', async () => {
+  const directory = workDirectory();
+  const slots = join(directory, 'slots');
+  const missing = { path: join(directory, 'absent', 'soffice.exe'), version: '0.0.0' };
+  const { docx } = await generateDocx({ markdown: good, title: 'T', references: [{ id: 'ref-a', title: 'Ref A' }] });
+  try {
+    // Every slot is held by a live owner (this process): the render queues, then reports RENDER_BUSY.
+    for (const index of [0, 1]) {
+      mkdirSync(join(slots, 'slot-' + index), { recursive: true });
+      writeFileSync(join(slots, 'slot-' + index, 'owner'), String(process.pid));
+    }
+    await assert.rejects(
+      renderDocxToPdf({ docx, workDirectory: directory, renderer: missing, slotDirectory: slots, queueTimeoutMs: 600 }),
+      /RENDER_BUSY/,
+    );
+    // Slots whose owner process is gone are reclaimed: the render reaches the (absent) renderer.
+    const dead = spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' });
+    for (const index of [0, 1]) writeFileSync(join(slots, 'slot-' + index, 'owner'), dead.stdout);
+    await assert.rejects(
+      renderDocxToPdf({ docx, workDirectory: directory, renderer: missing, slotDirectory: slots, queueTimeoutMs: 5000 }),
+      /RENDER_FAILED/,
+    );
+    // The slot is released after the run.
+    assert.deepEqual(readdirSync(slots), []);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
