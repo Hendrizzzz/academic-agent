@@ -1,6 +1,6 @@
 # M1-02 — Live route evidence: which flags may come from declarations vs observation
 
-Status: OPEN decision request (owner or plan-change control). Blocks building the trusted LIVE_METADATA fact
+Status: DECIDED 2026-11-01 by the owner (see "Decision" below); implemented in `live-evidence.ts`. Original status: OPEN decision request. Blocks building the trusted LIVE_METADATA fact
 producer; deterministic work continues. Not a request to weaken, add or remove any gate. No inference, sign-in,
 payment or account action has been performed.
 
@@ -41,3 +41,12 @@ executable identity, `schemaDigest`, config digest/expected digest and `schemaKe
 
 Until one of these is chosen, the producer cannot be implemented without guessing at a gate. What remains blocked:
 the live fact producer, `tools/runtime/smoke-free.mjs`, the first live run and the M1-07 live cases.
+
+## Decision (owner, 2026-11-01)
+
+Option 1 accepted: declaration-derived flags (tools, permission replies, audit schema) from the digest-approved OpenAPI plus the per-message tripwires in
+`runPrompt`; first live run on SYNTHETIC_PUBLIC fixture material only; owner billing attestation (max age 24 h, older degrades billing to UNKNOWN);
+closure left false. The owner also stated they will set up the dedicated account. Implemented as `live-evidence.ts` (pure builder, 4 unit cases,
+mutation-checked) and `live-evidence-reader.ts` (metadata-only reads). Observed against the real pinned server with no credential
+(`tools/runtime/probe-live-evidence.mjs`): sources/policies/integrations/pinning/audit/tools flags true, catalog 8 models, account unconnected,
+closure false. Note: `account.checkedAt` must be within 60 s (observation), distinct from the 24 h attestation age.

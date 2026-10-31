@@ -364,3 +364,9 @@ artifact. 7 e2e cases pass. No tray; real run artifact still pending the account
 Adds the only inference-capable code path (`inference.ts`, `server.ts: promptOnRoute`, loopback allowlists) and the SectionWorker adapter. Protocol shapes were read from the pinned
 OpenAPI via the metadata path; tests use a mock transport/prompt (8 cases) and one runner+validator case. Full suites **94 unit / 132 integration** pass, typecheck passes.
 Never run against a real server or model; no inference, sign-in or school access occurred. `tools/runtime/smoke-free.mjs` still fails closed.
+
+## M1-02 live fact producer — 2026-11-01 (real metadata observation, no inference; LIVE_BLOCKED on the account)
+
+Owner decision recorded (declarations + per-message tripwires, attestation max 24 h, closure false). `live-evidence.ts` + reader implemented; 4 unit cases and
+`tools/runtime/probe-live-evidence.mjs` against the real pinned v2.1.4 with no credential: config/policy/integration/pinning/audit/tools flags observed true,
+account unconnected, closure false. Full suites: see latest run. No prompt, sign-in or payment occurred.

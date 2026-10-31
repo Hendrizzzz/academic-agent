@@ -124,7 +124,7 @@ const issuedRoutes = new WeakMap<
   EligibleRoute,
   { evidenceDigest: string; requestDigest: string }
 >();
-const requiredPurposes = [
+export const requiredPurposes: readonly string[] = Object.freeze([
   'root',
   'session',
   'build',
@@ -134,7 +134,7 @@ const requiredPurposes = [
   'compaction',
   'title',
   'summary',
-];
+]);
 const hash = /^[a-f0-9]{64}$/;
 const ACCOUNT_MAX_AGE_MS = 60000;
 const DATA_TERMS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
