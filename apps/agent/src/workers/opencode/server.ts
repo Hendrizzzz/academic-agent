@@ -15,6 +15,7 @@ import { nativeListenerOwned } from './listeners.ts';
 import { directLoopbackGet, directProbePost } from './loopback.ts';
 import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
 import type { ProbePostOperation } from './protocol-requests.ts';
+import { observeServerOutput } from './server-output.ts';
 export { listenerOwnedBy } from './listeners.ts';
 
 export interface PrivateServer {
@@ -256,9 +257,6 @@ export async function startPrivateServer(
     streams: new Set(),
   };
   runtimeServers.set(runtime.profileId, state);
-  let greetingBytes = Buffer.alloc(0),
-    stderrBytes = 0;
-  child.once('error', () => failGreeting(new Error('PRIVATE_SERVER_START_FAILED')));
   child.once('close', () => {
     state.stopped = true;
     state.authorization = '';
@@ -267,20 +265,12 @@ export async function startPrivateServer(
     closedResolve();
     failGreeting(new Error('PRIVATE_SERVER_CLOSED'));
   });
-  child.stdin.on('error', () => {});
-  child.stdout.on('data', (chunk: Buffer) => {
-    greetingBytes = Buffer.concat([greetingBytes, chunk]);
-    if (greetingBytes.length > 4096) {
-      failGreeting(new Error('UNVERIFIED_SERVER_GREETING'));
-      child.stdin.end();
-      return;
-    }
-    if (greetingBytes.includes(10)) settleGreeting(greetingBytes.toString('utf8'));
-  });
-  // Native stderr is never exposed: it may contain paths, payloads or secrets.
-  child.stderr.on('data', (chunk: Buffer) => {
-    stderrBytes += chunk.length;
-    if (stderrBytes > 65536) child.stdin.end();
+  observeServerOutput(child, settleGreeting, code => {
+    failGreeting(new Error(code));
+    // stop revokes handles, credentials and streams synchronously. The explicit
+    // caller still awaits/verifies shutdown; this event handler cannot throw an
+    // unhandled asynchronous rejection if owned-tree cleanup itself fails.
+    if (!state.stopped) void stop(state).catch(() => {});
   });
   try {
     const parsed = parseServerGreeting(
