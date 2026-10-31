@@ -217,3 +217,23 @@ checks pass; native metadata/permission/SSE probe exits 0. Detailed source links
 hash and limits are in runtime evidence. F9 stays open for actual skill discovery
 and complete cache reconciliation. No independent acceptance/new Opus invocation.
 Owner requested graceful stop; preserved work and task notes precede goal pause.
+
+## Lead disposition table — 2026-11-01 (Claude Code, Sonnet 5.5)
+
+Single status per finding at base `994d6c2`. "Fixed" means lead-fixed with RED/GREEN or
+targeted tests; none is independently accepted. The different-family reviewer closes them.
+
+| ID | Status | Evidence / owner |
+|---|---|---|
+| I-1..I-5, I-7 | Fixed, pending review | `free-route.test.ts`, `private-runtime.test.ts`; unchanged since 5285aab |
+| I-6 | Fixed, pending review | `startup-boundary.test.ts`; plus new copied-auth refusal `UNVERIFIED_RUNTIME_AUTH` |
+| F1-F7 | Fixed, pending review | `candidate-content.test.ts`, `packet-policy.test.ts`; F7 duplicate JSON keys deferred (non-blocking, before raw-JSON handoff) |
+| F8 | Deferred, non-blocking | digest ordering portability before non-pinned hosts; owner: M4 packaging |
+| F9 | Partial, BLOCKING pre-live | compat skill roots refused; actual skill catalog/cache reconciliation remains. Needs live private-server observation with the NO_CHARGE account |
+| T1, T2, T4, T5, T7 | Fixed, pending review | `listener-ownership`, `native-server-output`, `direct-loopback`, `transport-bounds` tests |
+| T3 | Fixed for source read-back, behavioral policy proof open | native tool execution needs inference (LIVE_BLOCKED) |
+| T6 | Deferred, non-blocking | netstat locale/sync latency; owner: M4 |
+| T8 | Deferred, non-blocking | duplicate JSON keys in audit; owner: M1-07 audit producer |
+| Forward: server password inherited by children | Not applicable in M1 design | worker is tool-less (engine-mediated candidate IO), so no tool children exist; revisit before any tool is enabled |
+| Forward: whole-tree survivors | Partly closed | registered-PID tree kill with survivor check (`owned-tree-killed`); native child tree unobserved |
+| Forward: cleanup masking primary startup error | Open, non-blocking | owner: M1-02 follow-up |
