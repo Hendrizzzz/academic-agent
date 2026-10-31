@@ -41,13 +41,8 @@ import {
 import type { DocumentAuthorization } from '../../apps/agent/src/documents/packet.ts';
 import { checkRoute } from '../../apps/agent/src/workers/opencode/eligibility.ts';
 import { issueSyntheticPublicGrant } from '../../apps/agent/src/documents/grants.ts';
-import { profileLocation } from '../../apps/agent/src/transport/profile.ts';
+import { packetFixture, expected, manifest, references } from '../fixtures/opencode/candidate-packet.ts';
 
-const fixtureRoot = fileURLToPath(new URL('../fixtures/assignments/report/', import.meta.url));
-const manifest = JSON.parse(readFileSync(join(fixtureRoot, 'fixture-manifest.json'), 'utf8'));
-const references = JSON.parse(readFileSync(join(fixtureRoot, 'references.json'), 'utf8'));
-const expected = Buffer.from(readFileSync(join(fixtureRoot, 'expected-content.md')));
-const sha = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 
 // ---------------------------------------------------------------------------
 // Native permission model. This mirrors the pinned v2.1.4 source semantics and is
@@ -225,94 +220,6 @@ test('unexpected-ask-denied-within-timeout', async () => {
 
 // --- packet-bound candidate context + confined candidate IO ----------------
 
-function packetFixture() {
-  const root = mkdtempSync(join(tmpdir(), 'academic-candidate-'));
-  const profileId = profileLocation(root).profileId;
-  const sourceRoot = join(root, 'projects', 'project', 'sources');
-  mkdirSync(join(sourceRoot, 'references'), { recursive: true });
-  const entries: { id: string; role: any; title: string; locator: string; file: string }[] = [
-    { id: 'assignment', role: 'ASSIGNMENT', title: 'Assignment', locator: 'source:assignment', file: 'assignment.md' },
-    { id: 'rubric', role: 'RUBRIC', title: 'Rubric', locator: 'source:rubric', file: 'rubric.json' },
-    ...manifest.referenceProvenance.map((reference: any) => ({
-      id: reference.packetReferenceId,
-      role: 'REFERENCE',
-      title: references.references.find((r: any) => r.packetReferenceId === reference.packetReferenceId).title,
-      locator: reference.url,
-      file: reference.path,
-    })),
-  ];
-  for (const entry of entries) cpSync(join(fixtureRoot, entry.file), join(sourceRoot, entry.file));
-  const snapshot = (file: string) => {
-    const bytes = readFileSync(join(sourceRoot, file));
-    return { path: file, sha256: sha(bytes), bytes: bytes.length };
-  };
-  const authorization: DocumentAuthorization = {
-    authority: 'STANDING_RELEVANT_DOCUMENTS',
-    authorizationId: 'standing-grant',
-    profileId,
-    projectId: 'project',
-    requirementRevisionId: 'synthetic-report-v1',
-    workOrderId: 'work',
-    providerId: 'fixture',
-    accountId: 'synthetic-account',
-    material: 'SYNTHETIC_PUBLIC',
-    expiresAt: new Date(Date.now() + 120000).toISOString(),
-    destination: { mode: 'LOCAL_ONLY', projectId: 'project' },
-    exclusions: ['expected-content.md', 'references.json', 'fixture-manifest.json'],
-    limits: { maxFileBytes: 1000000, maxPacketBytes: 3000000, reservedContextTokens: 2000 },
-    documents: entries.map((entry) => ({
-      id: entry.id,
-      role: entry.role,
-      classification: 'RELEVANT' as const,
-      title: entry.title,
-      locator: entry.locator,
-      original: snapshot(entry.file),
-      extracted: snapshot(entry.file),
-      includeOriginal: false,
-    })),
-  };
-  const grant = issueDocumentGrant(authorization);
-  const evidence = routeEvidence();
-  const request = {
-    providerId: 'fixture',
-    modelId: 'free',
-    material: 'SYNTHETIC_PUBLIC' as const,
-    publicSyntheticGrant: issueSyntheticPublicGrant({
-      authority: 'OWNER_AUTHORIZED_SYNTHETIC_PUBLIC',
-      authorizationId: 'public-candidate-fixture',
-      scope: scopeForGrant(grant),
-      expiresAt: authorization.expiresAt,
-    }),
-    documentScope: scopeForGrant(grant),
-    requiredInput: ['text'],
-    requiredContext: 100000,
-    evidence,
-  };
-  const route = checkRoute(request);
-  if (route.status !== 'ELIGIBLE') throw new Error('fixture route');
-  const broker = new PacketBroker({
-    profileRoot: root,
-    profileId,
-    source: 'SANITIZED_FIXTURE',
-    workOrder: (id) => (id === 'work' ? grant : undefined),
-    route: (id) => (id === route.id ? { route, evidence, request } : undefined),
-  });
-  const packet = broker.buildPacket('work', route.id);
-  const outline = manifest.expectedSections.map(({ id, title }: any) => ({ id, title }));
-  const sections = manifest.expectedSections.map((section: any) => ({
-    id: section.id,
-    markdown: expected.subarray(section.startByte, section.endByteExclusive).toString('utf8'),
-  }));
-  return {
-    root,
-    packet,
-    outline,
-    sections,
-    context: () => candidateContextFromPacket(packet, { requirementRevisionId: 'synthetic-report-v1', outline }),
-    dispose: () => rmSync(root, { recursive: true, force: true }),
-  };
-}
-
 test('packet-derives-candidate-context-and-rejects-forged-or-mismatched-inputs', () => {
   const f = packetFixture();
   try {
@@ -320,13 +227,18 @@ test('packet-derives-candidate-context-and-rejects-forged-or-mismatched-inputs',
     assert.equal(context.requirementRevisionId, 'synthetic-report-v1');
     assert.deepEqual(context.references.map((r) => r.id).sort(), ['packet-loc-pdfa', 'packet-loc-text', 'packet-nara-text']);
     assert.equal(context.criterionIds.includes('R_WORD_BAND'), true);
+    // A fixture packet is not accepted as live input.
     assert.throws(
-      () => candidateContextFromPacket(f.packet, { requirementRevisionId: 'other-revision', outline: f.outline }),
+      () => candidateContextFromPacket(f.packet, { requirementRevisionId: 'synthetic-report-v1', outline: f.outline }),
+      /FIXTURE_PACKET/,
+    );
+    assert.throws(
+      () => candidateContextFromPacket(f.packet, { requirementRevisionId: 'other-revision', outline: f.outline }, 'SANITIZED_FIXTURE'),
       /REQUIREMENT_REVISION_MISMATCH/,
     );
     const forged = JSON.parse(JSON.stringify(f.packet));
     assert.throws(
-      () => candidateContextFromPacket(forged, { requirementRevisionId: 'synthetic-report-v1', outline: f.outline }),
+      () => candidateContextFromPacket(forged, { requirementRevisionId: 'synthetic-report-v1', outline: f.outline }, 'SANITIZED_FIXTURE'),
       /PACKET_NOT_AUTHORIZED/,
     );
     // The context is frozen: a worker-supplied reference can't be appended to it.

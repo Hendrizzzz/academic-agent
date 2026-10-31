@@ -15,9 +15,10 @@ export function candidateContextFromPacket(
     maxContentBytes?: number;
     maxJsonBytes?: number;
   },
+  source: PacketManifest['source'] = 'LIVE_METADATA',
 ): CandidateContext {
   // Fails closed for forged/serialized/expired packets and changed snapshots.
-  const documents = readPacket(packet, packet.source);
+  const documents = readPacket(packet, source);
   if (plan.requirementRevisionId !== packet.documentScope.requirementRevisionId)
     throw new Error('REQUIREMENT_REVISION_MISMATCH');
   const rubric = packet.documents.filter((document) => document.role === 'RUBRIC');

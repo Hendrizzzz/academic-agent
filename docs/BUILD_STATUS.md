@@ -292,3 +292,11 @@ owned-tree termination used by the private-server stop. `tests/integration/worke
 no-inference native probe (`probe-server.mjs`) exits 0. Permission-denial cases are a model of
 pinned source semantics plus earlier native decision observations, not tool-execution proof.
 Not implemented: durable runner/CAS wiring, live worker. No inference, sign-in or school access.
+
+## M1-03 durable runner (fake worker port) — 2026-11-01 (mock/local; LIVE_BLOCKED)
+
+`apps/agent/src/workers/opencode/runner.ts`: engine-driven section loop with route/packet
+gates before any claim, M1-01 attempt CAS on every durable write, restart resume, stale-output
+discard and per-section deadline. `tests/integration/runner.test.ts` 8 cases against a fake
+worker and the synthetic public packet; **88 unit / 91 integration**, typecheck, build,
+spec-freeze pass. No real model worker, prompt operation, inference or school access exists yet.
