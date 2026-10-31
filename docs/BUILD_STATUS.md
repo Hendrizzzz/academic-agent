@@ -1,7 +1,7 @@
 # Implementation status
 
 **Status:** M1-01 complete: reviewed runnable headless storage/IPC foundation.
-Last verified incremental implementation: `4379aa94eda5cd704f7d1a133e21ee87e19b69fe`
+Last verified incremental implementation: `1d53b1b7fd62de24139e40d9d76d6e0d312b7f40`
 (M1-02 corrections/M1-03 pure core, not task acceptance). M1-01 readability checkpoint:
 `2f281e17f7c7ceab62d266fd6db319fe35ed62fa`.
 Owner-requested Store/transport readability follow-up complete, separately committed:
@@ -17,11 +17,13 @@ M1-03 sourced synthetic fixture is integrated; CandidateContent has 16 targeted
 cases and the scoped text packet broker has 13. Native worker boundaries remain
 unfinished; packet handling is deterministic proof, not actual worker output.
 M1-02 foundation Opus review requires seven corrections; lead fixes pass full
-application verification: **85 unit / 59 integration**, typecheck/build/freeze/diff
+application verification: **86 unit / 63 integration**, typecheck/build/freeze/diff
 checks exit 0. Independent targeted re-review is pending. No live inference is
 enabled. Earlier correction review timed out; the latest transport review completed
 with REVISION_REQUIRED. [Findings](implementation/reviews/M1-02-556bde2-opus.md)
-are recorded; no transport/task acceptance. Owner requested a graceful goal pause.
+are recorded; no transport/task acceptance. Owner resumed the goal on 2026-10-31.
+Lead transport fixes now have real dual-stack/proxy regressions and native stop/
+source-drift checks; remaining review findings and worker boundaries stay open.
 [Candidate core evidence](implementation/evidence/M1-03-candidate-2026-10-29.md).
 The active owner goal is to finish M1-01 through M1-03. M1 is incomplete.
 Owned authenticated ephemeral native-server metadata and initial SSE framing now

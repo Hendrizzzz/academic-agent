@@ -164,3 +164,23 @@ runner/CAS/survivor proof remain unfinished and unapproved.
 
 Owner explicitly requested a graceful stop and goal pause. No fixes started after
 that request; findings, verified checkpoint and exact next work are preserved.
+
+## Lead correction evidence after owner resume — 2026-10-31
+
+Owner resumed. Code `1d53b1b7fd62de24139e40d9d76d6e0d312b7f40`; 86 unit/63 integration,
+typecheck/build/freeze/diff pass. No new independent review invocation or verdict.
+
+T1 reproduced against real same-port IPv4/IPv6 sockets, then fixed by querying both
+families. T4 reproduced against real environment proxy/CONNECT tunnel with inert
+credentials, then fixed using a fresh core HTTP agent; actual metadata/SSE bypass
+proxy, redirects fail and abort closes response. T2 actual native probe RED/then
+GREEN: external stop is failure, only caller abort is clean. T3 source/test portion
+now checks native bootstrap round-trip and config sources before handle issuance,
+binds receipt digests/file hash, and revokes old handles on config rewrite. Native
+empty-MCP elision was observed and normalized narrowly; missing timeouts and
+nonempty injected servers still reject. Spellings disable/disabled were retained
+as observed in the pinned API. No claim that source read-back proves tool policy.
+
+All are lead corrections pending targeted acceptance. T5 process IO, T7 fragment
+cost, T6 host portability, T8 audit ambiguity, inherited credentials, whole-tree
+survivors and cleanup-error masking remain tracked; none is waived by these tests.
