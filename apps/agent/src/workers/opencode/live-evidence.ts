@@ -4,6 +4,7 @@ import { digest, requiredPurposes } from './eligibility.ts';
 import type { RouteEvidence } from './eligibility.ts';
 import type { ExecutableIdentity } from './private-server.ts';
 import type { inspectCapabilities } from './capabilities.ts';
+import { normalizeConfiguration } from './configuration.ts';
 import type { buildConfiguration } from './configuration.ts';
 
 // Builds LIVE_METADATA route evidence ONLY from observations the engine made itself. Owner
@@ -108,7 +109,7 @@ export function buildLiveEvidence(input: LiveObservations): RouteEvidence {
   const checkedAt = new Date(input.now).toISOString();
   const providerModels = catalog.filter((entry) => entry.providerID === providerId);
   const priceKnown = providerModels.length > 0 && providerModels.filter((entry) => entry.enabled).every((entry) => classifyCost(entry.cost) !== 'UNKNOWN_COST');
-  const configDigest = input.sources?.configurationDigest ?? digest(configuration);
+  const configDigest = input.sources?.configurationDigest ?? digest(normalizeConfiguration(configuration));
   const catalogDigest = digest(catalog);
   const policyDigest = digest({ policies: configuration.policies, permissions: configuration.permissions });
 
@@ -121,7 +122,7 @@ export function buildLiveEvidence(input: LiveObservations): RouteEvidence {
     config: {
       digest: configDigest,
       // The digest of the configuration the engine generated; equal only if the live read-back matched it.
-      expectedDigest: input.sources ? digest(JSON.parse(JSON.stringify(configuration))) : '0'.repeat(64),
+      expectedDigest: input.sources ? digest(normalizeConfiguration(configuration)) : '0'.repeat(64),
       schemaKeys: [...input.capabilities.configKeys],
       sourcesVerified: input.sources?.verified === true,
       effectivePoliciesVerified: input.sources?.verified === true,

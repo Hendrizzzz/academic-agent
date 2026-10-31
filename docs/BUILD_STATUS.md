@@ -370,3 +370,8 @@ Never run against a real server or model; no inference, sign-in or school access
 Owner decision recorded (declarations + per-message tripwires, attestation max 24 h, closure false). `live-evidence.ts` + reader implemented; 4 unit cases and
 `tools/runtime/probe-live-evidence.mjs` against the real pinned v2.1.4 with no credential: config/policy/integration/pinning/audit/tools flags observed true,
 account unconnected, closure false. Full suites: see latest run. No prompt, sign-in or payment occurred.
+
+## Live smoke tooling — 2026-11-01 (LIVE_BLOCKED on the owner key; no inference)
+
+Authorized smoke tool, owner connect step, model reviewer (mock-tested), runbook. `--dry-gate` against the real pinned server reaches ELIGIBLE with the LIVE packet
+(assumed credential; proves plumbing only) and surfaced/fixed one gate defect. Suites: 98 unit / 135 integration / typecheck pass. No prompt, sign-in or payment occurred.

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { routeEvidence } from './route-evidence.ts';
+import type { RouteEvidence } from '../../../apps/agent/src/workers/opencode/eligibility.ts';
 import { candidateContextFromPacket } from '../../../apps/agent/src/documents/candidate-context.ts';
 import { PacketBroker, issueDocumentGrant, scopeForGrant } from '../../../apps/agent/src/documents/broker.ts';
 import type { DocumentAuthorization } from '../../../apps/agent/src/documents/packet.ts';
@@ -18,8 +19,13 @@ export const expected = Buffer.from(readFileSync(join(fixtureRoot, 'expected-con
 const sha = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 
 // Synthetic public packet built from the committed report fixture (not coursework).
-export function packetFixture(workOrderId = 'work') {
-  const root = mkdtempSync(join(tmpdir(), 'academic-candidate-'));
+// `live` builds the SAME packet through the SAME gates from engine-observed LIVE_METADATA evidence (used by
+// the authorized smoke tool); without it everything is synthetic and SANITIZED_FIXTURE.
+export function packetFixture(
+  workOrderId = 'work',
+  live?: { root: string; evidence: RouteEvidence; providerId: string; modelId: string },
+) {
+  const root = live?.root ?? mkdtempSync(join(tmpdir(), 'academic-candidate-'));
   const profileId = profileLocation(root).profileId;
   const sourceRoot = join(root, 'projects', 'project', 'sources');
   mkdirSync(join(sourceRoot, 'references'), { recursive: true });
@@ -46,10 +52,10 @@ export function packetFixture(workOrderId = 'work') {
     projectId: 'project',
     requirementRevisionId: 'synthetic-report-v1',
     workOrderId,
-    providerId: 'fixture',
-    accountId: 'synthetic-account',
+    providerId: live?.providerId ?? 'fixture',
+    accountId: live?.evidence.account.accountId ?? 'synthetic-account',
     material: 'SYNTHETIC_PUBLIC',
-    expiresAt: new Date(Date.now() + 120000).toISOString(),
+    expiresAt: new Date(Date.now() + (live ? 3_000_000 : 120000)).toISOString(),
     destination: { mode: 'LOCAL_ONLY', projectId: 'project' },
     exclusions: ['expected-content.md', 'references.json', 'fixture-manifest.json'],
     limits: { maxFileBytes: 1000000, maxPacketBytes: 3000000, reservedContextTokens: 2000 },
@@ -65,10 +71,10 @@ export function packetFixture(workOrderId = 'work') {
     })),
   };
   const grant = issueDocumentGrant(authorization);
-  const evidence = routeEvidence();
+  const evidence = live?.evidence ?? routeEvidence();
   const request = {
-    providerId: 'fixture',
-    modelId: 'free',
+    providerId: live?.providerId ?? 'fixture',
+    modelId: live?.modelId ?? 'free',
     material: 'SYNTHETIC_PUBLIC' as const,
     publicSyntheticGrant: issueSyntheticPublicGrant({
       authority: 'OWNER_AUTHORIZED_SYNTHETIC_PUBLIC',
@@ -82,11 +88,11 @@ export function packetFixture(workOrderId = 'work') {
     evidence,
   };
   const route = checkRoute(request);
-  if (route.status !== 'ELIGIBLE') throw new Error('fixture route');
+  if (route.status !== 'ELIGIBLE') throw new Error('fixture route: ' + route.reason);
   const broker = new PacketBroker({
     profileRoot: root,
     profileId,
-    source: 'SANITIZED_FIXTURE',
+    source: live ? 'LIVE_METADATA' : 'SANITIZED_FIXTURE',
     workOrder: (id) => (id === workOrderId ? grant : undefined),
     route: (id) => (id === route.id ? { route, evidence, request } : undefined),
   });
@@ -100,10 +106,13 @@ export function packetFixture(workOrderId = 'work') {
     root,
     profileId,
     route,
+    request,
     packet,
     outline,
     sections,
-    context: () => candidateContextFromPacket(packet, { requirementRevisionId: 'synthetic-report-v1', outline }, 'SANITIZED_FIXTURE'),
-    dispose: () => rmSync(root, { recursive: true, force: true }),
+    context: () => candidateContextFromPacket(packet, { requirementRevisionId: 'synthetic-report-v1', outline }, live ? 'LIVE_METADATA' : 'SANITIZED_FIXTURE'),
+    dispose: () => {
+      if (!live) rmSync(root, { recursive: true, force: true });
+    },
   };
 }

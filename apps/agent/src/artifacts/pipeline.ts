@@ -27,6 +27,7 @@ import type { ArtifactRef, PublishConflict } from './publish.ts';
 export type CriterionReviewer = (input: {
   content: string;
   criteria: FrozenCriteria;
+  outline: readonly { id: string; title: string }[];
   signal: AbortSignal;
 }) => Promise<readonly CriterionReview[]>;
 
@@ -125,7 +126,12 @@ async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): P
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), request.reviewTimeoutMs ?? 10 * 60 * 1000);
   try {
-    reviews = await request.reviewer({ content: state.content, criteria: request.criteria, signal: controller.signal });
+    reviews = await request.reviewer({
+      content: state.content,
+      criteria: request.criteria,
+      outline: context.outline,
+      signal: controller.signal,
+    });
   } catch {
     reviews = []; // no reviewer finding leaves each reviewed criterion UNKNOWN
   } finally {

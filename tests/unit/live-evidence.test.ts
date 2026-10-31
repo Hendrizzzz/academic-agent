@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { buildConfiguration } from '../../apps/agent/src/workers/opencode/configuration.ts';
+import { buildConfiguration, normalizeConfiguration } from '../../apps/agent/src/workers/opencode/configuration.ts';
 import { checkRoute, classifiedConfigKeys, digest, requiredPurposes } from '../../apps/agent/src/workers/opencode/eligibility.ts';
 import { approvedRuntime } from '../../apps/agent/src/workers/opencode/identity.ts';
 import { buildLiveEvidence } from '../../apps/agent/src/workers/opencode/live-evidence.ts';
@@ -37,7 +37,7 @@ function observations(overrides: Partial<LiveObservations> = {}): LiveObservatio
       auditSchemaDeclared: true,
     } as never,
     auditSchema: { identities: true, tokensAndCosts: true },
-    sources: { verified: true, configurationDigest: digest(JSON.parse(JSON.stringify(configuration))) },
+    sources: { verified: true, configurationDigest: digest(normalizeConfiguration(configuration)) },
     configuration,
     catalog: [freeModel] as never,
     providers: [{ id: 'opencode' }],
@@ -60,6 +60,7 @@ test('evidence-is-derived-from-observations-and-leaves-unobserved-facts-unproven
   assert.ok(Date.parse(evidence.expiresAt) - Date.parse(evidence.checkedAt) <= 60_000);
   assert.deepEqual(evidence.allowedProviders, ['opencode']);
   assert.equal(evidence.config.defaultModel, 'opencode/free-model');
+  assert.equal(evidence.config.digest, evidence.config.expectedDigest);
   assert.equal(evidence.config.sourcesVerified, true);
   assert.equal(evidence.config.effectivePoliciesVerified, true);
   assert.equal(evidence.config.integrationsDisabled, true);
