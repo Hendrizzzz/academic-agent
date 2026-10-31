@@ -1,5 +1,6 @@
 // Exercise the production metadata-only owned-server adapter. No prompts,
-// sessions, auth onboarding, arbitrary URLs or model calls are exposed here.
+// auth onboarding, arbitrary URLs or model calls are exposed here. The bounded
+// permission probe creates metadata-only sessions and can reject, never grant.
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -15,6 +16,7 @@ import {
   readServerMetadata,
   stopPrivateServer,
   readProtocolEvents,
+  probeNativePermissions,
 } from '../../apps/agent/src/workers/opencode/server.ts';
 import {
   buildConfiguration,
@@ -138,6 +140,8 @@ try {
     JSON.stringify({
       status: 'DECLARATIONS_ONLY',
       operations,
+      permissionID: api.components.schemas['Permission.ID'],
+      invalidRequest: api.components.schemas.InvalidRequestErrorEncoded,
       providerEntries: Array.isArray(providers)
         ? providers.map((provider) => ({
             id: provider.id,
@@ -169,6 +173,14 @@ try {
         : 'UNKNOWN',
     }),
   );
+  const permissionObservation = await probeNativePermissions(server);
+  console.log(JSON.stringify({ status: 'NATIVE_PERMISSION_OBSERVATION', ...permissionObservation }));
+  assert.equal(permissionObservation.workspaceRead, 'allow');
+  assert.equal(permissionObservation.privateRead, 'deny');
+  assert.equal(permissionObservation.shell, 'deny');
+  assert.equal(permissionObservation.web, 'deny');
+  assert.equal(permissionObservation.integration, 'deny');
+  assert.equal(permissionObservation.sessionAskOverride, 'deny');
   const eventController = new AbortController();
   const events = readProtocolEvents(server, {
     signal: eventController.signal,
@@ -222,7 +234,7 @@ try {
       models: liveCatalog.length,
       listedProviderEntries: Array.isArray(providers) ? providers.length : 'UNKNOWN',
       liveInferenceEligible: false,
-      note: 'No account/entitlement/closure, permissions/events or worker tree proof.',
+      note: 'No account/entitlement/closure, pending-ask, hard-tool/event audit or worker tree proof.',
     }),
   );
   const unexpectedController = new AbortController();

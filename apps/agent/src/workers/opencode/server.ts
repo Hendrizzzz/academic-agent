@@ -12,7 +12,9 @@ import { verifyConfigurationSources } from './configuration.ts';
 import { NativeEventDecoder } from './events.ts';
 import type { NativeEventFrame } from './events.ts';
 import { nativeListenerOwned } from './listeners.ts';
-import { directLoopbackGet } from './loopback.ts';
+import { directLoopbackGet, directProbePost } from './loopback.ts';
+import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
+import type { ProbePostOperation } from './protocol-requests.ts';
 export { listenerOwnedBy } from './listeners.ts';
 
 export interface PrivateServer {
@@ -34,6 +36,8 @@ interface ServerState {
   authorization: string;
   stopped: boolean;
   configurationFileHash: string;
+  configuredModel: string;
+  workspace: string;
   stopping?: Promise<void>;
   streams: Set<AbortController>;
 }
@@ -247,6 +251,8 @@ export async function startPrivateServer(
     authorization: 'Basic ' + Buffer.from('opencode:' + password).toString('base64'),
     stopped: false,
     configurationFileHash,
+    configuredModel: expectedConfiguration.model,
+    workspace: expectedConfiguration.permissions.find((permission: { action: string; effect: string }) => permission.action === 'read' && permission.effect === 'allow').resource.slice(0, -3),
     streams: new Set(),
   };
   runtimeServers.set(runtime.profileId, state);
@@ -360,6 +366,76 @@ export async function readServerMetadata(server: PrivateServer, path: string): P
 
 export async function stopPrivateServer(server: PrivateServer): Promise<void> {
   await stop(stateFor(server));
+}
+
+// Engine-owned diagnostic only: no caller-supplied sessions, paths, models or
+// permission grants. Decisions are observations, never a confinement receipt.
+export async function probeNativePermissions(server: PrivateServer): Promise<Record<string, string>> {
+  const state = stateFor(server);
+  active(state);
+  const catalog = parseCatalog(await readServerMetadata(server, '/api/model'));
+  const model = catalog.find(entry => modelKey(entry) === state.configuredModel && entry.enabled && classifyCost(entry.cost) === 'FREE');
+  if (!model) throw new Error('WAITING_MODEL');
+  const controller = new AbortController();
+  state.streams.add(controller);
+  const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
+  async function post(operation: ProbePostOperation): Promise<unknown> {
+    active(state);
+    const response = await directProbePost(state.endpoint, operation, { authorization: state.authorization }, signal);
+    if (response.status < 200 || response.status >= 300) {
+      await response.body?.cancel();
+      throw new Error(`NATIVE_PERMISSION_PROBE_${operation.kind}_HTTP_${response.status}`);
+    }
+    const value = response.status === 204 ? null : await readJson(response);
+    active(state);
+    return value;
+  }
+  let sessionID: string | undefined;
+  try {
+    const created = unwrap(await post({ kind: 'CREATE_SESSION', model: { providerID: model.providerID, id: model.id } })) as { id?: unknown };
+    if (!created || typeof created.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(created.id))
+      throw new Error('UNVERIFIED_PROBE_SESSION');
+    sessionID = created.id;
+    const observations: Record<string, string> = {};
+    const requests = [
+      ['workspaceRead', 'read', state.workspace + '/synthetic-protocol-probe.md'],
+      ['privateRead', 'read', state.runtime.root.replaceAll('\\', '/') + '/synthetic-auth-probe.json'],
+      ['shell', 'shell', 'synthetic-never-executed'],
+      ['web', 'webfetch', 'https://untrusted.invalid/protocol-probe'],
+      ['integration', 'mcp', 'synthetic-disabled-integration'],
+    ];
+    for (const [name, action, resource] of requests) {
+      const requestID = 'per' + randomUUID();
+      const result = unwrap(await post({ kind: 'REQUEST_PERMISSION', sessionID, requestID, action, resources: [resource] })) as { id?: unknown; effect?: unknown };
+      if (!result || result.id !== requestID || !['allow', 'deny', 'ask'].includes(result.effect as string))
+        throw new Error('UNVERIFIED_PERMISSION_DECISION');
+      observations[name] = result.effect as string;
+    }
+    await post({ kind: 'INTERRUPT_SESSION', sessionID });
+    const askSession = unwrap(await post({ kind: 'CREATE_SESSION', model: { providerID: model.providerID, id: model.id }, askOnly: true })) as { id?: unknown };
+    if (!askSession || typeof askSession.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(askSession.id))
+      throw new Error('UNVERIFIED_PROBE_SESSION');
+    const askSessionID = askSession.id, requestID = 'per' + randomUUID();
+    const overrideResult = unwrap(await post({ kind: 'REQUEST_PERMISSION', sessionID: askSessionID, requestID, action: 'academic.protocol.ask', resources: ['synthetic-protocol-only'] })) as { id?: unknown; effect?: unknown };
+    if (!overrideResult || overrideResult.id !== requestID || overrideResult.effect !== 'deny')
+      throw new Error('UNVERIFIED_PERMISSION_DECISION');
+    // Native v2.1.4 denies this session override immediately. There was no
+    // pending ask and no rejection lifecycle was exercised by this observation.
+    observations.sessionAskOverride = 'deny';
+    await post({ kind: 'INTERRUPT_SESSION', sessionID: askSessionID });
+    return Object.freeze(observations);
+  } catch (error) {
+    // A timeout may leave an ask pending. Retire the entire owned server rather
+    // than granting a permission or leaving the probe running unattended.
+    controller.abort();
+    await stop(state);
+    const code = error instanceof Error && /^(?:NATIVE_PERMISSION_PROBE_[A-Z_]+_HTTP_[0-9]{3}|UNVERIFIED_PROBE_SESSION|UNVERIFIED_PERMISSION_DECISION)$/.test(error.message)
+      ? error.message : 'UNVERIFIED_NATIVE_PERMISSION_PROTOCOL';
+    throw new Error(code);
+  } finally {
+    controller.abort();
+    state.streams.delete(controller);
+  }
 }
 
 // The stream is untrusted wire data, not an eligible route or WorkerEvent audit.

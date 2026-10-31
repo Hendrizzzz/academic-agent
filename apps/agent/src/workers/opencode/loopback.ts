@@ -1,5 +1,7 @@
 import { Agent, request } from 'node:http';
 import { Readable } from 'node:stream';
+import { buildProbePost } from './protocol-requests.ts';
+import type { ProbePostOperation } from './protocol-requests.ts';
 
 const paths = new Set([
   '/openapi.json',
@@ -17,6 +19,18 @@ export async function directLoopbackGet(
   headers: Record<string, string>,
   signal: AbortSignal,
 ): Promise<Response> {
+  if (!paths.has(path)) throw new Error('UNSAFE_LOOPBACK_TARGET');
+  return sendLoopbackRequest(endpoint, path, 'GET', headers, signal);
+}
+
+export async function directProbePost(endpoint: string, operation: ProbePostOperation,
+  headers: Record<string, string>, signal: AbortSignal): Promise<Response> {
+  const request = buildProbePost(operation);
+  return sendLoopbackRequest(endpoint, request.path, 'POST', headers, signal, request.body);
+}
+
+async function sendLoopbackRequest(endpoint: string, path: string, method: 'GET' | 'POST',
+  headers: Record<string, string>, signal: AbortSignal, body?: string): Promise<Response> {
   let target: URL;
   try {
     target = new URL(endpoint);
@@ -30,7 +44,6 @@ export async function directLoopbackGet(
       target.hash ||
       !target.port ||
       target.port === '4096' ||
-      !paths.has(path) ||
       Object.keys(headers).some(
         (key) => !['authorization', 'origin', 'accept'].includes(key.toLowerCase()),
       )
@@ -49,8 +62,8 @@ export async function directLoopbackGet(
           hostname: '127.0.0.1',
           port: Number(target.port),
           path,
-          method: 'GET',
-          headers,
+          method,
+          headers: body === undefined ? headers : { ...headers, 'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) },
           agent,
           signal,
         },
@@ -89,7 +102,7 @@ export async function directLoopbackGet(
         agent.destroy();
         reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
       });
-      outgoing.end();
+      outgoing.end(body);
     } catch {
       agent.destroy();
       reject(new Error('PRIVATE_HTTP_UNAVAILABLE'));
