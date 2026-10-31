@@ -22,5 +22,9 @@
   "academicAgentRuntime": {
     "node": "24.19.0",
     "electron": "45.1.0"
+  },
+  "dependencies": {
+    "docx": "9.15.1",
+    "pdfjs-dist": "6.4.299"
   }
 }
