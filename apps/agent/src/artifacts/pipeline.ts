@@ -13,6 +13,8 @@ import type { ValidationReport } from './validate.ts';
 import { verifyArtifact } from './verify.ts';
 import type { CriterionReview, FrozenCriteria, VerificationReport } from './verify.ts';
 import { publishCandidate } from './publish.ts';
+import { writePreviews } from './previews.ts';
+import type { PreviewManifest } from './previews.ts';
 import type { ArtifactRef, PublishConflict } from './publish.ts';
 
 // The one production path from an authorized packet to a published, checked DOCX:
@@ -43,7 +45,13 @@ export interface PrepareRequest extends RunRequest {
 
 export type PrepareOutcome =
   | Exclude<RunOutcome, { status: 'CANDIDATE_COMPLETE' }>
-  | { status: 'PUBLISHED'; artifact: ArtifactRef; report: VerificationReport; render: ValidationReport | undefined }
+  | {
+      status: 'PUBLISHED';
+      artifact: ArtifactRef;
+      report: VerificationReport;
+      render: ValidationReport | undefined;
+      previews: PreviewManifest | undefined;
+    }
   | { status: 'PUBLISH_CONFLICT'; conflict: PublishConflict };
 
 export async function prepareArtifact(request: PrepareRequest): Promise<PrepareOutcome> {
@@ -76,6 +84,7 @@ export async function prepareArtifact(request: PrepareRequest): Promise<PrepareO
   // Render failure is a visible UNKNOWN, never a silent pass and never a crash of the run.
   let validation: ValidationReport | undefined;
   let renderFailure: string | undefined;
+  let renderedPdf: Buffer | undefined;
   try {
     const rendered = await renderDocxToPdf({
       docx: generated.docx,
@@ -83,6 +92,7 @@ export async function prepareArtifact(request: PrepareRequest): Promise<PrepareO
       ...(request.renderer ? { renderer: request.renderer } : { renderer: discoverRenderer() }),
       ...(request.renderTimeoutMs ? { timeoutMs: request.renderTimeoutMs } : {}),
     });
+    renderedPdf = rendered.pdf;
     validation = await validateRender({
       manifest: generated.manifest,
       docx: generated.docx,
@@ -131,5 +141,20 @@ export async function prepareArtifact(request: PrepareRequest): Promise<PrepareO
     ...(request.priorArtifactId ? { priorArtifactId: request.priorArtifactId } : {}),
   });
   if (result.status === 'CONFLICT') return { status: 'PUBLISH_CONFLICT', conflict: result };
-  return { status: 'PUBLISHED', artifact: result, report, render: validation };
+  // Page images of the real render, bound to this version by hash. A failure only means the
+  // desktop shows "preview unavailable"; it never changes readiness or hides the artifact.
+  let previews: PreviewManifest | undefined;
+  if (renderedPdf) {
+    try {
+      previews = await writePreviews({
+        profileRoot: store.root,
+        artifactId: result.artifactId,
+        artifactSha256: result.sha256,
+        pdf: renderedPdf,
+      });
+    } catch {
+      previews = undefined;
+    }
+  }
+  return { status: 'PUBLISHED', artifact: result, report, render: validation, previews };
 }

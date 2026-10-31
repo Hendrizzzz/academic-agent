@@ -331,3 +331,10 @@ No inference, sign-in or school access.
 manual relaunch resumes, renderer unavailable => unknown draft). Also: fenced `park` to WAITING_MODEL (fixes a stuck claimed attempt
 when the route lapses), machine-wide render slots. Full suites **94 unit / 112 integration**, typecheck, build pass. The model and reviewer are
 mocks; no live inference, account, sign-in or school access. M1 is NOT complete until a real free-model run passes eligibility.
+
+## M1-06 engine side (queries, controls, desktop client) — 2026-11-01 (real local persisted artifact; no model; desktop UI not built)
+
+Identifier-only engine queries and version-guarded commands, page-image previews bound to the artifact hash, revision requests
+(migration 005), and the desktop client half of the authenticated handshake. Verified with a real persisted artifact (mock worker text, real
+LibreOffice render) through the real engine process: **94 unit / 121 integration** pass, typecheck and build pass. The Electron shell, React UI and
+Playwright e2e do **not** exist yet; nothing in the desktop is claimed as running. No inference, sign-in or school access.
