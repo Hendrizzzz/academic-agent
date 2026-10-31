@@ -300,3 +300,17 @@ gates before any claim, M1-01 attempt CAS on every durable write, restart resume
 discard and per-section deadline. `tests/integration/runner.test.ts` 8 cases against a fake
 worker and the synthetic public packet; **88 unit / 91 integration**, typecheck, build,
 spec-freeze pass. No real model worker, prompt operation, inference or school access exists yet.
+
+## M1-04 DOCX generation and render validation — 2026-11-01 (real local tools; no model)
+
+`apps/agent/src/artifacts/{docx,render,validate}.ts` with pinned `docx@9.15.1` and
+`pdfjs-dist@6.4.299`. Verified on this machine with the real LibreOffice 26.2.2.2
+(`C:\Program Files\LibreOffice`): CandidateContent v1 maps to an editable DOCX (malformed
+Markdown, unknown citations rejected), a headless render with a unique per-run profile
+produces the PDF, and deterministic checks cover required sections, every table cell and
+row, citations, blank pages and text outside the page. `tests/integration/docx-roundtrip.test.ts`
+8 cases pass; full suites **88 unit / 99 integration**, typecheck, build pass. Visual review is
+reported as UNKNOWN (no vision route ran); manual page-image inspection has not been done by
+this change. Not verified: a real split-row negative, registry-based renderer discovery,
+shared-profile contention, a locked/read-only output. Render tests need LibreOffice and skip with an
+explicit RENDERER_UNAVAILABLE reason if it is absent. No inference, sign-in or school access.

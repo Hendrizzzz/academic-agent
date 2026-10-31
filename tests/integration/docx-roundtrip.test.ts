@@ -101,3 +101,171 @@ test('render-timeout-kills-the-whole-renderer-tree', needsRenderer, async () => 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+// ---- render validation (Readiness Policy v1 mandatory deterministic checks) ----
+import { readFileSync } from 'node:fs';
+import {
+  Document,
+  Packer,
+  Paragraph,
+  TextRun,
+  HeadingLevel,
+  PageBreak,
+} from 'docx';
+import { inspectDocx, validateRender } from '../../apps/agent/src/artifacts/validate.ts';
+
+const fixtureDirectory = new URL('../fixtures/assignments/report/', import.meta.url);
+const fixtureMarkdown = readFileSync(new URL('expected-content.md', fixtureDirectory), 'utf8');
+const fixtureReferences = (
+  JSON.parse(readFileSync(new URL('references.json', fixtureDirectory), 'utf8')) as {
+    references: { id: string; title: string }[];
+  }
+).references;
+
+test('required-table-cells-survive-render', needsRenderer, async () => {
+  const directory = workDirectory();
+  try {
+    const generated = await generateDocx({
+      markdown: fixtureMarkdown,
+      title: 'Format comparison',
+      references: fixtureReferences,
+    });
+    assert.equal(generated.manifest.tables.length, 1);
+    assert.equal(generated.manifest.tables[0].rows.length, 4);
+    const rendered = await renderDocxToPdf({ docx: generated.docx, workDirectory: directory });
+    const report = await validateRender({ manifest: generated.manifest, docx: generated.docx, pdf: rendered.pdf });
+    assert.deepEqual(
+      report.checks.filter((check) => check.status !== 'PASS'),
+      [],
+    );
+    assert.equal(report.mandatory, 'PASS');
+    assert.ok(report.pages >= 2);
+    const cells = report.checks.filter((check) => check.id.startsWith('render-cell:'));
+    assert.equal(cells.length, 15); // 5 rows x 3 columns, each located in the render
+    assert.ok(report.checks.some((check) => check.id.startsWith('row-not-split:')));
+    // Visual review is disclosed, never counted as a pass.
+    assert.equal(report.visual.status, 'UNKNOWN');
+    // Editing path: the same package reopens structurally and keeps the cells verbatim.
+    const reopened = inspectDocx(generated.docx);
+    assert.deepEqual(reopened.tables[0][0], generated.manifest.tables[0].headers);
+    // A cell missing from the render (tampered expectation) is a located FAIL, not a pass.
+    const tampered = {
+      ...generated.manifest,
+      tables: [
+        {
+          ...generated.manifest.tables[0],
+          rows: [
+            ['Essential words', 'Choose when verbal content carries meaning', 'MISSING CELL'],
+            ...generated.manifest.tables[0].rows.slice(1),
+          ],
+        },
+      ],
+    };
+    const bad = await validateRender({ manifest: tampered, docx: generated.docx, pdf: rendered.pdf });
+    assert.equal(bad.mandatory, 'FAIL');
+    assert.ok(bad.checks.some((check) => check.status === 'FAIL' && check.location === 'table 1 row 2 column 3'));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('unicode-and-corrupt-packages-are-handled', needsRenderer, async () => {
+  const directory = workDirectory();
+  try {
+    const markdown = '## Résumé 研究\n\nÉtude de naïveté — café ☕ and Ωmega.\n';
+    const generated = await generateDocx({ markdown, title: 'Unicode', references: [] });
+    const rendered = await renderDocxToPdf({ docx: generated.docx, workDirectory: directory });
+    const report = await validateRender({ manifest: generated.manifest, docx: generated.docx, pdf: rendered.pdf });
+    assert.equal(report.checks.find((check) => check.id.startsWith('docx-section:'))?.status, 'PASS');
+    // Corrupt and empty packages are visible FAILs, never silently skipped.
+    for (const docx of [Buffer.alloc(0), Buffer.from('not a zip at all, definitely'), generated.docx.subarray(0, 200)]) {
+      const bad = await validateRender({ manifest: generated.manifest, docx, pdf: rendered.pdf });
+      assert.equal(bad.mandatory, 'FAIL');
+      assert.equal(bad.checks.find((check) => check.id === 'docx-opens')?.status, 'FAIL');
+    }
+    const garbage = await validateRender({
+      manifest: generated.manifest,
+      docx: generated.docx,
+      pdf: Buffer.from('%PDF-broken'),
+    });
+    assert.equal(garbage.checks.find((check) => check.id === 'all-pages-render')?.status, 'FAIL');
+    assert.equal(garbage.mandatory, 'FAIL');
+    // LibreOffice happily renders unknown bytes as plain text; the package check must still fail.
+    const notDocx = Buffer.from('not a docx');
+    const fake = await renderDocxToPdf({ docx: notDocx, workDirectory: directory, timeoutMs: 90000 });
+    const fakeReport = await validateRender({ manifest: generated.manifest, docx: notDocx, pdf: fake.pdf });
+    assert.equal(fakeReport.checks.find((check) => check.id === 'docx-opens')?.status, 'FAIL');
+    assert.equal(fakeReport.mandatory, 'FAIL');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('overflow-detected', needsRenderer, async () => {
+  const directory = workDirectory();
+  try {
+    const manifest = {
+      sections: [{ title: 'Wide', level: 1 }],
+      tables: [],
+      citations: [],
+      paragraphs: [],
+      wordCount: 1,
+    };
+    // A paragraph pulled far left of the margin pushes text past the page edge.
+    const wide = new Document({
+      sections: [
+        {
+          children: [
+            new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Wide')] }),
+            new Paragraph({ indent: { left: -3000 }, children: [new TextRun('Text pushed beyond the page edge')] }),
+          ],
+        },
+      ],
+    });
+    const docx = Buffer.from(await Packer.toBuffer(wide));
+    const rendered = await renderDocxToPdf({ docx, workDirectory: directory });
+    const report = await validateRender({ manifest, docx, pdf: rendered.pdf });
+    const overflow = report.checks.filter(
+      (check) => check.id.startsWith('text-within-page:') && check.status === 'FAIL',
+    );
+    assert.ok(overflow.length >= 1, JSON.stringify(report.textBounds));
+    assert.equal(report.mandatory, 'FAIL');
+    // The same validator accepts ordinary generated content.
+    const normal = await generateDocx({ markdown: good, title: 'T', references: [{ id: 'ref-a', title: 'Ref A' }] });
+    const normalPdf = (await renderDocxToPdf({ docx: normal.docx, workDirectory: directory })).pdf;
+    const ok = await validateRender({ manifest: normal.manifest, docx: normal.docx, pdf: normalPdf });
+    assert.equal(
+      ok.checks.filter((check) => check.id.startsWith('text-within-page:')).every((check) => check.status === 'PASS'),
+      true,
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('unintended-blank-page-is-a-failed-check', needsRenderer, async () => {
+  const directory = workDirectory();
+  try {
+    const manifest = { sections: [{ title: 'Start', level: 1 }], tables: [], citations: [], paragraphs: [], wordCount: 1 };
+    const doc = new Document({
+      sections: [
+        {
+          children: [
+            new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Start')] }),
+            new Paragraph({ children: [new PageBreak()] }),
+            new Paragraph({ children: [new PageBreak()] }),
+            new Paragraph('Last page text'),
+          ],
+        },
+      ],
+    });
+    const docx = Buffer.from(await Packer.toBuffer(doc));
+    const rendered = await renderDocxToPdf({ docx, workDirectory: directory });
+    const report = await validateRender({ manifest, docx, pdf: rendered.pdf });
+    assert.ok(report.pages >= 3);
+    assert.ok(report.checks.some((check) => check.id.startsWith('page-not-blank:') && check.status === 'FAIL'));
+    assert.equal(report.mandatory, 'FAIL');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
