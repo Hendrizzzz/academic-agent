@@ -17,6 +17,7 @@ import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
 import type { ProbePostOperation } from './protocol-requests.ts';
 import { observeServerOutput } from './server-output.ts';
 import { injectionEnvironment } from './onboarding.ts';
+import { registerOwnedProcess, terminateOwnedTree } from './process-tree.ts';
 import type { ProviderInjection } from './onboarding.ts';
 export { listenerOwnedBy } from './listeners.ts';
 
@@ -150,19 +151,13 @@ async function stop(state: ServerState): Promise<void> {
     ) {
       const systemRoot = state.runtime.environment.SystemRoot;
       if (!systemRoot) throw new Error('OWNED_TREE_UNAVAILABLE');
-      const result = spawnSync(
-        join(systemRoot, 'System32', 'taskkill.exe'),
-        ['/PID', String(state.child.pid), '/T', '/F'],
-        {
-          env: state.runtime.environment,
-          windowsHide: true,
-          timeout: 10000,
-          encoding: 'utf8',
-          maxBuffer: 65536,
-        },
-      );
-      if (result.error || (result.status !== 0 && state.child.exitCode === null))
-        throw new Error('OWNED_TREE_KILL_FAILED');
+      // Registered at spawn; verifies that the whole descendant tree is gone.
+      try {
+        terminateOwnedTree(state.child.pid!, systemRoot);
+      } catch (error) {
+        // A child that exited on its own between the check and the kill is not a failure.
+        if (state.child.exitCode === null && state.child.signalCode === null) throw error;
+      }
     }
     await deadline(state.closed, 10000, 'OWNED_TREE_CLOSE_TIMEOUT');
   })();
@@ -237,6 +232,7 @@ export async function startPrivateServer(
     ['serve', '--stdio', '--hostname', '127.0.0.1', '--port', '0'],
     { env: environment, cwd: runtime.root, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] },
   );
+  registerOwnedProcess(child);
   delete (environment as NodeJS.ProcessEnv).OPENCODE_SERVER_PASSWORD;
   for (const name of Object.keys(injected)) delete (environment as NodeJS.ProcessEnv)[name];
   let settleGreeting: (text: string) => void = () => {};

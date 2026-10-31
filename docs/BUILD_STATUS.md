@@ -282,3 +282,13 @@ full suites **88 unit / 75 integration**, typecheck, spec-freeze (5 files), diff
 Not verified: any live provider connection, account billing state, free-model access
 under a key, catalog closure (still false), other-user DPAPI. No sign-in, payment,
 inference or school access occurred. Owner account step requested; see task note.
+
+## M1-03 deterministic boundary slice — 2026-11-01 (mock/local; LIVE_BLOCKED)
+
+Adds ConfinedAskResponder (reject-all with deadline), engine-mediated candidate IO with
+ordered atomic checkpoints/resume, packet-derived CandidateContext, and registered-PID
+owned-tree termination used by the private-server stop. `tests/integration/worker-boundary.test.ts`:
+8 cases; full suites **88 unit / 83 integration**, typecheck, spec-freeze (5 files), diff check pass;
+no-inference native probe (`probe-server.mjs`) exits 0. Permission-denial cases are a model of
+pinned source semantics plus earlier native decision observations, not tool-execution proof.
+Not implemented: durable runner/CAS wiring, live worker. No inference, sign-in or school access.
