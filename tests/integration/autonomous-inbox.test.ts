@@ -119,7 +119,7 @@ test('unchanged-scan-no-inference', async () => {
     assert.equal((await scanFolder(t.store, t.root, folder, 'TEST')).queued, 1);
     const [first, second] = t.works();
     assert.equal(first.project_id, second.project_id);
-    assert.equal(first.state, 'CANCELLED');
+    assert.equal(first.state, 'STALE');
     assert.equal(second.state, 'READY_TO_PREPARE');
   } finally {
     t.dispose();

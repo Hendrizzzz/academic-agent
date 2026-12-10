@@ -51,6 +51,8 @@ export interface FolioView {
     sha256: string;
     parentArtifactId: string | null;
     previewPages: number;
+    // The student changed the file since the agent saved it.
+    editedByYou?: boolean;
     report: {
       mandatory: string;
       unresolved: string[];
@@ -153,6 +155,8 @@ const REASON: Record<string, string> = {
   AI_NOT_ALLOWED: 'The activity sheet says AI may not be used. If your class does allow it, tick it in Settings and the work starts. Otherwise this one is yours to do.',
   AI_RULE_CONFIRMED: 'You confirmed AI is allowed for this class. Work starts on its own.',
   HEARTBEAT_TIMEOUT: 'Your AI stopped responding. It is tried again on its own.',
+  REQUIREMENTS_CHANGED: 'The assignment changed. A new version is being prepared; this one is kept for reference.',
+  HUMAN_EDIT_DURING_RUN: 'You edited the file while it was being revised. The revision starts again from your latest edits.',
 };
 
 export function reasonText(state: string, reason: string | null): string | null {

@@ -112,6 +112,10 @@ export class Store extends StoreConnection {
     return this.attempts.release(fence, state, reason, nextAction);
   }
 
+  markStale(workId: string, reason: string) {
+    return this.attempts.markStale(workId, reason);
+  }
+
   wait(workId: string, reason: string, nextAction: string, state: 'WAITING_MODEL' | 'NEEDS_YOU' = 'WAITING_MODEL') {
     return this.attempts.wait(workId, reason, nextAction, state);
   }

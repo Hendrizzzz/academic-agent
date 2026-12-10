@@ -11,7 +11,10 @@ import { openSession } from '../providers/session.ts';
 import type { ProviderSession } from '../providers/session.ts';
 import type { ProviderSettings } from '../providers/types.ts';
 import type { OpenCodeAdapter } from '../providers/opencode.ts';
-import { buildPlanPrompt, frozenCriteria, getAssignment, parsePlan, savePlan } from './assignments.ts';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import type { Revision } from '../workers/section-worker.ts';
+import { buildPlanPrompt, extractText, frozenCriteria, getAssignment, parsePlan, savePlan } from './assignments.ts';
 import type { AssignmentRow } from './assignments.ts';
 import { aiConfirmed, loadStudent, studentPromptBlock } from '../context/student.ts';
 
@@ -123,6 +126,31 @@ async function plan(deps: JobDeps, session: ProviderSession, assignment: Assignm
   throw lastError;
 }
 
+// For a revision order: the student's request and the version it revises, read from the file as it is
+// now, so edits the student made in Word are what gets revised. The hash is the publish-time baseline.
+async function revisionInput(store: Store, workId: string): Promise<{ worker: Revision; baseline: { path: string; sha256: string } } | undefined> {
+  const request = store.revisionNotes(workId);
+  if (!request?.parent_artifact_id) return undefined;
+  const parent = store.db.prepare('SELECT path, sha256 FROM artifacts WHERE id=? AND profile_id=?').get(request.parent_artifact_id, store.profileId) as
+    | { path: string; sha256: string }
+    | undefined;
+  if (!parent) return undefined;
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(parent.path);
+  } catch {
+    return undefined;
+  }
+  const now = createHash('sha256').update(bytes).digest('hex');
+  let previous: string;
+  try {
+    previous = await extractText('previous.docx', bytes);
+  } catch {
+    return undefined;
+  }
+  return { worker: { notes: request.notes, previous, editedByStudent: now !== parent.sha256 }, baseline: { path: parent.path, sha256: now } };
+}
+
 const MAX_LAPS = 40;
 const RENEW = ['ROUTE_NOT_CURRENT', 'STALE_ROUTE', 'ROUTE_DRIFT', 'STALE_EVIDENCE'];
 
@@ -162,6 +190,7 @@ async function attempt(
       store.wait(workId, 'AI_NOT_ALLOWED', 'CONFIRM_AI_RULE_OR_DO_IT_YOURSELF', 'NEEDS_YOU');
       return { assignment, outcome: { status: 'NEEDS_YOU', reason: 'AI_NOT_ALLOWED' } };
     }
+    const revision = await revisionInput(store, workId);
     const writer: ProviderSession = session;
     // An optional separate checker; otherwise the writer reviews its own work (labelled as such).
     let reviewer = writer;
@@ -184,7 +213,9 @@ async function attempt(
         prompt: writer.prompt,
         student: studentPromptBlock(student),
         personal: new Set(assignment.plan!.outline.filter((section) => section.personal).map((section) => section.id)),
+        ...(revision ? { revision: revision.worker } : {}),
       }),
+      ...(revision ? { humanBaseline: revision.baseline } : {}),
       title: assignment.plan!.title,
       criteria: frozenCriteria(assignment),
       ...(assignment.plan!.wordBand ? { wordBand: assignment.plan!.wordBand } : {}),

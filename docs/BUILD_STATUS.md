@@ -1,6 +1,6 @@
 # Build status
 
-**Last verified:** 2026-12-11. **Stage:** milestone 1 done; milestone 2 under way (M2-01 done, M2-04 partly done). The history is in
+**Last verified:** 2026-12-11. **Stage:** milestone 1 done; milestone 2 under way (M2-01 and M2-03 done, M2-04 partly done). The history is in
 [BUILD_HISTORY.md](BUILD_HISTORY.md).
 
 ## Summary
@@ -25,7 +25,8 @@ Google Classroom is not connected.
 | Real AI run | **Passed** with Claude | [M1-07 note](implementation/tasks/M1-07.md); three bugs it found are fixed |
 | Finding work by itself (M2-01) | Working with watched folders | Checks on start, on wake, every 30 minutes (or as chosen) and on "Check now"; unchanged checks use no AI; [task note](implementation/tasks/M2-01.md) |
 | About you, AI rules, personal parts (M2-04) | Partly done | Writing preferences, "my school allows AI", sheet AI bans, planted tells, labelled samples for personal parts; [task note](implementation/tasks/M2-04.md) |
-| Google Classroom | Not started | Milestone 3 |
+| Revisions, your edits, teacher changes (M2-03) | Working | Revisions follow your request and your edited file; edits during a revision win; changed sheets mark old work out of date; [task note](implementation/tasks/M2-03.md) |
+| Google Classroom | Not started | Milestone 3; [field notes](implementation/research/classroom-access-field-notes.md) |
 | Slides, spreadsheets, code projects | Not started | Milestone 4 |
 | School submission | Not started | Milestone 6; off by default |
 
@@ -37,7 +38,7 @@ Run on 2026-12-11 on branch `feat/p01-ai-providers`, Node 24.19.0:
 |---|---|
 | `npm run typecheck` | Pass |
 | `npm run test:unit` | 111 of 111 pass |
-| `npm run test:integration` | 164 of 164 pass |
+| `npm run test:integration` | 168 of 168 pass |
 | `npm run test:e2e` | 15 of 15 pass (1.3 minutes) |
 
 All AI in these tests is simulated. No test sends anything to a real AI service. The real run is recorded separately in the M1-07 note.
@@ -61,7 +62,7 @@ Work from the top and take the first task that is not blocked.
 | 1 | [M1-07: First real AI run](implementation/tasks/M1-07.md) | Done with Claude |
 | 2 | [U-01](implementation/tasks/U-01-app-experience.md) feedback | Waiting: owner reviews the screenshots |
 | 3 | Independent review of M1-02 to M1-07 and P-01 ([prompt 1](implementation/reviews/M1-02-03-codex-review-prompt.md), [prompt 2](implementation/reviews/M1-04-07-codex-review-prompt.md)) | Ready; use a different model family from the author |
-| 4 | [Milestone 2: Continuous autonomous work](implementation/MILESTONES/02-autonomous-continuity.md) | In progress: M2-01 done, M2-04 partly; M2-03 and M2-02 next |
+| 4 | [Milestone 2: Continuous autonomous work](implementation/MILESTONES/02-autonomous-continuity.md) | In progress: M2-01 and M2-03 done, M2-04 partly; M2-02 next |
 | 5 | Milestones [3](implementation/MILESTONES/03-sources-and-understanding.md), [4](implementation/MILESTONES/04-desktop-and-formats.md), [5](implementation/MILESTONES/05-supported-workforce.md) and [6](implementation/MILESTONES/06-submission-and-release.md) | Follow the [dependency table](implementation/MASTER_PLAN.md#dependency-graph-and-milestones) |
 
 ## Decisions and access needed

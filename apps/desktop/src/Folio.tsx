@@ -63,6 +63,12 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
           {folio.findings.aiPolicy.rule === 'DISCLOSE' ? ' Add an honest note before you turn it in.' : ''}
         </p>
       ) : null}
+      {artifact?.editedByYou ? (
+        <p className="banner info" data-testid="edited-by-you">
+          You changed this file after the agent saved it. The preview and checks show the agent's version. Ask for changes and it works from your edited
+          file, keeping your wording.
+        </p>
+      ) : null}
       {folio.revision ? (
         <p className="banner" data-testid="revision-note">
           Changes you asked for: {folio.revision.notes}

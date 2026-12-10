@@ -55,7 +55,7 @@ export function sourceRoot(profileRoot: string, projectId: string): string {
   return join(profileRoot, 'projects', projectId, 'sources');
 }
 
-async function extractText(name: string, bytes: Buffer): Promise<string> {
+export async function extractText(name: string, bytes: Buffer): Promise<string> {
   const extension = extname(name).toLowerCase();
   if (['.txt', '.md', '.markdown', '.csv', '.json'].includes(extension)) {
     try {

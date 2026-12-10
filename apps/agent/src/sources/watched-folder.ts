@@ -172,9 +172,20 @@ export async function scanFolder(store: Store, profileRoot: string, folder: Watc
         files,
         ...(known?.project_id ? { projectId: known.project_id } : {}),
       });
-      // The folder changed before the old version was started: that version is no longer wanted.
-      const previous = known?.work_id ? store.getWork(known.work_id) : undefined;
-      if (previous && !previous.current_attempt_id && ['READY_TO_PREPARE', 'WAITING_MODEL', 'RETRYING'].includes(previous.state)) store.abort(previous.id);
+      // The requirements changed: every older order of this project is out of date. Its files stay for
+      // history; one still running is stopped first so it cannot publish against the old version.
+      if (known?.project_id) {
+        const older = store.db
+          .prepare("SELECT id, current_attempt_id FROM work_orders WHERE project_id=? AND profile_id=? AND id<>? AND state NOT IN ('CANCELLED','STALE')")
+          .all(known.project_id, store.profileId, added.workId) as { id: string; current_attempt_id: string | null }[];
+        for (const work of older)
+          try {
+            if (work.current_attempt_id) store.takeOver(work.id);
+            store.markStale(work.id, 'REQUIREMENTS_CHANGED');
+          } catch {
+            // changed meanwhile; the student can still see it
+          }
+      }
       save('QUEUED', entry.files.length > MAX_FILES ? 'TOO_MANY_FILES_FIRST_KEPT' : null, added.projectId, added.workId);
       queued++;
     } catch (error) {

@@ -54,6 +54,14 @@ function reportSummary(store: Store, artifact: string, descriptions: Record<stri
   };
 }
 
+function fileChanged(path: string, sha256: string): boolean {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex') !== sha256;
+  } catch {
+    return false; // open in an editor or missing: say nothing rather than guess
+  }
+}
+
 function planDescriptions(store: Store, revisionId: string): Record<string, string> {
   const row = store.db.prepare('SELECT plan FROM assignments WHERE revision_id=? AND profile_id=?').get(revisionId, store.profileId) as { plan: string | null } | undefined;
   if (!row?.plan) return {};
@@ -174,6 +182,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
               readiness: artifact.readiness,
               sha256: artifact.sha256,
               parentArtifactId: artifact.parent_artifact_id,
+              editedByYou: fileChanged(artifact.path, artifact.sha256),
               report: reportSummary(store, artifact.id, planDescriptions(store, work.requirement_revision_id as string)),
               previewPages: preview ? preview.manifest.pages.length : 0,
             }

@@ -42,7 +42,9 @@ export type PublishConflictCode =
   | 'NOT_VERIFYING'
   | 'HASH_MISMATCH'
   | 'REPORT_NOT_TRUSTED'
-  | 'PRIOR_ARTIFACT_MISMATCH';
+  | 'PRIOR_ARTIFACT_MISMATCH'
+  // The student saved their own changes to the version being revised after the revision started.
+  | 'HUMAN_EDIT_DURING_RUN';
 
 // Typed identity/ownership/journal mismatch. The candidate is retained by the caller.
 export interface PublishConflict {
@@ -69,6 +71,16 @@ export interface PublishVerifiedRequest {
   readonly contentType: string;
   readonly expectedRequirementRevisionId: string;
   readonly priorArtifactId?: string;
+  // The student's file as it was when this attempt read it; publishing stops if it changed since.
+  readonly humanBaseline?: { readonly path: string; readonly sha256: string };
+}
+
+function fileHash(path: string): string | null {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex');
+  } catch {
+    return null; // missing or locked by the editor: treat as changed
+  }
 }
 
 class ConflictSignal extends Error {
@@ -168,6 +180,7 @@ export class ArtifactPublication {
       .prepare(SQL.selectLatestVerifiedArtifact)
       .get(fence.workId, this.store.profileId) as { id?: string } | undefined;
     if ((request.priorArtifactId ?? null) !== (latest?.id ?? null)) return 'PRIOR_ARTIFACT_MISMATCH';
+    if (request.humanBaseline && fileHash(request.humanBaseline.path) !== request.humanBaseline.sha256) return 'HUMAN_EDIT_DURING_RUN';
     return undefined;
   }
 

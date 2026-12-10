@@ -112,6 +112,20 @@ export class WorkAttempts {
     });
   }
 
+  // The requirements changed (a teacher edit, a new version of the sheet): this order and its files are
+  // kept for history but no longer current. Only for work nobody holds; take it over first if running.
+  markStale(workId: string, reason: string) {
+    this.store.transaction(() => {
+      const work = this.store.getWork(workId);
+      if (!work) throw new Error('NOT_FOUND');
+      if (work.current_attempt_id || ['CANCELLED', 'STALE'].includes(work.state)) throw new Error('INVALID_TRANSITION');
+      this.store.db
+        .prepare("UPDATE work_orders SET state='STALE', reason=?, next_action='SEE_NEWER_VERSION', updated_at=?, record_version=record_version+1 WHERE id=? AND current_attempt_id IS NULL")
+        .run(reason, utcNow(), workId);
+      this.audit(workId, work.state, 'STALE', reason, null);
+    });
+  }
+
   park(fence: AttemptFence, reason: string, nextAction: string) {
     this.release(fence, 'WAITING_MODEL', reason, nextAction);
   }
