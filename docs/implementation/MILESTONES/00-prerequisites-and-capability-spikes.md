@@ -1,6 +1,6 @@
 # M0 — Independent prerequisite and capability tracks
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
 **Goal:** Surface external account/interface blockers early without delaying M1 code or pretending setup grants authority. These four tracks are independent and can overlap in time; no mandatory swarm or delegated implementation is requested. No inference, login, account creation, school mutation or paid service is authorized by this plan alone.
 

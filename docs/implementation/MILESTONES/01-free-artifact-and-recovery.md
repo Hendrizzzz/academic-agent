@@ -1,6 +1,6 @@
 # M1 — Real free-only artifact, desktop review and restart
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.** Incorporates F-01–09, F-14/15/17/21/22 (P2) and the P3 corrections recorded in [final reconciliation](../reviews/1abc99e-final-reconciliation.md).
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Incorporates F-01–09, F-14/15/17/21/22 (P2) and the P3 corrections recorded in [final reconciliation](../reviews/1abc99e-final-reconciliation.md).
 
 **Goal:** A real eligible OpenCode run turns a sanitized assignment packet into a substantial editable DOCX with rubric/render evidence, saved state, a useful desktop view and demonstrated failure recovery.
 

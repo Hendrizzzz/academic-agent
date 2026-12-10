@@ -1,6 +1,6 @@
 # M3 — Authorized source discovery and grounded requirements
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
 **Goal:** Discover formal and embedded obligations, interpret revisions, and show truthful account/surface coverage.
 

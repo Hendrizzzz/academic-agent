@@ -1,6 +1,6 @@
 # Proposed shared runtime contracts
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). These are proposed interfaces, not working application code. Source: SDD §§2–6, 8.
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). These are proposed interfaces, not working application code. Source: SDD §§2–6, 8.
 
 **Ownership:**
 - M1-01: types, migrations, canonical states, attempt fencing and the engine side of IPC.

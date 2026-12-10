@@ -1,31 +1,58 @@
-# First live free-model run — owner runbook
+# First live run with OpenCode
 
-Everything below the account steps is built and verified except the real model call itself. Profile root used throughout:
-`%LOCALAPPDATA%\AcademicAgent\profile` (use any dedicated absolute folder, but the SAME one for every step).
+This guide runs one real AI model on the public sample assignment. It covers **OpenCode only**; other providers arrive with
+[P-01](tasks/P-01-ai-providers.md). Every step except the model call itself has been tested.
 
-## 1. Account (you; I never sign in, pay or click for you)
-Dedicated OpenCode Zen account, no payment method, no credits, auto-recharge off, one API key created for this app only.
-If Zen will not issue a key without a card, stop and tell me; do not add one.
-Note the date/time you checked the billing page shows no payment method/credits.
+The person running the project completes steps 1 and 2 and authorizes step 4. An agent must never sign in, pay or enter the key
+for them. Run all commands in PowerShell from the repository root, with the same profile folder each time.
 
-## 2. Store the key (hidden prompt; never paste it into chat, files, env or auth.json)
-```
-node tools/runtime/connect-provider.mjs --profile-root "%LOCALAPPDATA%\AcademicAgent\profile" ^
-  --account-label "<your label>" --billing-observed-at 2026-11-01T08:00:00Z ^
-  --terms-url https://opencode.ai/docs/zen/ --i-confirm-dedicated-account-no-payment-method-and-terms-accepted
-```
-The key is DPAPI-sealed for your Windows user. The billing attestation counts for 24 hours; rerun this step if older.
+## 1. Create the account
 
-## 3. Optional plumbing check (no prompt, no account proof)
-```
-node tools/smoke/free-artifact.ts --profile-root <same> --opencode-exe "C:\Users\<you>\AppData\Roaming\npm\node_modules\@opencode\cli\bin\opencode.exe" --i-authorize-synthetic-public-run --dry-gate
+Create an OpenCode Zen account used only for this app, with no payment method, no credit and automatic recharge off. Create one API
+key. If a card is required, stop and report it. Note when you checked the billing page.
+
+## 2. Store the key
+
+Set these once per PowerShell window:
+
+```powershell
+$agentProfile = "$env:LOCALAPPDATA\AcademicAgent\profile"
 ```
 
-## 4. The live run (synthetic public fixture packet only; free model only; gates enforced)
-Same command without `--dry-gate`. It starts a private OpenCode server (never the shared service), re-issues route evidence each lap,
-prompts one section at a time, aborts on any cost above zero / foreign model / tool call, renders with LibreOffice, verifies and publishes.
-Exit 0 = PUBLISHED. A sanitized audit is written to `<profile>\evidence\free-artifact-<ts>.json` (messages, models, cost, tokens; no key).
-Open the desktop (`npm run build && npm run build:desktop`, then launch Electron on `dist\desktop\main.js` with ACADEMIC_AGENT_PROFILE_ROOT=<same>) to see it.
+```powershell
+$opencode = "$env:APPDATA\npm\node_modules\@opencode\cli\bin\opencode.exe"
+```
 
-## 5. What to send back
-The evidence JSON path/content and the console output. If it stops with `LIVE_BLOCKED` the reason names the gate that refused; nothing was sent.
+Replace the label and the time (UTC) with your own. The key is requested in a hidden prompt; never put it in chat, a file or an
+environment variable.
+
+```powershell
+node tools/runtime/connect-provider.mjs --profile-root $agentProfile --account-label "<your label>" --billing-observed-at <YYYY-MM-DDTHH:MM:SSZ> --terms-url https://opencode.ai/docs/zen/ --i-confirm-dedicated-account-no-payment-method-and-terms-accepted
+```
+
+The key is encrypted for your Windows user and cannot be reused by another person. The billing confirmation lasts 24 hours; repeat
+this step if it expires.
+
+## 3. Check the setup (optional)
+
+This sends nothing to a model and proves nothing about the account.
+
+```powershell
+node tools/smoke/free-artifact.ts --profile-root $agentProfile --opencode-exe $opencode --i-authorize-synthetic-public-run --dry-gate
+```
+
+## 4. Run it
+
+```powershell
+node tools/smoke/free-artifact.ts --profile-root $agentProfile --opencode-exe $opencode --i-authorize-synthetic-public-run
+```
+
+The run stops if it sees any cost, an unexpected model or a tool call. Exit code 0 means a document was published.
+
+## 5. Record the result
+
+A report without the key is saved as `evidence\free-artifact-<time>.json` in the profile folder. Add a short summary to the
+[M1-07 task note](tasks/M1-07.md). If the output says `LIVE_BLOCKED`, its `reason` names the check that stopped the run.
+
+To view the document, build the app with `npm run build` and `npm run build:desktop`, set `ACADEMIC_AGENT_PROFILE_ROOT` to the same
+folder, and open `dist\desktop\main.js` with Electron.

@@ -1,6 +1,6 @@
 # Inspected baseline and technical evidence
 
-**Status: P3 FINAL — awaiting owner release, 2026-10-28.** Each section is attributed to its own run: P1 (planner), P2 (planner) and P3 (reviewer). This file is not evidence of application completion.
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Each section is attributed to its own run: P1 (planner), P2 (planner) and P3 (reviewer). This file is not evidence of application completion.
 
 ## Repository facts
 

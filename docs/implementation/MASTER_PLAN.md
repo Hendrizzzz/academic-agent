@@ -1,26 +1,22 @@
 # Academic Agent Implementation Plan
 
-**Status: P3 FINAL — reviewer-finalized; recommended for owner release; NOT yet released to implementation.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Review history and its limits are in the
+[review record](REVIEW_PACKET.md).
 
-**Plan revision and lineage (2026-10-28, Asia/Manila):**
-
-1. **P1** (`66d321c`), planner draft. It received an independent review from Claude Code Opus 5.5: **REVISION REQUIRED**, report preserved in [reviews/66d321c-opus.md](reviews/66d321c-opus.md).
-2. **P2** (`1abc99e`), planner revision with [dispositions](reviews/66d321c-dispositions.md).
-3. **P3**, finalized by the same reviewer, who corrected the remaining defects directly; see the [final reconciliation](reviews/1abc99e-final-reconciliation.md). **P3.1** adds only the development orchestration and session protocol and a Resume Prompt to IMPLEMENTER_HANDOFF.
-
-**What is and is not independent:** the P1 review was independent. The P3 edits are reviewer-authored and were only self-checked; no one independently reviewed them.
-
-**Release:** implementation starts only after the owner explicitly releases the exact commit at the head of the plan branch (P3 or later). Record that release in IMPLEMENTER_HANDOFF.
+**Using this plan:** it defines the milestones, their order and what counts as finished. For the current state and next task, see
+[BUILD_STATUS.md](../BUILD_STATUS.md). On 2026-12-10 the owner added [P-01](tasks/P-01-ai-providers.md) (swappable AI providers) and
+[U-01](tasks/U-01-app-experience.md) (redesigned app), which come before milestone 2. Text below that prefers ChatGPT web chat or requires
+OpenCode stays in force until the [provider choice request](spec-change-requests/2026-12-10-ai-provider-choice.md) is decided.
 
 **Goal:** Deliver the approved proactive Windows academic agent through recoverable, independently verifiable vertical slices.
 
 **Architecture:** Thin Electron/React desktop; separately managed Node/TypeScript engine; SQLite and user-owned files; native OpenCode lead/agents with hard cost and capability gates; supported browser workers preferred when useful; isolated trusted submission executor.
 
-**Tech stack:** Preferred stack above; concrete package versions selected and locked during implementation. No application packages exist yet.
+**Tech stack:** Preferred stack above; package versions are locked in `package-lock.json`.
 
 **Spec:** [DECISIONS](../DECISIONS.md), [PRD](../PRD.md), [SDD](../SDD.md), [TDD](../TDD.md), [Issue #1](https://github.com/Hendrizzzz/academic-agent/issues/1).
 
-For future agentic implementers: initialize the repository development skill; use upstream `executing-plans` when available and applicable. This package contains plans only and dispatches no implementation workers. Implementation is gated on the owner's explicit release of the P3 commit.
+Implementers start at [START_HERE.md](../../START_HERE.md).
 
 ## Global constraints
 
@@ -34,9 +30,9 @@ For future agentic implementers: initialize the repository development skill; us
 
 ## Baseline and authority
 
-[BASELINE.md](BASELINE.md) records the inspected commit, issue, actual commands and failures. At base `e38c603`, the application directories contain README files only. There is no package manifest, runtime, database, UI or application test suite. Developer bootstrap files and four fixture tests exist. Three passed here; one Windows symlink fixture failed. No live model, browser, Classroom or submission path was exercised.
+[BASELINE.md](BASELINE.md) records the inspected commit, issue, actual commands and failures. It describes the project **before** implementation: at base `e38c603`, the application directories contained README files only. There was no package manifest, runtime, database, UI or application test suite. Developer bootstrap files and four fixture tests exist. Three passed here; one Windows symlink fixture failed. No live model, browser, Classroom or submission path was exercised.
 
-Authority order: current owner instructions and DECISIONS locked outcomes, PRD product promises, SDD observable contracts, TDD acceptance meaning, then this implementation proposal. Historical research is selective background only. If these conflict, record the exact conflict and follow [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md); do not silently weaken a promise. The older handoff's call to start coding does not override the owner-release gate on this plan.
+Authority order: current owner instructions and DECISIONS locked outcomes, PRD product promises, SDD observable contracts, TDD acceptance meaning, then this implementation proposal. Historical research is selective background only. If these conflict, record the exact conflict and follow [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md); do not silently weaken a promise.
 
 ## Runtime and component boundaries
 
@@ -128,8 +124,6 @@ A local-core checkpoint may ship for testing with disclosed external gaps. Do no
 
 ## Review and continuation
 
-[REVIEW_PACKET.md](REVIEW_PACKET.md) contains the designated independent-review prompt and findings format. [IMPLEMENTER_HANDOFF.md](IMPLEMENTER_HANDOFF.md) is the future execution entry point. [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md) defines scoped stops, minor decisions, material changes and resumable escalation.
-
-P3 is the final planning revision; the [final reconciliation](reviews/1abc99e-final-reconciliation.md) records the finding status, the checks run and the residual risks. Implementation begins only after the owner explicitly releases the exact P3 commit.
-
-The owner may also commission a fresh independent review of the P3 delta (`1abc99e..P3`) first. Neither step reopens product decisions. After release, plan defects found during implementation follow BLOCKER_PROTOCOL change control.
+- [IMPLEMENTER_HANDOFF.md](IMPLEMENTER_HANDOFF.md): how to carry out and hand over a task.
+- [BLOCKER_PROTOCOL.md](BLOCKER_PROTOCOL.md): how to handle blockers and changes to this plan.
+- [REVIEW_PACKET.md](REVIEW_PACKET.md): how this plan was reviewed.

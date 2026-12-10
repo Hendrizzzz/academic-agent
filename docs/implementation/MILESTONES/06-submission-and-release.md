@@ -1,6 +1,6 @@
 # M6 — Trusted submission policies, receipts and release integration
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
 **Goal:** Autonomous private preparation plus separately configured review/automatic submission through trusted code and truthful receipts; complete Windows release evidence.
 

@@ -1,29 +1,30 @@
 ---
 name: academic-agent-development
-description: Use when starting or resuming implementation, architecture changes, bug fixing, testing, reviews, or release preparation in the Academic Agent repository. Loads the project's Superpowers-aware development workflow, verifies harness availability, and keeps coding skills separate from student-facing academic-agent runtime.
+description: Use when starting, continuing or resuming any work in the Academic Agent repository, including implementation, bug fixes, testing, reviews, architecture changes and release preparation. Points to the current task and the project's working rules, and keeps coding tools separate from the student-facing app.
 ---
 
-# Academic Agent development workflow
+# Academic Agent development
 
-This skill applies to **coding this product**, not to academic assignment execution by the product.
+This skill is for **building the app**. The app's own AI workers must never load it.
 
-## First actions for a coding agent
+## Start
 
-1. Read the root `AGENTS.md`, the actual work request/issue, `docs/BUILD_STATUS.md`, and existing code. Read only the relevant portions of `docs/DECISIONS.md`, `docs/PRD.md`, `docs/SDD.md`, `docs/TDD.md` and `docs/IMPLEMENTATION_HANDOFF.md`. Broader context is appropriate for first architecture implementation.
-2. **Discover and use official [obra/superpowers](https://github.com/obra/superpowers) development skills** if installed in this coding harness. If available, load its `using-superpowers` entry skill or equivalent official activation, and use relevant planning, TDD, debugging, subagent and verification skills. Verify they actually load; do not claim vendor Superpowers was used merely because this repository skill exists.
-3. If the official plugin is missing, consult `docs/DEVELOPMENT_WORKFLOW.md` for *harness-specific* installation. Installation can require developer action and must not silently add plugins or paid inference routes. In the meantime implement safely with normal focused planning, tests and verification; do not block coding on plugin setup.
+1. Read `START_HERE.md`, then follow its reading order and take the first unblocked task in `docs/BUILD_STATUS.md`.
+2. Check whether your tool has the official [Superpowers](https://github.com/obra/superpowers) skills. If so, load `using-superpowers`
+   and use the skills that fit the task. If not, continue without them. Never claim they are active unless they actually loaded.
 
-## During implementation
+## While working
 
-- Treat the **already-approved** product decisions as the starting contract. Do not restart research or repeatedly request approval for settled choices. Use brainstorming/design skills for genuine newly discovered design uncertainty, proportionate to the task.
-- Prioritize **runnable, incremental product slices** rather than design-only milestones. Write or adapt meaningful tests, run them, inspect actual files/results and report what you observed. Distinguish mocked proof from live integrations.
-- Preserve the user's intended autonomy: proactive academic discovery, permitted full relevant-document handoff, browser-chat-preferred adaptive workers, standalone OpenCode free-only execution, durable context, genuine artifact quality, and separate default-off authorized submission.
-- Keep the app's *execution* boundary intact: school credentials, external writes, paid inference and model data-sharing constraints are not delegated to agents. Developer Superpowers plugins must **never** leak into the shipped runtime's OpenCode config.
-- Choose useful specialist workers/skills adaptively; no default standing swarm, rigid token ceiling or fixed test ceremony for trivial changes.
-- After meaningful changes, update `docs/BUILD_STATUS.md` with commands and actual evidence, and `docs/DECISIONS.md` only if the chosen architecture materially changed.
+- Treat the approved decisions as settled. Do not restart product research.
+- Deliver small working changes. Write a failing test first, run it, and report what you observed.
+- Separate simulated results from live ones.
+- Keep school credentials, external writes, paid AI use and data-sharing rules under the app's control, not an AI worker's.
+- Use helper agents only for independent, bounded work. In Claude Code, use Haiku only for helpers.
+- Do not edit the locked specifications: `AGENTS.md` and `DECISIONS.md`, `PRD.md`, `SDD.md` and `TDD.md` in `docs/`. Propose changes in
+  `docs/implementation/spec-change-requests/`.
+- Do not build a library of academic skills yet.
 
-## Future product skills are separate
+## Finish
 
-The Academic Agent **will later support general academic and course-specific skills grounded in sourced, editable student/course/project memory**. No premature academic `SKILL.md` library, catalog, course rules or plugin runtime should be built as part of activating this coding-development skill.
-
-For setup/installation/verification details, see `docs/DEVELOPMENT_WORKFLOW.md`.
+Update the task note and `docs/BUILD_STATUS.md` with verified results, commit, and continue to the next task. The full process is in
+`docs/implementation/IMPLEMENTER_HANDOFF.md`.

@@ -1,6 +1,6 @@
 # M5 — Supported browser workforce and optional Codex
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
 **Goal:** Prefer supported browser-chat workers when useful, transfer complete relevant documents, recover real artifacts and preserve independent OpenCode-only work.
 

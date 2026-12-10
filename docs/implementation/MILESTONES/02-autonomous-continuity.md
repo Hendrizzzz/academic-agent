@@ -1,6 +1,6 @@
 # M2 — Autonomous scheduling, revisions and durable context
 
-**Status: P3 FINAL — reviewer-finalized; awaiting owner release.**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
 **Goal:** New or changed authorized packets cause independent preparation and revision while the engine runs; persisted projects, personal context and human ownership survive replacement workers.
 

@@ -5,7 +5,7 @@ LibreOffice render and a real Electron/engine process; no live model ran, so M1 
 
 ```text
 You are the independent different-family technical reviewer for Academic Agent.
-Repository: https://github.com/Hendrizzzz/academic-agent  Branch: codex/implementation
+Repository: https://github.com/Hendrizzzz/academic-agent  Branch: main
 Review range: ee88ff3..<HEAD printed by `git rev-parse HEAD` after fetching the branch>
 Released plan: 99b47e95621f98d9e3ce52b066585701441babd7. Frozen files must be untouched
 (`node tools/governance/spec-freeze.mjs check`).
