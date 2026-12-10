@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHmac, randomBytes, createHash } from 'node:crypto';
 import { createConnection, createServer } from 'node:net';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { once } from 'node:events';
@@ -161,7 +161,7 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
     const status = await call('ping');
-    assert.equal(status.schemaVersion, 5); assert.equal(status.journalMode, 'wal');
+    assert.equal(status.schemaVersion, 7); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
@@ -348,7 +348,7 @@ test('main-attaches-to-running-engine', async () => {
   try {
     const attached = await EngineClient.attach(root);
     assert.equal(attached.pid, engine.record.pid);
-    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 7, journalMode: 'wal' });
     // ensureEngine reuses the listening engine and never starts a second one.
     const again = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     assert.equal(again.started, false);
@@ -425,7 +425,7 @@ test('ensure-engine-starts-a-detached-engine-when-none-is-listening', async () =
     const started = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     client = started.client;
     assert.equal(started.started, true);
-    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 7, journalMode: 'wal' });
     // It is a separate process that outlives this client.
     assert.notEqual(client.pid, process.pid);
     const pid = client.pid;
@@ -442,4 +442,41 @@ test('ensure-engine-starts-a-detached-engine-when-none-is-listening', async () =
     client?.close();
     for (let i = 0; i < 8; i++) { try { rmSync(root, { recursive: true, force: true }); break; } catch { await delay(300); } }
   }
+});
+
+// ---- P-01: provider settings, background imports and statuses through the real engine ----
+test('engine-settings-providers-and-import', { timeout: 60000 }, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  try {
+    const client = await EngineClient.attach(root);
+    const poll = async <T>(op: Record<string, unknown>, done: (value: T) => boolean) => {
+      for (let i = 0; i < 200; i++) {
+        const value = (await client.request(op)) as T;
+        if (done(value)) return value;
+        await delay(100);
+      }
+      throw new Error('POLL_TIMEOUT');
+    };
+    // Nothing is enabled until the student turns it on.
+    const listed = await poll<{ checked: boolean; settings: { order: string[] }; providers: { providerId: string; enabled: boolean }[] }>({ op: 'providers.list' }, (v) => v.checked);
+    assert.deepEqual(listed.settings.order, []);
+    assert.ok(listed.providers.some((p) => p.providerId === 'claude') && listed.providers.every((p) => !p.enabled));
+    const saved = await client.request({ op: 'settings.save', settings: { order: ['claude'], roles: { writing: null, checking: null }, payPerUse: {}, custom: [] } });
+    assert.deepEqual((saved as { order: string[] }).order, ['claude']);
+    await assert.rejects(client.request({ op: 'settings.save', settings: { order: ['nope'] } }), /INVALID_SETTINGS/);
+    // Files arrive in the profile inbox (written by the trusted main process); the engine imports them.
+    const inboxId = '0f1e2d3c-4b5a-4987-8a6b-5c4d3e2f1a0b';
+    const inbox = join(root, 'inbox', inboxId);
+    mkdirSync(inbox, { recursive: true });
+    writeFileSync(join(inbox, 'brief.md'), '# Essay\n\nWrite 500 words comparing two file formats.\n');
+    await client.request({ op: 'assignment.import', inboxId, title: 'Format essay', course: 'Info 101', due: '2026-12-20' });
+    const imported = await poll<{ inboxId: string; state: string; workId: string | null }[]>({ op: 'assignment.imports' }, (v) => v.some((e) => e.state !== 'IMPORTING'));
+    assert.equal(imported[0].state, 'ADDED');
+    assert.equal(existsSync(inbox), false);
+    const today = (await client.request({ op: 'today.list' })) as { items: { workId: string; assignment: { title: string; course: string; due: string } }[] };
+    assert.equal(today.items.length, 1);
+    assert.deepEqual(today.items[0].assignment, { title: 'Format essay', course: 'Info 101', due: '2026-12-20' });
+    client.close();
+  } finally { await engine.stop(); rmSync(root, { recursive: true, force: true }); }
 });

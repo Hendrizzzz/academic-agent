@@ -22,7 +22,7 @@ function artifactId(value: unknown): string {
 
 type Row = Record<string, unknown>;
 
-function reportSummary(store: Store, artifact: string) {
+function reportSummary(store: Store, artifact: string, descriptions: Record<string, string> = {}) {
   const stored = store.verificationReport(artifact);
   if (!stored) return null;
   const body = stored.body as Row;
@@ -42,6 +42,8 @@ function reportSummary(store: Store, artifact: string) {
     visual: body.visual,
     criteria: criteria.map((criterion) => ({
       id: criterion.id,
+      // The checklist item in the student's terms, when the plan recorded it.
+      description: descriptions[criterion.id as string] ?? null,
       mandatory: criterion.mandatory,
       status: criterion.status,
       reason: criterion.reason,
@@ -50,6 +52,25 @@ function reportSummary(store: Store, artifact: string) {
     checks: { pass: count('PASS'), fail: count('FAIL'), unknown: count('UNKNOWN') },
     brief: stored.brief,
   };
+}
+
+function fileChanged(path: string, sha256: string): boolean {
+  try {
+    return createHash('sha256').update(readFileSync(path)).digest('hex') !== sha256;
+  } catch {
+    return false; // open in an editor or missing: say nothing rather than guess
+  }
+}
+
+function planDescriptions(store: Store, revisionId: string): Record<string, string> {
+  const row = store.db.prepare('SELECT plan FROM assignments WHERE revision_id=? AND profile_id=?').get(revisionId, store.profileId) as { plan: string | null } | undefined;
+  if (!row?.plan) return {};
+  try {
+    const plan = JSON.parse(row.plan) as { criteria?: { id: string; description: string }[] };
+    return Object.fromEntries((plan.criteria ?? []).map((criterion) => [criterion.id, criterion.description]));
+  } catch {
+    return {};
+  }
 }
 
 function previewManifest(profileRoot: string, artifact: string, artifactSha: string) {
@@ -76,7 +97,7 @@ export function modelAccess(profileRoot: string) {
       for (const name of readdirSync(directory)) {
         if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
         try {
-          if ((JSON.parse(readFileSync(join(directory, name), 'utf8')) as Row).provider === 'opencode') references++;
+          if ((JSON.parse(readFileSync(join(directory, name), 'utf8')) as Row).providerId === 'opencode') references++;
         } catch {
           // an unreadable reference is not a connection
         }
@@ -108,9 +129,11 @@ function command(store: Store, request: Row, run: (workId: string) => unknown) {
 
 export function handleQuery(store: Store, profileRoot: string, request: Row): unknown {
   switch (request.op) {
-    case 'today.list':
+    case 'today.list': {
+      const assignment = store.db.prepare('SELECT title, course, due FROM assignments WHERE revision_id=? AND profile_id=?');
       return {
         items: store.todayRows().map((row) => ({
+          assignment: (assignment.get(row.requirement_revision_id, store.profileId) as { title: string; course: string | null; due: string | null } | undefined) ?? null,
           workId: row.id,
           projectId: row.project_id,
           requirementRevisionId: row.requirement_revision_id,
@@ -125,6 +148,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
             : null,
         })),
       };
+    }
     case 'folio.get': {
       const workId = id(request.workId);
       const work = store.getWork(workId) as unknown as (Row & { record_version?: number }) | undefined;
@@ -140,14 +164,26 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           requirementRevisionId: work.requirement_revision_id,
           recordVersion: work.record_version,
         },
+        assignment:
+          (store.db.prepare('SELECT title, course, due FROM assignments WHERE revision_id=? AND profile_id=?').get(work.requirement_revision_id as string, store.profileId) as
+            | { title: string; course: string | null; due: string | null }
+            | undefined) ?? null,
         revision: store.revisionNotes(workId) ?? null,
+        findings: (() => {
+          const row = store.db.prepare('SELECT plan FROM assignments WHERE revision_id=? AND profile_id=?').get(work.requirement_revision_id as string, store.profileId) as
+            | { plan: string | null }
+            | undefined;
+          const plan = row?.plan ? (JSON.parse(row.plan) as { aiPolicy?: unknown; plantedInstructions?: unknown }) : {};
+          return { aiPolicy: plan.aiPolicy ?? null, plantedInstructions: plan.plantedInstructions ?? [] };
+        })(),
         artifact: artifact
           ? {
               artifactId: artifact.id,
               readiness: artifact.readiness,
               sha256: artifact.sha256,
               parentArtifactId: artifact.parent_artifact_id,
-              report: reportSummary(store, artifact.id),
+              editedByYou: fileChanged(artifact.path, artifact.sha256),
+              report: reportSummary(store, artifact.id, planDescriptions(store, work.requirement_revision_id as string)),
               previewPages: preview ? preview.manifest.pages.length : 0,
             }
           : null,

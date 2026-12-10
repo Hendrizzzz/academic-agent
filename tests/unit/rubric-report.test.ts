@@ -127,3 +127,17 @@ test('nonprogress-checkpoint-after-two-revisions-without-progress', () => {
   // A new requirement revision starts a new scope.
   assert.equal(trackProgress(history, ['R_A', 'R_B'], 0, 'next-revision').consecutive, 0);
 });
+
+test('no-references-needed-no-citation-failure', () => {
+  // Found in the first real run: a brief with "no references required" was held back because the
+  // document had no citations. Missing citations count only when the checklist asks for references.
+  const uncited = content.replace(/\[@[a-z-]+\]/g, '');
+  const withReferences = verifyArtifact(request({ content: uncited }));
+  assert.equal(withReferences.citations.find((check) => check.id === 'citations-present')?.status, 'FAIL');
+  const noReferences = freezeCriteria(
+    'synthetic-report-v1',
+    frozen.criteria.filter((criterion) => criterion.check !== 'REFERENCES'),
+  );
+  const report = verifyArtifact(request({ content: uncited, criteria: noReferences, references: [] }));
+  assert.equal(report.citations.find((check) => check.id === 'citations-present'), undefined);
+});

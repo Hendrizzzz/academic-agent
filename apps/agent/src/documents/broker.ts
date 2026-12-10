@@ -12,7 +12,8 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { TextDecoder } from 'node:util';
 import { profileLocation } from '../transport/profile.ts';
 import { assertCurrentRoute, digest } from '../workers/opencode/eligibility.ts';
-import type { RouteEvidence } from '../workers/opencode/eligibility.ts';
+import type { EligibleRoute, RouteEvidence } from '../workers/opencode/eligibility.ts';
+import { assertCurrentProviderRoute } from '../providers/route.ts';
 import type { DocumentScope } from './grants.ts';
 import type {
   DocumentAuthorization,
@@ -345,7 +346,10 @@ export class PacketBroker {
           current.route.requiredInput.includes('text') &&
           digest(current.route.documentScope) === digest(scope),
       );
-      assertCurrentRoute(current.route, current.evidence, current.request, dependencies.source);
+      // Each route kind is checked by the gate that issued it; neither accepts the other's handles.
+      if ('evidence' in current)
+        assertCurrentRoute(current.route as EligibleRoute, current.evidence, current.request, dependencies.source);
+      else assertCurrentProviderRoute(current.route, current.request, dependencies.source);
       return current;
     };
     validate();

@@ -104,13 +104,12 @@ test('review-is-optional', async () => {
   }
 });
 
-test('model-access-unconnected-visible', async () => {
+test('ai-status-is-one-plain-line', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
-    await expect(page.getByTestId('model-access')).toBeVisible();
-    await expect(page.getByTestId('model-connection')).toHaveText('Not connected');
-    await expect(page.getByTestId('model-access')).toContainText('Not verified');
-    await expect(page.getByTestId('model-access')).toContainText('no model work can run');
+    // One clear status instead of "free route / billing / data terms" on the main screen.
+    await expect(page.getByTestId('ai-status')).toHaveText('Connect an AI to begin');
+    await expect(page.getByText(/free route|billing/i)).toHaveCount(0);
   } finally {
     await app.close();
   }
@@ -119,10 +118,13 @@ test('model-access-unconnected-visible', async () => {
 test('keyboard-navigation-and-narrow-renderer-surface', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
-    // Keyboard only: Tab reaches the work item, Enter opens its folio.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(page.getByTestId('work-item').getByRole('button')).toBeFocused();
+    // Keyboard only: Tab reaches the work item, Enter opens its folio. Wait for the list first: pressing
+    // Tab before the engine's first answer arrives moved focus past an empty page (the 2026-12-10 failure).
+    const workButton = page.getByTestId('work-item').getByRole('button');
+    await expect(workButton).toBeVisible();
+    for (let presses = 0; presses < 12 && !(await workButton.evaluate((node) => node === document.activeElement)); presses++)
+      await page.keyboard.press('Tab');
+    await expect(workButton).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('folio')).toBeVisible();
     // The renderer sees a fixed API only: no Node, no require, no generic request, no path argument.
@@ -131,7 +133,7 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
       hasRequire: typeof (window as unknown as { require?: unknown }).require,
       hasProcess: typeof (window as unknown as { process?: unknown }).process,
     }));
-    expect(surface.keys).toEqual(['abort', 'folioGet', 'modelAccess', 'openArtifact', 'pause', 'preview', 'requestRevision', 'resume', 'todayList']);
+    expect(surface.keys).toEqual(['abort', 'addAssignment', 'addFolder', 'checkNow', 'folioGet', 'imports', 'modelAccess', 'openArtifact', 'pause', 'preview', 'providers', 'requestRevision', 'resume', 'saveKey', 'saveSettings', 'saveStudent', 'sources', 'student', 'testProvider', 'todayList', 'updateSources']);
     expect(surface.hasRequire).toBe('undefined');
     expect(surface.hasProcess).toBe('undefined');
     // Arbitrary paths and hostile identifiers are refused before anything is opened.
@@ -184,18 +186,19 @@ test('revision-sibling-order', async () => {
   const { app, page } = await launchApp(own.root);
   try {
     await page.getByTestId('work-item').getByRole('button').click();
-    await page.getByLabel('Request a revision (optional)').fill('Shorten the introduction and keep the table.');
-    await page.getByRole('button', { name: 'Create revision order' }).click();
-    await expect(page.getByTestId('notice')).toContainText('revision order was created');
-    await page.getByRole('button', { name: 'Today' }).click();
+    await page.getByRole('button', { name: 'Request changes' }).click();
+    await page.getByLabel('What should change?').fill('Shorten the introduction and keep the table.');
+    await page.getByRole('button', { name: 'Send to your AI' }).click();
+    await expect(page.getByTestId('notice')).toContainText('change request was added');
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(page.getByTestId('work-item')).toHaveCount(2);
     // The sibling carries the notes and the parent artifact; the original stays prepared.
-    const sibling = page.getByTestId('work-item').filter({ hasText: 'revise-' });
+    const sibling = page.getByTestId('work-item').filter({ hasText: '(revision)' });
     await sibling.getByRole('button').click();
     await expect(page.getByTestId('revision-note')).toContainText('Shorten the introduction');
     await expect(page.getByTestId('no-artifact')).toBeVisible();
-    await page.getByRole('button', { name: 'Today' }).click();
-    await expect(page.getByTestId('work-item').filter({ hasNotText: 'revise-' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await expect(page.getByTestId('work-item').filter({ hasNotText: '(revision)' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
     expect(existsSync(own.outcome.artifact.path)).toBe(true);
   } finally {
     await app.close();
@@ -226,8 +229,18 @@ test('engine-crash-is-supervised-and-recovers', async () => {
     await page.getByTestId('work-item').getByRole('button').click();
     await expect(page.getByTestId('artifact-hash')).toHaveText(own.outcome.artifact.sha256);
   } finally {
+    // Close through Playwright so its connection ends too; a bare kill left the test worker hanging.
+    await Promise.race([app.close(), new Promise((resolve) => setTimeout(resolve, 10_000))]).catch(() => undefined);
     app.process().kill();
-    for (const pid of [oldPid, newPid]) {
+    // Whatever engine is now registered for this profile (main may have started one more) is stopped too.
+    await stopEngine(own.root);
+    let lastPid: number | undefined;
+    try {
+      lastPid = (JSON.parse(readFileSync(join(own.root, 'endpoint.json'), 'utf8')) as { pid: number }).pid;
+    } catch {
+      // no endpoint left
+    }
+    for (const pid of [oldPid, newPid, lastPid]) {
       try {
         if (pid) process.kill(pid);
       } catch {

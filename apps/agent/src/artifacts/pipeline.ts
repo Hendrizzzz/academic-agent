@@ -1,11 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { AttemptFence } from '../../../../packages/contracts/src/index.ts';
 import { candidateContextFromPacket } from '../documents/candidate-context.ts';
 import { candidateStore, loadCandidate } from '../documents/candidate-io.ts';
-import { runCandidate } from '../workers/opencode/runner.ts';
-import type { RunOutcome, RunRequest } from '../workers/opencode/runner.ts';
+import { runCandidate } from '../workers/runner.ts';
+import type { RunOutcome, RunRequest } from '../workers/runner.ts';
 import { generateDocx } from './docx.ts';
 import { discoverRenderer, renderDocxToPdf } from './render.ts';
 import type { Renderer } from './render.ts';
@@ -43,6 +43,7 @@ export interface PrepareRequest extends RunRequest {
   renderTimeoutMs?: number;
   reviewTimeoutMs?: number;
   priorArtifactId?: string;
+  humanBaseline?: { path: string; sha256: string };
 }
 
 export type PrepareOutcome =
@@ -163,8 +164,22 @@ async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): P
     expectedRequirementRevisionId: request.plan.requirementRevisionId,
     report,
     ...(request.priorArtifactId ? { priorArtifactId: request.priorArtifactId } : {}),
+    ...(request.humanBaseline ? { humanBaseline: request.humanBaseline } : {}),
   });
-  if (result.status === 'CONFLICT') return { status: 'PUBLISH_CONFLICT', conflict: result };
+  if (result.status === 'CONFLICT') {
+    // The student's newer edits win: give the attempt back; the candidate stays in the workspace.
+    if (result.code === 'HUMAN_EDIT_DURING_RUN') {
+      // Sections written from the older text are kept aside, not reused: the retry starts from the new edits.
+      const workspace = dirname(candidateStore(request.profileRoot, workId).directory);
+      renameSync(join(workspace, 'candidate'), join(workspace, `candidate-superseded-${Date.now()}`));
+      try {
+        store.release(fence, 'RETRYING', result.code, 'REVISE_FROM_YOUR_LATEST_EDITS');
+      } catch {
+        // already fenced
+      }
+    }
+    return { status: 'PUBLISH_CONFLICT', conflict: result };
+  }
   // Page images of the real render, bound to this version by hash. A failure only means the
   // desktop shows "preview unavailable"; it never changes readiness or hides the artifact.
   let previews: PreviewManifest | undefined;

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,24 +13,30 @@ for (const path of [join(root, 'dist'), output]) {
 }
 if (output !== join(root, 'dist', 'engine')) throw new Error('UNSAFE_STAGING_PATH');
 rmSync(output, { recursive: true, force: true });
-const sources = [
-  'apps/agent/src/main.ts', 'apps/agent/src/store/database.ts',
-  'apps/agent/src/store/files.ts',
-  'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
-  'apps/agent/src/store/migrations/003-work-audit.sql', 'apps/agent/src/store/migrations/004-verification-reports.sql',
-  'apps/agent/src/store/migrations/005-revision-requests.sql',
-  'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts', 'apps/agent/src/transport/queries.ts',
-  'packages/contracts/src/index.ts', 'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts',
-];
-for (const path of sources) {
-  const destination = join(output, path);
-  mkdirSync(dirname(destination), { recursive: true });
-  if (path === 'apps/agent/src/store/database.ts') {
-    writeFileSync(destination, assembleStore());
-  } else {
-    copyFileSync(join(root, path), destination);
+// The whole engine source (it now runs work itself), the shared contracts, and the production
+// libraries the engine imports with everything they depend on. No developer tooling is copied.
+const ENGINE_LIBRARIES = ['docx', 'pdfjs-dist', '@napi-rs/canvas'];
+for (const folder of ['apps/agent/src', 'packages/contracts/src', 'packages/contracts/schemas']) {
+  for (const entry of readdirSync(join(root, folder), { recursive: true, withFileTypes: true })) {
+    if (entry.isSymbolicLink()) throw new Error('UNSAFE_STAGING_PATH');
+    if (!entry.isFile() || !/\.(ts|sql|json)$/.test(entry.name)) continue;
+    const relative = join(entry.parentPath, entry.name).slice(join(root, folder).length + 1);
+    const destination = join(output, folder, relative);
+    mkdirSync(dirname(destination), { recursive: true });
+    copyFileSync(join(root, folder, relative), destination);
   }
 }
+const staged = new Set();
+const stageLibrary = (name) => {
+  if (staged.has(name) || name.startsWith('@types/')) return; // type declarations are not run
+  const source = join(root, 'node_modules', name);
+  if (!existsSync(join(source, 'package.json'))) return; // an optional platform package for another system
+  staged.add(name);
+  cpSync(source, join(output, 'node_modules', name), { recursive: true, verbatimSymlinks: true, filter: (path) => !lstatSync(path).isSymbolicLink() });
+  const manifest = JSON.parse(readFileSync(join(source, 'package.json'), 'utf8'));
+  for (const dependency of Object.keys({ ...manifest.dependencies, ...manifest.optionalDependencies })) stageLibrary(dependency);
+};
+for (const name of ENGINE_LIBRARIES) stageLibrary(name);
 mkdirSync(join(output, 'runtime'));
 copyFileSync(process.execPath, join(output, 'runtime/node.exe'));
 writeFileSync(join(output, 'package.json'), JSON.stringify({ name: 'academic-agent-engine', private: true, type: 'module' }, null, 2) + '\n');
@@ -39,45 +45,7 @@ writeFileSync(join(output, 'manifest.json'), JSON.stringify({
   runtimeSha256: createHash('sha256').update(readFileSync(process.execPath)).digest('hex'),
   runtimeSource: process.execPath, productionProvenanceVerified: false,
   entry: 'apps/agent/src/main.ts',
+  libraries: [...staged].sort(),
 }, null, 2) + '\n');
 writeFileSync(join(output, 'engine.cmd'), '@echo off\r\n"%~dp0runtime\\node.exe" "%~dp0apps\\agent\\src\\main.ts" %*\r\n');
 console.log('Development headless engine staged at ' + output);
-
-// Preserve the existing distribution file list while keeping checkout code split
-// by responsibility. This deliberately handles only these named-import modules;
-// an unfamiliar import fails the build instead of adding a runtime dependency.
-function assembleStore() {
-  const modules = [
-    'types.ts', 'sql.ts', 'connection.ts', 'records.ts',
-    'attempts.ts', 'publication.ts', 'database.ts',
-  ];
-  const externalModules = new Set([
-    'node:sqlite', 'node:crypto', 'node:fs', 'node:path', './files.ts',
-    '../../../../packages/contracts/src/index.ts',
-  ]);
-  const imports = new Map();
-  const bodies = modules.map(name => {
-    const source = readFileSync(join(root, 'apps/agent/src/store', name), 'utf8');
-    const body = source.replace(
-      /^import (type )?\{([^}]+)\} from '([^']+)';\r?\n/gm,
-      (_declaration, typeOnly, bindings, specifier) => {
-        if (modules.some(module => specifier === './' + module)) return '';
-        if (!externalModules.has(specifier)) throw new Error('UNSUPPORTED_STORE_IMPORT');
-        const key = `${typeOnly ?? ''}${specifier}`;
-        if (!imports.has(key)) imports.set(key, { typeOnly, specifier, bindings: new Set() });
-        const entry = imports.get(key);
-        for (const binding of bindings.split(',').map(value => value.trim()).filter(Boolean)) {
-          entry.bindings.add(binding);
-        }
-        return '';
-      },
-    );
-    if (/^import\b/m.test(body)) throw new Error('UNSUPPORTED_STORE_IMPORT');
-    const declarations = name === 'database.ts' ? body : body.replace(/^export /gm, '');
-    return `// Source: store/${name}\n${declarations.trim()}\n`;
-  });
-  const header = [...imports.values()].map(({ typeOnly, specifier, bindings }) =>
-    `import ${typeOnly ?? ''}{ ${[...bindings].join(', ')} } from '${specifier}';`,
-  );
-  return header.join('\n') + '\n\n' + bodies.join('\n');
-}

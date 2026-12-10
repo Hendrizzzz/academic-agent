@@ -19,6 +19,7 @@ export interface PublishRequest {
   readonly priorArtifactId?: string;
   readonly report: VerificationReport;
   readonly contentType?: string;
+  readonly humanBaseline?: { readonly path: string; readonly sha256: string };
 }
 
 // Concise, optional-review preparation brief: actual checks, rubric findings, limitations and
@@ -68,5 +69,6 @@ export function publishCandidate(store: Store, request: PublishRequest): Artifac
     contentType: request.contentType ?? DOCX_CONTENT_TYPE,
     expectedRequirementRevisionId: request.expectedRequirementRevisionId,
     ...(request.priorArtifactId ? { priorArtifactId: request.priorArtifactId } : {}),
+    ...(request.humanBaseline ? { humanBaseline: request.humanBaseline } : {}),
   });
 }

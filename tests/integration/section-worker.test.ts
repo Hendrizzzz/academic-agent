@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../../apps/agent/src/store/database.ts';
-import { runCandidate } from '../../apps/agent/src/workers/opencode/runner.ts';
-import { createSectionWorker, buildSectionPrompt, parseSectionOutput } from '../../apps/agent/src/workers/opencode/section-worker.ts';
+import { runCandidate } from '../../apps/agent/src/workers/runner.ts';
+import { createSectionWorker, buildSectionPrompt, parseSectionOutput } from '../../apps/agent/src/workers/section-worker.ts';
 import { packetFixture, references } from '../fixtures/opencode/candidate-packet.ts';
 
 // The model is a MOCK prompt function returning fixture-derived text in the instructed output

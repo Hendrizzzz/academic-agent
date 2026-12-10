@@ -9,7 +9,10 @@ import type { Check, CheckStatus, ValidationReport } from './validate.ts';
 // model confidence, an unavailable vision review or a missing renderer pass a mandatory
 // item, and it never downgrades a mandatory status frozen with the requirement revision.
 
-export type CriterionCheck = 'WORD_BAND' | 'STRUCTURE' | 'TABLE' | 'REFERENCES' | 'REVIEW';
+export type CriterionCheck = 'WORD_BAND' | 'STRUCTURE' | 'TABLE' | 'REFERENCES' | 'STUDENT_PARTS' | 'REVIEW';
+// Marks the writer must put on text and slots only the student can fill (DECISIONS section 8).
+export const SAMPLE_LABEL = 'Sample: replace with your own';
+export const SLOT_LABEL = 'Insert here:';
 
 export interface Criterion {
   readonly id: string;
@@ -196,7 +199,8 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
             : check(`citation:${id}`, 'UNKNOWN', `reference "${reference.title}" was inaccessible, not verified`),
       );
     }
-    if (document.citationIds.length === 0)
+    // Missing citations matter only when the checklist asks for references.
+    if (document.citationIds.length === 0 && frozen.criteria.some((criterion) => criterion.check === 'REFERENCES'))
       citations.push(check('citations-present', 'FAIL', 'no citation is bound to a supplied reference'));
   }
 
@@ -242,6 +246,13 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
         return measured(structural.filter((entry) => entry.id.startsWith('table:')), 'required table');
       case 'REFERENCES':
         return measured(citations, 'citations');
+      case 'STUDENT_PARTS': {
+        const left = request.content.split(SAMPLE_LABEL).length - 1 + (request.content.split(SLOT_LABEL).length - 1);
+        return measured(
+          [check('student-parts', left ? 'FAIL' : 'PASS', left ? `${left} part${left === 1 ? '' : 's'} still need${left === 1 ? 's' : ''} your own words, photo or signature` : 'your own parts are filled in')],
+          'your parts',
+        );
+      }
       default: {
         const reviews = request.reviews.filter((review) => review.criterionId === criterion.id);
         if (reviews.length === 0) return { ...base, status: 'UNKNOWN', reason: 'no reviewer finding for this criterion', evidence: [] };

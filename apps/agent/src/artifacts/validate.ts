@@ -27,7 +27,7 @@ function inflate(raw: Buffer, method: number): Buffer {
   throw new Error('unsupported');
 }
 
-function readEntries(zip: Buffer): Map<string, Buffer> {
+export function readEntries(zip: Buffer): Map<string, Buffer> {
   if (!Buffer.isBuffer(zip) || zip.length < 22) throw new Error('DOCX_CORRUPT');
   let end = -1;
   for (let at = zip.length - 22; at >= Math.max(0, zip.length - 22 - 65535); at--)
@@ -85,7 +85,7 @@ function decode(text: string): string {
   );
 }
 
-function paragraphText(xml: string): string {
+export function paragraphText(xml: string): string {
   return decode(
     [...xml.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? '\t').join(''),
   );

@@ -93,6 +93,39 @@ export class WorkAttempts {
     });
   }
 
+  // Queued work that cannot start (no AI enabled, none available): record why, without claiming an
+  // attempt. Only for runnable work nobody holds; a repeat of the same reason changes nothing.
+  wait(workId: string, reason: string, nextAction: string, state: 'WAITING_MODEL' | 'NEEDS_YOU' = 'WAITING_MODEL') {
+    this.store.transaction(() => {
+      const work = this.store.getWork(workId);
+      if (!work) throw new Error('NOT_FOUND');
+      if (work.current_attempt_id || !['READY_TO_PREPARE', 'WAITING_MODEL', 'RETRYING', 'NEEDS_YOU'].includes(work.state))
+        throw new Error('INVALID_TRANSITION');
+      if (work.state === state && work.reason === reason && work.next_action === nextAction) return;
+      const result = this.store.db
+        .prepare(
+          "UPDATE work_orders SET state=?, reason=?, next_action=?, updated_at=?, record_version=record_version+1 WHERE id=? AND current_attempt_id IS NULL AND state IN ('READY_TO_PREPARE','WAITING_MODEL','RETRYING','NEEDS_YOU')",
+        )
+        .run(state, reason, nextAction, utcNow(), workId);
+      if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
+      this.audit(workId, work.state, state, reason, null);
+    });
+  }
+
+  // The requirements changed (a teacher edit, a new version of the sheet): this order and its files are
+  // kept for history but no longer current. Only for work nobody holds; take it over first if running.
+  markStale(workId: string, reason: string) {
+    this.store.transaction(() => {
+      const work = this.store.getWork(workId);
+      if (!work) throw new Error('NOT_FOUND');
+      if (work.current_attempt_id || ['CANCELLED', 'STALE'].includes(work.state)) throw new Error('INVALID_TRANSITION');
+      this.store.db
+        .prepare("UPDATE work_orders SET state='STALE', reason=?, next_action='SEE_NEWER_VERSION', updated_at=?, record_version=record_version+1 WHERE id=? AND current_attempt_id IS NULL")
+        .run(reason, utcNow(), workId);
+      this.audit(workId, work.state, 'STALE', reason, null);
+    });
+  }
+
   park(fence: AttemptFence, reason: string, nextAction: string) {
     this.release(fence, 'WAITING_MODEL', reason, nextAction);
   }
