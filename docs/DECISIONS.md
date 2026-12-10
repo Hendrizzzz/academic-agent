@@ -8,10 +8,8 @@
 |---|---|
 | **Autonomous academic agent—not an assistant requiring prompts** | Once authorized sources and worker routes are configured, it proactively discovers, understands, plans, delegates, researches, drafts/builds, checks, revises, organizes and maintains coursework with **no per-task initiation, supervision or mandatory human review**. Only genuine blockers, human-only obligations, external permission gates or user-selected review/submission settings interrupt it. Runs while the computer/required local services are active, resumes safely after restart; never claims to work while powered off |
 | **Private preparation by default; independent submission mode** | Academic work remains fully autonomous regardless of submission settings. **LOCAL_ONLY (default, auto-submit OFF):** save privately and let the student manually turn it in. **REVIEW_THEN_SUBMIT:** prepare without interruption, then require approval of the exact final artifact before the trusted executor submits. **AUTO_SUBMIT:** the student opts into a narrowly scoped authorized destination; submit verified eligible work without routine per-task approval. Unsupported/disallowed work remains private with truthful status and no forced workaround |
-| **Preferred ChatGPT web workforce** | Intelligent lead dynamically chooses ChatGPT web workers, free OpenCode models, optional enabled Codex or combinations; ChatGPT browser-chat workforce is preferred when supported, appropriate and effective, **not** mechanically required for every task |
+| **Student-selected AI providers** | The student can use any AI model they have access to, alone or combined, in the order they choose. Claude, Gemini, ChatGPT through Codex and OpenCode have ready-made support; other hosted and local models connect through a general option. One provider must be enough for complete work. See section 7 |
 | **Standing authority to give task documents** | Student authorizes the application to select, attach, upload and provide **any relevant task/source documents** to allowed AI worker chats/tools, including complete rubrics, PDFs, drafts, reference documents and prior files when needed; no per-file routine confirmation. Apply destination/provider and school policy, restrict unrelated/private account data and never transfer credentials. Respect mandatory platform prompts |
-| **OpenCode free models fully functional from first slice** | Actual task execution works with OpenCode-only. Discover current configured models, confirm zero-cost per route, select explicitly, recover when a free model disappears; no automatic paid fallback |
-| **Codex optional additional worker** | Available when the user authorizes it; the intelligent lead agent may deploy it when valuable, mindful of usage. Never required in OpenCode-free-only mode; no assumed API credits |
 | **₱0 additional spend** | No paid API/credits/hosting/auto-recharge; if no free model exists, wait and preserve work |
 | **Real Classroom context** | Find actual task sources beyond formal cards: Stream, instructions, linked docs and project milestones; show what was checked and what wasn't |
 | **Durability** | Saved project context, output files and checkpoints survive new model sessions and restarts; background work while device/process runs |
@@ -103,3 +101,19 @@ A school may block read-only API authorization or some linked files; free OpenCo
 **Browser workforce:** Prefer supported first-party browser use and permitted ChatGPT Work/Codex/browser integrations; investigate Chrome/Brave/native browser attachment in implementation. Do **not** assume any browser-use feature grants a general headless programmable ChatGPT web-chat API or bypass provider automation constraints. Browser-chat dispatch, attachment transfer, downstream file save and result checking require an actual supported, repeatable workflow. Keep local data, progress and documents authoritative; consumer chat tabs are replaceable execution surfaces.
 
 **Implementer context:** short AGENTS.md, the assigned task, current code and relevant spec *sections* are the default; initial architecture work can read full design files when helpful. Avoid requiring six documents and 316 reports for each small fix. ChatGPT Projects remain optional, not authoritative project memory.
+
+## 7. AI provider choice (2026-12-10)
+
+This section overrides conflicting provider preferences in this document, AGENTS.md, the PRD, SDD and TDD.
+
+- **Any model.** Claude, Gemini, ChatGPT through Codex and OpenCode are the main providers, not the limit. Other hosted services and
+  models on the student's own computer connect through a general option, under the same cost, data and safety rules.
+- **No provider is required.** Any connected provider that is capable enough can do complete work alone. Students can change providers in the app
+  without losing progress.
+- **Suggested default:** Gemini, when it is available and permitted. The student's choice always takes priority.
+- **Supported access only.** Use official interfaces and the provider's own sign-in. Do not automate consumer chat websites
+  unless the provider explicitly permits it. ChatGPT web chat is no longer a preferred or release-blocking route.
+- **Cost.** Free access and subscriptions the student already has may be used within their limits. Pay-per-use access stays off
+  unless the student enables it for a named provider and sets a spending limit. Never switch to it automatically.
+- **Data.** Show each provider's retention and training terms. Unknown terms block real coursework.
+- **First live proof.** Any enabled provider may be used for it. OpenCode's full-route cost checks apply when OpenCode is used.

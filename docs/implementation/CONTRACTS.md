@@ -2,6 +2,10 @@
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). These are proposed interfaces, not working application code. Source: SDD §§2–6, 8.
 
+> **Provider update (2026-12-10):** [DECISIONS section 7](../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
+
 **Ownership:**
 - M1-01: types, migrations, canonical states, attempt fencing and the engine side of IPC.
 - M1-02: the private OpenCode runtime and the DPAPI helper.

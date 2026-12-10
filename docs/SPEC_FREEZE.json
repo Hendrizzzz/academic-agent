@@ -1,10 +1,10 @@
 {
   "note": "Owner-approved content hashes (sha256, LF-normalized) of frozen specifications. Owner-only; see AGENTS.md.",
   "files": {
-    "AGENTS.md": "d8295c5ba55295e722970b13a8b99ab72141083f6f4ea1452b9f77433210c40e",
+    "AGENTS.md": "cb3689c62ab09ba9b1883c25ccabf00c68ab7f2df3ba3a438c52854e151f03ca",
     "docs/PRD.md": "e51314bb268e92d9cf8d0f1db826c1261c1f957f8d296842c9398be249225a94",
     "docs/SDD.md": "737aceb5c00a46c0334e5aedb93f7e83015c52614419a79456e1306d5c56b118",
     "docs/TDD.md": "8d3e7ed68963c258e9500faef5620af185cc4831cd67bd27a5575ab762c58b9f",
-    "docs/DECISIONS.md": "17bdddfa1ca0a837cff56b1ccfb0c0987ad26c3330db63c328a8fcf80b98d0f5"
+    "docs/DECISIONS.md": "47761d5f942e5243fb10cc961e2d83ccbd24efba304ac6204710945fe22406be"
   }
 }

@@ -8,9 +8,8 @@ A student can use **any AI model they have access to**, alone or in any combinat
 main ones and get ready-made support. They are not the limit: other hosted services and models running on the student's own computer
 must also work. Switching takes a few clicks and no code or file editing.
 
-The owner prefers **Gemini as the first choice for now** and no longer wants ChatGPT web chat as the preferred route.
-Those defaults change locked specifications, so they wait for the
-[provider choice request](../spec-change-requests/2026-12-10-ai-provider-choice.md). Everything else here can proceed.
+**Gemini is the suggested default**, and the student can choose any other. ChatGPT web chat is no longer a preferred route. The approved rules are
+in [DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10).
 
 ## Current design
 
@@ -73,13 +72,14 @@ interface prevent the required result, two requirements conflict, a fix would we
   in the app, and it is stored encrypted with the existing Windows key protection, never in a file or log.
 - Prevent accidental billing. For example, an API key in the environment can make a subscription tool charge per use, so
   remove such variables from the worker's environment.
-- Never switch to a provider the student has not turned on, or to a paid route.
+- Never switch to a provider the student has not turned on, or to a paid route. Pay-per-use is off until the student enables
+  it for a named provider and sets a spending limit. Stop before that limit is exceeded.
 - Keep provider and model names out of shared code. Discover models or let the student choose.
 
 ## Done when
 
 - `tests/unit/providers.test.ts` passes, including `single-provider-covers-all-roles`, `disabled-provider-never-called`,
-  `unknown-cost-blocked`, `fallback-follows-user-order` and `billing-variables-removed`.
+  `unknown-cost-blocked`, `paid-off-by-default`, `spending-limit-stops-work`, `fallback-follows-user-order` and `billing-variables-removed`.
 - `tests/integration/provider-contract.test.ts` runs the same set of checks against every adapter, including both "Other AI" types.
 - Every row under "Hard parts" has a named passing test, or a recorded escalation. The task note lists which. A row with an open
   escalation means the task is not complete.

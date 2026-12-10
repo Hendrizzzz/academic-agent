@@ -2,6 +2,10 @@
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** References are exact named requirements/sections in the existing documents. Task IDs resolve to headings in the [milestone plans](MASTER_PLAN.md#dependency-graph-and-milestones). This is planned coverage, not a pass report. M6-04 records actual results per acceptance ID.
 
+> **Provider update (2026-12-10):** [DECISIONS section 7](../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
+
 ## Product and architecture coverage
 
 | Source | Owning tasks | Required observable evidence |

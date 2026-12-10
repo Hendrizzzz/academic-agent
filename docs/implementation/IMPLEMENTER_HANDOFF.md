@@ -57,7 +57,8 @@ BUILD_STATUS describes results, not requirements. If it disagrees with what you 
 
 ## Safety rules
 
-- **Cost:** block any AI route whose cost is unknown. Never fall back to a paid route.
+- **Cost:** block any AI route whose cost is unknown. Never switch to a paid route automatically. Pay-per-use needs the student's
+  opt-in for that provider and a spending limit.
 - **Student data:** do not send real coursework to a provider until its retention and training terms are verified. The
   public sample packet in `tests/fixtures` is not coursework.
 - **Credentials:** users sign in themselves. Never copy global credentials into the app, and never log or commit them.
@@ -106,11 +107,11 @@ catch it again. Never hide a problem by weakening a test, faking a result, remov
 
 Helpers report problems to the lead. The lead investigates and decides whether to escalate.
 
-Two owner decisions remain in force:
+Two owner decisions are in force:
 
 - **Unknown data terms** block real coursework (F-14).
-- **Browser chat control** (F-13) is undecided. Until a supported method is proven, report it as unavailable and
-  continue with other providers.
+- **Browser chat control** is not required and does not block the release (F-13, decided 2026-12-10). Use it only if the provider
+  explicitly permits it.
 
 ## Ending a session
 

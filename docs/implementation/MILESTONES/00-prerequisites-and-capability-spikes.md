@@ -2,6 +2,10 @@
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
+> **Provider update (2026-12-10):** [DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
+
 **Goal:** Surface external account/interface blockers early without delaying M1 code or pretending setup grants authority. These four tracks are independent and can overlap in time; no mandatory swarm or delegated implementation is requested. No inference, login, account creation, school mutation or paid service is authorized by this plan alone.
 
 **Spec:** PRD P-03/06/08/09A; SDD §§5–6; review F-04/10/12/13/14. Files below are proposed evidence notes under `docs/implementation/evidence/`, with personal account data kept privately. M0 is not the first meaningful product milestone; M1 remains that proof.

@@ -5,8 +5,11 @@
 
 **Using this plan:** it defines the milestones, their order and what counts as finished. For the current state and next task, see
 [BUILD_STATUS.md](../BUILD_STATUS.md). On 2026-12-10 the owner added [P-01](tasks/P-01-ai-providers.md) (swappable AI providers) and
-[U-01](tasks/U-01-app-experience.md) (redesigned app), which come before milestone 2. Text below that prefers ChatGPT web chat or requires
-OpenCode stays in force until the [provider choice request](spec-change-requests/2026-12-10-ai-provider-choice.md) is decided.
+[U-01](tasks/U-01-app-experience.md) (redesigned app), which come before milestone 2.
+
+> **Provider update (2026-12-10):** [DECISIONS section 7](../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
 
 **Goal:** Deliver the approved proactive Windows academic agent through recoverable, independently verifiable vertical slices.
 
@@ -21,8 +24,8 @@ Implementers start at [START_HERE.md](../../START_HERE.md).
 ## Global constraints
 
 - Preparation is autonomous after source/worker setup; optional review never blocks ordinary local preparation.
-- Balanced mode prefers supported, permitted ChatGPT web workers when useful. OpenCode-free-only must independently complete substantial work; Codex is separately opt-in.
-- ₱0 additional spend. Verify every effective primary/subagent/helper/compaction/maintenance/fallback route before calling; unknown cost blocks execution.
+- The student chooses the AI providers and their order. One capable provider must be enough for complete work; see DECISIONS section 7.
+- No additional spend unless the student enables pay-per-use for a named provider and sets a limit. Verify every effective primary/subagent/helper/compaction/maintenance/fallback route before calling; unknown cost blocks execution.
 - Standing authorization covers complete relevant coursework documents to permitted workers. Mandatory platform consent, school/provider rules and credential exclusions still apply.
 - Source discovery is read-only. LOCAL_ONLY is default, auto-submit OFF. Only trusted submission code can perform scoped configured writes in REVIEW_THEN_SUBMIT or AUTO_SUBMIT.
 - Save real editable artifacts, check academic substance and visual/format quality, preserve human edits and recover after restart. Never fabricate human participation or receipts.

@@ -2,6 +2,10 @@
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Incorporates F-01–09, F-14/15/17/21/22 (P2) and the P3 corrections recorded in [final reconciliation](../reviews/1abc99e-final-reconciliation.md).
 
+> **Provider update (2026-12-10):** [DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
+
 **Goal:** A real eligible OpenCode run turns a sanitized assignment packet into a substantial editable DOCX with rubric/render evidence, saved state, a useful desktop view and demonstrated failure recovery.
 
 **Architecture / stack:** Electron/React/TypeScript, separate Node/TypeScript engine, SQLite/local files, installed-version OpenCode adapter; existing free document generation/render tools.

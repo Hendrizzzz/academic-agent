@@ -2,6 +2,10 @@
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
 
+> **Provider update (2026-12-10):** [DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
+> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
+> OpenCode is used.
+
 **Goal:** Prefer supported browser-chat workers when useful, transfer complete relevant documents, recover real artifacts and preserve independent OpenCode-only work.
 
 **Architecture / stack:** Small adapters around existing lead, broker, events and store; no consumer scraping gateway or permanent fleet.

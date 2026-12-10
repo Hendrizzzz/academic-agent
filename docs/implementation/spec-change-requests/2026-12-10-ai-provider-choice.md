@@ -1,7 +1,7 @@
 # Specification change: student-selected AI providers
 
-**Status:** PROPOSED. Only the owner changes this to ACCEPTED or REJECTED.
-**Source:** owner direction on 2026-12-10. The exact wording below was drafted by an agent and needs the owner's approval.
+**Status:** ACCEPTED by the owner on 2026-12-10, as written. The agreed wording is now in DECISIONS.md and AGENTS.md.
+**Source:** owner direction on 2026-12-10. The exact wording below was drafted by an agent and approved by the owner.
 
 ## Problem
 
@@ -51,13 +51,11 @@ enabled provider**".
 
 ## Impact
 
-- **Affected work:** P-01, U-01, M1-07, M4-02 and milestone 5. After approval, update CONTRACTS, MASTER_PLAN, milestones 1 and 5 and
-  TRACEABILITY to match.
-- **Resolved decision:** F-13 (browser chat control) would no longer block the release.
-- **Until approved:** build the shared interface, adapters and settings with simulated tests. Keep the current defaults, cost rules
-  and OpenCode requirement for the first live proof.
+- **Affected work:** P-01, U-01, M1-07, M4-02 and milestone 5. CONTRACTS, MASTER_PLAN, milestones 0, 1 and 5, and
+  TRACEABILITY now carry a note that section 7 applies.
+- **Resolved decision:** F-13 (browser chat control) no longer blocks the release.
 
-## Choices for the owner
+## Choices made
 
-1. **Pay-per-use access.** The draft allows it only as a per-provider opt-in with a spending limit. The alternative is to prohibit it.
-2. **Default provider.** The draft suggests Gemini. The alternative is no default, asking during first run.
+1. **Pay-per-use access:** allowed only when the student enables it for a named provider and sets a spending limit.
+2. **Default provider:** Gemini is suggested, and the student can choose any other.
