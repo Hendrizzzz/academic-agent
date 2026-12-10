@@ -41,6 +41,10 @@ export interface FolioView {
   };
   assignment: AssignmentInfo | null;
   revision: { notes: string; source_work_id: string; parent_artifact_id: string | null } | null;
+  findings?: {
+    aiPolicy: { rule: 'ALLOWED' | 'FORBIDDEN' | 'DISCLOSE' | 'UNSTATED'; quote: string | null } | null;
+    plantedInstructions: string[];
+  };
   artifact: {
     artifactId: string;
     readiness: 'PREPARED_PRIVATE' | 'DRAFT_INCOMPLETE';
@@ -131,6 +135,7 @@ export const STATE_LABEL: Record<string, string> = {
   CANCELLED: 'Cancelled',
   FAILED: 'Failed',
   STALE: 'Out of date',
+  NEEDS_YOU: 'Needs you',
 };
 
 // What a waiting or stopped item needs, said plainly. Unknown codes fall back to a general sentence.
@@ -145,6 +150,9 @@ const REASON: Record<string, string> = {
   USER_PAUSE: 'You paused this.',
   USER_TAKEOVER: 'You paused this.',
   USER_CANCEL: 'You cancelled this. Files and records are kept.',
+  AI_NOT_ALLOWED: 'The activity sheet says AI may not be used. If your class does allow it, tick it in Settings and the work starts. Otherwise this one is yours to do.',
+  AI_RULE_CONFIRMED: 'You confirmed AI is allowed for this class. Work starts on its own.',
+  HEARTBEAT_TIMEOUT: 'Your AI stopped responding. It is tried again on its own.',
 };
 
 export function reasonText(state: string, reason: string | null): string | null {
@@ -158,7 +166,7 @@ export function reasonText(state: string, reason: string | null): string | null 
 
 // Needs you: work the student must act on before it can move.
 export function needsYou(item: TodayItem): boolean {
-  return item.state === 'PAUSED' || (item.state === 'WAITING_MODEL' && ['NO_PROVIDER_ENABLED', 'NO_PROVIDER_AVAILABLE', 'PROVIDER_NOT_SIGNED_IN', 'TOOL_VERSION_CHANGED', 'SPENDING_LIMIT_REACHED'].includes(item.reason ?? ''));
+  return item.state === 'PAUSED' || item.state === 'NEEDS_YOU' || (item.state === 'WAITING_MODEL' && ['NO_PROVIDER_ENABLED', 'NO_PROVIDER_AVAILABLE', 'PROVIDER_NOT_SIGNED_IN', 'TOOL_VERSION_CHANGED', 'SPENDING_LIMIT_REACHED'].includes(item.reason ?? ''));
 }
 
 export function itemTitle(item: { assignment: AssignmentInfo | null; action: string }): string {

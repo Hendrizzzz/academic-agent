@@ -46,6 +46,11 @@ function dispatch(store: Store, profileRoot: string, service: EngineService, val
       case 'assignment.import': result = service.importInbox(r as { inboxId: unknown }); break;
       case 'assignment.imports': result = service.imports(); break;
       case 'engine.activity': result = service.activity(); break;
+      case 'sources.get': result = service.sources(); break;
+      case 'sources.save': result = service.saveSources(r.settings); break;
+      case 'sources.checkNow': result = service.checkNow(); break;
+      case 'student.get': result = service.student(); break;
+      case 'student.save': result = service.saveStudent(r.student); break;
       default: {
         const answer = handleQuery(store, profileRoot, r);
         if (answer === undefined) throw new Error('INVALID_REQUEST');

@@ -13,6 +13,7 @@ import type { ProviderSettings } from '../providers/types.ts';
 import type { OpenCodeAdapter } from '../providers/opencode.ts';
 import { buildPlanPrompt, frozenCriteria, getAssignment, parsePlan, savePlan } from './assignments.ts';
 import type { AssignmentRow } from './assignments.ts';
+import { aiConfirmed, loadStudent, studentPromptBlock } from '../context/student.ts';
 
 // Runs queued work from the engine: no prompt from the student is needed. For each work order it walks
 // the student's enabled providers in their order (the writing role first, if set). A provider that is
@@ -38,6 +39,7 @@ export interface JobDeps {
 export type JobOutcome =
   | PrepareOutcome
   | { status: 'WAITING_MODEL'; reason: string; tried: string[] }
+  | { status: 'NEEDS_YOU'; reason: string }
   | { status: 'NOT_RUNNABLE' };
 
 const RESERVED_CONTEXT = 60_000;
@@ -154,6 +156,12 @@ async function attempt(
       session = await opened(adapter);
       if ('reason' in session) return { assignment, reason: session.reason };
     }
+    // A written ban on AI the student has not overridden in their own settings: hand back, do not write.
+    const student = loadStudent(store);
+    if (assignment.plan!.aiPolicy?.rule === 'FORBIDDEN' && !aiConfirmed(student, assignment.course)) {
+      store.wait(workId, 'AI_NOT_ALLOWED', 'CONFIRM_AI_RULE_OR_DO_IT_YOURSELF', 'NEEDS_YOU');
+      return { assignment, outcome: { status: 'NEEDS_YOU', reason: 'AI_NOT_ALLOWED' } };
+    }
     const writer: ProviderSession = session;
     // An optional separate checker; otherwise the writer reviews its own work (labelled as such).
     let reviewer = writer;
@@ -171,7 +179,12 @@ async function attempt(
       packet: writer.packet,
       packetSource: writer.source,
       plan: { requirementRevisionId: assignment.revisionId, outline: assignment.plan!.outline },
-      worker: createSectionWorker({ packet: writer.packet, prompt: writer.prompt }),
+      worker: createSectionWorker({
+        packet: writer.packet,
+        prompt: writer.prompt,
+        student: studentPromptBlock(student),
+        personal: new Set(assignment.plan!.outline.filter((section) => section.personal).map((section) => section.id)),
+      }),
       title: assignment.plan!.title,
       criteria: frozenCriteria(assignment),
       ...(assignment.plan!.wordBand ? { wordBand: assignment.plan!.wordBand } : {}),

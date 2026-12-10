@@ -161,7 +161,7 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
     const status = await call('ping');
-    assert.equal(status.schemaVersion, 6); assert.equal(status.journalMode, 'wal');
+    assert.equal(status.schemaVersion, 7); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
@@ -348,7 +348,7 @@ test('main-attaches-to-running-engine', async () => {
   try {
     const attached = await EngineClient.attach(root);
     assert.equal(attached.pid, engine.record.pid);
-    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 6, journalMode: 'wal' });
+    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 7, journalMode: 'wal' });
     // ensureEngine reuses the listening engine and never starts a second one.
     const again = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     assert.equal(again.started, false);
@@ -425,7 +425,7 @@ test('ensure-engine-starts-a-detached-engine-when-none-is-listening', async () =
     const started = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     client = started.client;
     assert.equal(started.started, true);
-    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 6, journalMode: 'wal' });
+    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 7, journalMode: 'wal' });
     // It is a separate process that outlives this client.
     assert.notEqual(client.pid, process.pid);
     const pid = client.pid;

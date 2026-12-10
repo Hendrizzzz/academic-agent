@@ -95,20 +95,20 @@ export class WorkAttempts {
 
   // Queued work that cannot start (no AI enabled, none available): record why, without claiming an
   // attempt. Only for runnable work nobody holds; a repeat of the same reason changes nothing.
-  wait(workId: string, reason: string, nextAction: string) {
+  wait(workId: string, reason: string, nextAction: string, state: 'WAITING_MODEL' | 'NEEDS_YOU' = 'WAITING_MODEL') {
     this.store.transaction(() => {
       const work = this.store.getWork(workId);
       if (!work) throw new Error('NOT_FOUND');
-      if (work.current_attempt_id || !['READY_TO_PREPARE', 'WAITING_MODEL', 'RETRYING'].includes(work.state))
+      if (work.current_attempt_id || !['READY_TO_PREPARE', 'WAITING_MODEL', 'RETRYING', 'NEEDS_YOU'].includes(work.state))
         throw new Error('INVALID_TRANSITION');
-      if (work.state === 'WAITING_MODEL' && work.reason === reason && work.next_action === nextAction) return;
+      if (work.state === state && work.reason === reason && work.next_action === nextAction) return;
       const result = this.store.db
         .prepare(
-          "UPDATE work_orders SET state='WAITING_MODEL', reason=?, next_action=?, updated_at=?, record_version=record_version+1 WHERE id=? AND current_attempt_id IS NULL AND state IN ('READY_TO_PREPARE','WAITING_MODEL','RETRYING')",
+          "UPDATE work_orders SET state=?, reason=?, next_action=?, updated_at=?, record_version=record_version+1 WHERE id=? AND current_attempt_id IS NULL AND state IN ('READY_TO_PREPARE','WAITING_MODEL','RETRYING','NEEDS_YOU')",
         )
-        .run(reason, nextAction, utcNow(), workId);
+        .run(state, reason, nextAction, utcNow(), workId);
       if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
-      this.audit(workId, work.state, 'WAITING_MODEL', reason, null);
+      this.audit(workId, work.state, state, reason, null);
     });
   }
 

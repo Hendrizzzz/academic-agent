@@ -13,10 +13,10 @@ import { needsRenderer, seeded } from '../fixtures/desktop/seed.ts';
 const repository = process.cwd();
 const shots = join(repository, 'test-results', 'screens');
 
-async function launchApp(profileRoot: string): Promise<{ app: ElectronApplication; page: Page }> {
+async function launchApp(profileRoot: string, extraEnv: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     args: [join(repository, 'dist', 'desktop', 'main.js')],
-    env: { ...process.env, ACADEMIC_AGENT_PROFILE_ROOT: profileRoot, ACADEMIC_AGENT_ENGINE_ROOT: join(repository, 'dist', 'engine') },
+    env: { ...process.env, ACADEMIC_AGENT_PROFILE_ROOT: profileRoot, ACADEMIC_AGENT_ENGINE_ROOT: join(repository, 'dist', 'engine'), ...extraEnv },
   });
   const page = await app.firstWindow();
   await page.waitForLoadState('domcontentloaded');
@@ -144,6 +144,69 @@ test('settings-persist-after-restart', async () => {
     await expect(enabled).toHaveCount(2);
     await expect(enabled.nth(0)).toContainText('ChatGPT (Codex)');
     await expect(enabled.nth(1)).toContainText('Gemini');
+  } finally {
+    await session.app.close();
+    await stopEngine(profile.root);
+    profile.cleanup();
+  }
+});
+
+test('watched-folder-picks-up-new-work', async () => {
+  const profile = freshProfile();
+  const school = profile.root + '-school';
+  brief(join(school, 'CS 413', 'Final', 'Old Activity'));
+  await startEngine(profile.root);
+  const { app, page } = await launchApp(profile.root, { ACADEMIC_AGENT_TEST_PICK_FOLDER: school });
+  try {
+    await page.getByRole('button', { name: 'Set up in Settings' }).click();
+    const panel = page.getByTestId('watched-folders');
+    await panel.getByRole('button', { name: 'Add a folder…' }).click();
+    await expect(panel).toContainText(school);
+    await expect(panel).toContainText('1 activity folder, 0 new');
+    await panel.getByLabel('Check').selectOption('1h');
+    // A new activity sheet lands; no AI is on, so it waits instead of running.
+    brief(join(school, 'CS 413', 'Final', 'New Activity'));
+    await panel.getByRole('button', { name: 'Check now' }).click();
+    await expect(panel).toContainText('2 activity folders');
+    await page.screenshot({ path: join(shots, 'settings-watched-folders.png'), fullPage: true });
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    const item = page.getByTestId('work-item');
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText('New Activity');
+    await expect(item).toContainText('CS 413');
+  } finally {
+    await app.close();
+    await stopEngine(profile.root);
+    rmSync(school, { recursive: true, force: true });
+    profile.cleanup();
+  }
+});
+
+test('about-you-persists', async () => {
+  const profile = freshProfile();
+  await startEngine(profile.root);
+  let session = await launchApp(profile.root);
+  try {
+    await session.page.getByRole('button', { name: 'Set up in Settings' }).click();
+    const panel = session.page.getByTestId('about-you');
+    await panel.getByLabel('Your name').fill('Sample Student');
+    await panel.getByLabel('How you like your work written').fill('Never use em dashes.');
+    await panel.getByLabel('Your name').click(); // leaving the text box saves it
+    await panel.getByLabel('My school and classes allow AI for coursework').check();
+    await expect(panel).toContainText('Confirmed');
+    await session.page.screenshot({ path: join(shots, 'settings-about-you.png'), fullPage: true });
+  } finally {
+    await session.app.close();
+    await stopEngine(profile.root);
+  }
+  await startEngine(profile.root);
+  session = await launchApp(profile.root);
+  try {
+    await session.page.getByRole('button', { name: 'Settings', exact: true }).click();
+    const panel = session.page.getByTestId('about-you');
+    await expect(panel.getByLabel('Your name')).toHaveValue('Sample Student');
+    await expect(panel.getByLabel('How you like your work written')).toHaveValue('Never use em dashes.');
+    await expect(panel.getByLabel('My school and classes allow AI for coursework')).toBeChecked();
   } finally {
     await session.app.close();
     await stopEngine(profile.root);

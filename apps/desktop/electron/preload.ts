@@ -19,5 +19,11 @@ const api: AcademicApi = {
   saveKey: (key) => ipcRenderer.invoke('providers:saveKey', { key }),
   addAssignment: (input) => ipcRenderer.invoke('assignment:add', input),
   imports: () => ipcRenderer.invoke('assignment:imports', {}),
+  sources: () => ipcRenderer.invoke('sources:get', {}),
+  addFolder: (includeExisting) => ipcRenderer.invoke('sources:addFolder', { includeExisting }),
+  updateSources: (change) => ipcRenderer.invoke('sources:update', change),
+  checkNow: () => ipcRenderer.invoke('sources:checkNow', {}),
+  student: () => ipcRenderer.invoke('student:get', {}),
+  saveStudent: (student) => ipcRenderer.invoke('student:save', { student }),
 };
 contextBridge.exposeInMainWorld('academic', Object.freeze(api));

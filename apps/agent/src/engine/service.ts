@@ -1,4 +1,5 @@
-import { existsSync, lstatSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, rmSync, watch } from 'node:fs';
+import type { FSWatcher } from 'node:fs';
 import { join } from 'node:path';
 import type { Store } from '../store/database.ts';
 import { discoverRenderer } from '../artifacts/render.ts';
@@ -8,6 +9,9 @@ import type { ListedStatus, RegistryOptions } from '../providers/registry.ts';
 import { loadSettings, saveApiKey, saveSettings } from '../providers/settings.ts';
 import { addAssignment } from './assignments.ts';
 import { nextRunnable, runWork } from './jobs.ts';
+import type { JobDeps } from './jobs.ts';
+import { aiConfirmed, loadStudent, saveStudent } from '../context/student.ts';
+import { CHECK_EVERY_MS,loadAutonomy, saveAutonomy, scanFolder, scanStatus } from '../sources/watched-folder.ts';
 
 // The engine's own background work. The pipe handler stays synchronous and quick (the channel closes a
 // connection after 5 seconds of silence), so anything slow (connection tests, reading PDFs, checking
@@ -19,6 +23,12 @@ const STATUS_FRESH_MS = 15_000;
 const INBOX_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const MAX_INBOX_FILES = 20;
 const MAX_INBOX_BYTES = 20 * 1024 * 1024;
+// A tick arriving this late means the computer slept: check sources again on wake.
+const WAKE_GAP_MS = 60_000;
+const CHANGE_DEBOUNCE_MS = 10_000;
+// An AI run that has not checkpointed for this long is stopped and given a fresh attempt, at most 3 times.
+const HEARTBEAT_MS = 30 * 60_000;
+const MAX_HEARTBEAT_RETRIES = 3;
 
 export interface ImportState {
   inboxId: string;
@@ -27,15 +37,33 @@ export interface ImportState {
   workId: string | null;
 }
 
-export function startEngineService(store: Store, profileRoot: string, options: RegistryOptions & { renderer?: Renderer | null } = {}) {
+export interface ServiceOptions extends RegistryOptions {
+  renderer?: Renderer | null;
+  heartbeatMs?: number;
+  changeDebounceMs?: number;
+  // Tests only: simulated providers and a controllable clock.
+  jobOverrides?: Partial<JobDeps>;
+  now?: () => number;
+}
+
+export function startEngineService(store: Store, profileRoot: string, options: ServiceOptions = {}) {
+  const clock = options.now ?? Date.now;
   let statuses: ListedStatus[] = [];
   let statusAt = 0;
   let refreshing: Promise<void> | undefined;
   const testing = new Set<string>();
   const imports = new Map<string, ImportState>();
   const tried = new Map<string, number>();
-  let running: { workId: string; attemptId: string | null; controller: AbortController; done: Promise<unknown> } | undefined;
+  let running: { workId: string; attemptId: string | null; controller: AbortController; done: Promise<unknown>; version: string; progressAt: number; stalled: boolean } | undefined;
+  const stalls = new Map<string, number>();
+  const stalledOut = new Set<string>();
   let stopped = false;
+  let lastTick = clock();
+  let lastCheck = 0;
+  let checking: Promise<void> | undefined;
+  let checkAgain: string | undefined;
+  let watchers: FSWatcher[] = [];
+  let changeTimer: NodeJS.Timeout | undefined;
   // Looked up when work first needs it, so engine start stays quick.
   let renderer: Renderer | undefined | null = options.renderer;
   const findRenderer = () => {
@@ -53,7 +81,7 @@ export function startEngineService(store: Store, profileRoot: string, options: R
     refreshing = providerStatuses(store, profileRoot, options)
       .then((list) => {
         statuses = list;
-        statusAt = Date.now();
+        statusAt = clock();
       })
       .catch(() => undefined)
       .finally(() => (refreshing = undefined));
@@ -65,19 +93,80 @@ export function startEngineService(store: Store, profileRoot: string, options: R
     refresh();
   };
 
+  // Looks through every watched folder. Overlapping requests fold into one follow-up check.
+  const checkSources = (trigger: string) => {
+    if (stopped) return;
+    if (checking) {
+      checkAgain = trigger;
+      return;
+    }
+    lastCheck = clock();
+    checking = (async () => {
+      let queued = 0;
+      for (const folder of loadAutonomy(store).folders) {
+        if (stopped) return;
+        queued += (await scanFolder(store, profileRoot, folder, trigger).catch(() => ({ queued: 0 }))).queued;
+      }
+      if (queued) wake();
+    })().finally(() => {
+      checking = undefined;
+      if (checkAgain) {
+        const next = checkAgain;
+        checkAgain = undefined;
+        checkSources(next);
+      }
+    });
+  };
+  // File changes are hints only: wait for the folder to settle, then run a normal check.
+  const watchFolders = () => {
+    for (const watcher of watchers) watcher.close();
+    watchers = [];
+    for (const folder of loadAutonomy(store).folders) {
+      try {
+        const watcher = watch(folder.path, { recursive: true, persistent: false }, () => {
+          clearTimeout(changeTimer);
+          changeTimer = setTimeout(() => checkSources('CHANGE'), options.changeDebounceMs ?? CHANGE_DEBOUNCE_MS);
+        });
+        watcher.on('error', () => undefined);
+        watchers.push(watcher);
+      } catch {
+        // missing folder: the scheduled check reports it
+      }
+    }
+  };
+
+  // Heartbeat: any checkpoint, event or state change of the work counts as progress.
+  const progress = (workId: string) =>
+    String(
+      (store.db
+        .prepare(`SELECT (SELECT COUNT(*) FROM checkpoints WHERE work_id=?) || '/' || (SELECT COUNT(*) FROM events WHERE work_id=?) || '/' || (SELECT updated_at FROM work_orders WHERE id=?) AS p`)
+        .get(workId, workId, workId) as { p: string | null }).p,
+    );
+
   const tick = () => {
     if (stopped) return;
+    const now = clock();
+    const slept = now - lastTick > WAKE_GAP_MS;
+    lastTick = now;
+    if (slept) checkSources('WAKE');
+    else if (now - lastCheck >= CHECK_EVERY_MS[loadAutonomy(store).checkEvery]) checkSources('SCHEDULE');
     if (running) {
       // Paused, cancelled or taken over by the student: stop the AI now rather than at the next check.
       const work = store.getWork(running.workId);
       if (running.attemptId === null) running.attemptId = work?.current_attempt_id ?? null;
       if (!work || ['PAUSED', 'CANCELLED'].includes(work.state) || (running.attemptId && work.current_attempt_id !== running.attemptId))
         running.controller.abort();
+      else if (progress(running.workId) !== running.version) {
+        running.version = progress(running.workId);
+        running.progressAt = now;
+      } else if (!slept && now - running.progressAt > (options.heartbeatMs ?? HEARTBEAT_MS)) {
+        running.stalled = true;
+        running.controller.abort();
+      }
       return;
     }
-    const now = Date.now();
     for (const [id, at] of tried) if (now - at > RETRY_WAITING_MS) tried.delete(id);
-    const workId = nextRunnable(store, new Set(tried.keys()));
+    const workId = nextRunnable(store, new Set([...tried.keys(), ...stalledOut]));
     if (!workId) return;
     tried.set(workId, now);
     const controller = new AbortController();
@@ -91,19 +180,37 @@ export function startEngineService(store: Store, profileRoot: string, options: R
         settings: () => loadSettings(store),
         renderDirectory: join(profileRoot, 'render-scratch'),
         ...(found ? { renderer: found } : {}),
+        ...options.jobOverrides,
       },
       workId,
       controller.signal,
     )
       .catch(() => undefined)
       .finally(() => {
+        const ended = running;
         running = undefined;
+        if (ended?.stalled) {
+          // Stopped for not progressing: end the attempt so a fresh one can start, with a limit.
+          const count = (stalls.get(workId) ?? 0) + 1;
+          stalls.set(workId, count);
+          try {
+            if (store.getWork(workId)?.current_attempt_id) store.fenceInterrupted('HEARTBEAT_TIMEOUT');
+            else store.wait(workId, 'HEARTBEAT_TIMEOUT', 'RETRY_AUTOMATICALLY');
+          } catch {
+            // paused or cancelled meanwhile
+          }
+          // ponytail: in-memory limit, an engine restart allows 3 more tries.
+          if (count < MAX_HEARTBEAT_RETRIES) tried.delete(workId);
+          else stalledOut.add(workId);
+        }
         refresh();
       });
-    running = { workId, attemptId: null, controller, done };
+    running = { workId, attemptId: null, controller, done, version: progress(workId), progressAt: clock(), stalled: false };
   };
   const timer = setInterval(tick, TICK_MS);
   refresh();
+  watchFolders();
+  checkSources('START');
 
   function importInbox(request: { inboxId: unknown; title?: unknown; course?: unknown; due?: unknown }): ImportState {
     if (typeof request.inboxId !== 'string' || !INBOX_ID.test(request.inboxId)) throw new Error('INVALID_REQUEST');
@@ -147,7 +254,7 @@ export function startEngineService(store: Store, profileRoot: string, options: R
 
   return {
     providers() {
-      if (Date.now() - statusAt > STATUS_FRESH_MS) refresh();
+      if (clock() - statusAt > STATUS_FRESH_MS) refresh();
       return {
         checked: statusAt > 0,
         settings: loadSettings(store),
@@ -179,12 +286,43 @@ export function startEngineService(store: Store, profileRoot: string, options: R
       return { apiKeyRef: saveApiKey(profileRoot, key) };
     },
     importInbox,
+    sources: () => ({ settings: loadAutonomy(store), scans: scanStatus(store), checking: checking !== undefined }),
+    saveSources(value: unknown) {
+      const saved = saveAutonomy(store, profileRoot, value);
+      watchFolders();
+      checkSources('SETTINGS');
+      return saved;
+    },
+    student: () => loadStudent(store),
+    saveStudent(value: unknown) {
+      const saved = saveStudent(store, value);
+      // Work held back only by a written AI ban can go ahead once the student allows AI for its class.
+      const held = store.db
+        .prepare("SELECT w.id, a.course FROM work_orders w JOIN assignments a ON a.revision_id=w.requirement_revision_id WHERE w.profile_id=? AND w.state='NEEDS_YOU' AND w.reason='AI_NOT_ALLOWED'")
+        .all(store.profileId) as { id: string; course: string | null }[];
+      for (const work of held)
+        if (aiConfirmed(saved, work.course))
+          try {
+            store.wait(work.id, 'AI_RULE_CONFIRMED', 'PREPARE');
+          } catch {
+            // changed meanwhile
+          }
+      wake();
+      return saved;
+    },
+    checkNow() {
+      checkSources('CHECK_NOW');
+      return { checking: true };
+    },
     imports: () => [...imports.values()].map((entry) => ({ ...entry })),
     activity: () => ({ runningWorkId: running?.workId ?? null }),
     wake,
     async stop() {
       stopped = true;
       clearInterval(timer);
+      clearTimeout(changeTimer);
+      for (const watcher of watchers) watcher.close();
+      await checking;
       running?.controller.abort();
       await running?.done;
     },

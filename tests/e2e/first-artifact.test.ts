@@ -133,7 +133,7 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
       hasRequire: typeof (window as unknown as { require?: unknown }).require,
       hasProcess: typeof (window as unknown as { process?: unknown }).process,
     }));
-    expect(surface.keys).toEqual(['abort', 'addAssignment', 'folioGet', 'imports', 'modelAccess', 'openArtifact', 'pause', 'preview', 'providers', 'requestRevision', 'resume', 'saveKey', 'saveSettings', 'testProvider', 'todayList']);
+    expect(surface.keys).toEqual(['abort', 'addAssignment', 'addFolder', 'checkNow', 'folioGet', 'imports', 'modelAccess', 'openArtifact', 'pause', 'preview', 'providers', 'requestRevision', 'resume', 'saveKey', 'saveSettings', 'saveStudent', 'sources', 'student', 'testProvider', 'todayList', 'updateSources']);
     expect(surface.hasRequire).toBe('undefined');
     expect(surface.hasProcess).toBe('undefined');
     // Arbitrary paths and hostile identifiers are refused before anything is opened.
@@ -229,8 +229,18 @@ test('engine-crash-is-supervised-and-recovers', async () => {
     await page.getByTestId('work-item').getByRole('button').click();
     await expect(page.getByTestId('artifact-hash')).toHaveText(own.outcome.artifact.sha256);
   } finally {
+    // Close through Playwright so its connection ends too; a bare kill left the test worker hanging.
+    await Promise.race([app.close(), new Promise((resolve) => setTimeout(resolve, 10_000))]).catch(() => undefined);
     app.process().kill();
-    for (const pid of [oldPid, newPid]) {
+    // Whatever engine is now registered for this profile (main may have started one more) is stopped too.
+    await stopEngine(own.root);
+    let lastPid: number | undefined;
+    try {
+      lastPid = (JSON.parse(readFileSync(join(own.root, 'endpoint.json'), 'utf8')) as { pid: number }).pid;
+    } catch {
+      // no endpoint left
+    }
+    for (const pid of [oldPid, newPid, lastPid]) {
       try {
         if (pid) process.kill(pid);
       } catch {

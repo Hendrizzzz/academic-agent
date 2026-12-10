@@ -45,6 +45,24 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
           {notice}
         </p>
       ) : null}
+      {folio.findings?.plantedInstructions.length ? (
+        <div className="banner warn" role="note" data-testid="planted-instructions">
+          <strong>The activity sheet seems to contain a hidden test for AI-written work.</strong> The agent did not follow it:
+          <ul>
+            {folio.findings.plantedInstructions.map((line) => (
+              <li key={line}>"{line}"</li>
+            ))}
+          </ul>
+          Check with your teacher if it is a real requirement.
+        </div>
+      ) : null}
+      {folio.findings?.aiPolicy && ['FORBIDDEN', 'DISCLOSE'].includes(folio.findings.aiPolicy.rule) ? (
+        <p className="banner" data-testid="ai-policy">
+          {folio.findings.aiPolicy.rule === 'FORBIDDEN' ? 'The activity sheet restricts AI use' : 'The activity sheet asks you to declare AI use'}
+          {folio.findings.aiPolicy.quote ? `: "${folio.findings.aiPolicy.quote}"` : '.'}
+          {folio.findings.aiPolicy.rule === 'DISCLOSE' ? ' Add an honest note before you turn it in.' : ''}
+        </p>
+      ) : null}
       {folio.revision ? (
         <p className="banner" data-testid="revision-note">
           Changes you asked for: {folio.revision.notes}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { connectionText, costText, trainingText } from './model.ts';
 import type { CustomProvider, ProviderView, ProvidersView, Settings as SettingsShape } from './model.ts';
 
@@ -89,19 +89,9 @@ export function Settings({ view, theme, onTheme, onSave, onTest, onSaveKey }: Pr
         </p>
       </section>
 
-      <section className="panel" aria-labelledby="checking-heading">
-        <h2 id="checking-heading">Checking for new work</h2>
-        <label className="field">
-          <span>Check Google Classroom</span>
-          <select disabled defaultValue="30">
-            <option value="30">Every 30 minutes</option>
-          </select>
-        </label>
-        <label className="check">
-          <input type="checkbox" disabled /> My school and classes allow AI for coursework
-        </label>
-        <p className="muted small">Available once Google Classroom can be connected, in a later version. Until then, add assignments yourself.</p>
-      </section>
+      <AboutYou />
+
+      <WatchedFolders />
 
       <section className="panel" aria-labelledby="submit-heading">
         <h2 id="submit-heading">Turning work in</h2>
@@ -362,5 +352,183 @@ function OtherAi({ settings, onSave, onSaveKey }: { settings: SettingsShape; onS
         </button>
       </div>
     </form>
+  );
+}
+
+interface SourcesView {
+  settings: { checkEvery: '15m' | '30m' | '1h' | '1d'; folders: { path: string; includeExisting: boolean }[] };
+  scans: { root: string; finishedAt: string | null; found: number; queued: number; error: string | null }[];
+  checking: boolean;
+}
+
+const EVERY: [SourcesView['settings']['checkEvery'], string][] = [
+  ['15m', 'Every 15 minutes'],
+  ['30m', 'Every 30 minutes'],
+  ['1h', 'Every hour'],
+  ['1d', 'Once a day'],
+];
+
+function WatchedFolders() {
+  const [view, setView] = useState<SourcesView>();
+  const [includeExisting, setIncludeExisting] = useState(false);
+  const [error, setError] = useState<string>();
+  const load = () =>
+    window.academic
+      .sources()
+      .then((value) => setView(value as SourcesView))
+      .catch(() => setError('Could not reach the agent.'));
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => void load(), 3000);
+    return () => clearInterval(timer);
+  }, []);
+  const act = async (call: () => Promise<unknown>) => {
+    setError(undefined);
+    try {
+      await call();
+    } catch {
+      setError('That did not work. Check the folder still exists and try again.');
+    }
+    await load();
+  };
+  const scanFor = (root: string) => view?.scans.find((scan) => scan.root === root);
+  return (
+    <section className="panel" aria-labelledby="checking-heading" data-testid="watched-folders">
+      <h2 id="checking-heading">Checking for new work</h2>
+      <p className="muted small">
+        Point the agent at the folders where your class files land, for example one folder per course. Each folder with an activity sheet (PDF, Word or text) inside
+        becomes an assignment, and the agent starts on it by itself. It only reads these folders and never changes anything in them.
+      </p>
+      {view && view.settings.folders.length === 0 ? <p className="muted">No folders yet.</p> : null}
+      <ul className="folder-list">
+        {view?.settings.folders.map((folder, index) => {
+          const scan = scanFor(folder.path);
+          return (
+            <li key={folder.path} className="provider">
+              <div>
+                <strong>{folder.path}</strong>
+                <p className="muted small">
+                  {scan?.error === 'FOLDER_NOT_FOUND'
+                    ? 'This folder is missing. Reconnect the drive or remove it.'
+                    : scan?.finishedAt
+                      ? `Last checked ${new Date(scan.finishedAt).toLocaleString()}: ${scan.found} activity folder${scan.found === 1 ? '' : 's'}, ${scan.queued} new.`
+                      : 'Not checked yet.'}
+                  {folder.includeExisting ? '' : ' Work that was already there when you added it is left alone.'}
+                </p>
+              </div>
+              <div className="actions">
+                <button type="button" className="ghost" onClick={() => void act(() => window.academic.updateSources({ remove: index }))}>
+                  Remove
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="actions">
+        <button type="button" onClick={() => void act(() => window.academic.addFolder(includeExisting))}>
+          Add a folder…
+        </button>
+        <label className="check">
+          <input type="checkbox" checked={includeExisting} onChange={(event) => setIncludeExisting(event.target.checked)} /> Also do work that is already in it
+        </label>
+      </div>
+      <div className="actions">
+        <label className="field">
+          <span>Check</span>
+          <select
+            value={view?.settings.checkEvery ?? '30m'}
+            disabled={!view}
+            onChange={(event) => void act(() => window.academic.updateSources({ checkEvery: event.target.value }))}
+          >
+            {EVERY.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={() => void act(() => window.academic.checkNow())} disabled={!view || view.checking}>
+          {view?.checking ? 'Checking…' : 'Check now'}
+        </button>
+      </div>
+      <p className="muted small">The agent also checks when it starts and when your computer wakes up. A check that finds nothing new uses no AI.</p>
+      {error ? (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      ) : null}
+      <p className="muted small">Google Classroom can be connected in a later version.</p>
+    </section>
+  );
+}
+
+interface StudentView {
+  name: string;
+  studentId: string;
+  school: string;
+  writingRules: string;
+  aiAllowed: { confirmedAt: string | null; courses: Record<string, boolean> };
+}
+
+function AboutYou() {
+  const [form, setForm] = useState<StudentView>();
+  const [saved, setSaved] = useState<string>();
+  const latest = useRef(0);
+  useEffect(() => {
+    void window.academic.student().then((value) => setForm(value as StudentView));
+  }, []);
+  if (!form) return null;
+  const save = async (next: StudentView) => {
+    setForm(next);
+    // Only the newest save's answer is shown; an older reply must not undo a later change.
+    const mine = ++latest.current;
+    try {
+      const stored = (await window.academic.saveStudent({ ...next, aiAllowed: { confirmed: next.aiAllowed.confirmedAt !== null, courses: next.aiAllowed.courses } })) as StudentView;
+      // Keep what is being typed; only the engine-set confirmation date comes back from the save.
+      if (mine === latest.current) setForm((current) => current && { ...current, aiAllowed: stored.aiAllowed });
+      setSaved('Saved.');
+    } catch {
+      setSaved('Could not save. Check for unusual characters and try again.');
+    }
+  };
+  const field = (key: 'name' | 'studentId' | 'school', label: string) => (
+    <label className="field">
+      <span>{label}</span>
+      <input value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} onBlur={() => void save(form)} />
+    </label>
+  );
+  return (
+    <section className="panel" aria-labelledby="you-heading" data-testid="about-you">
+      <h2 id="you-heading">About you</h2>
+      <p className="muted small">Used only where an assignment asks for your name or a header block. Nothing here is ever taken from an activity sheet.</p>
+      {field('name', 'Your name')}
+      {field('studentId', 'Student number')}
+      {field('school', 'School')}
+      <label className="field">
+        <span>How you like your work written</span>
+        <textarea
+          rows={5}
+          value={form.writingRules}
+          placeholder={'For example: Never use em dashes. Write in first person, in plain language. One font for the whole document.'}
+          onChange={(event) => setForm({ ...form, writingRules: event.target.value })}
+          onBlur={() => void save(form)}
+        />
+      </label>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={form.aiAllowed.confirmedAt !== null}
+          onChange={(event) => void save({ ...form, aiAllowed: { ...form.aiAllowed, confirmedAt: event.target.checked ? new Date().toISOString() : null } })}
+        />{' '}
+        My school and classes allow AI for coursework
+      </label>
+      <p className="muted small">
+        {form.aiAllowed.confirmedAt
+          ? `Confirmed ${new Date(form.aiAllowed.confirmedAt).toLocaleDateString()}. Activity sheets that say otherwise will not pause your work. Untick this any time.`
+          : 'Not confirmed. When an activity sheet forbids AI, the agent leaves that work to you.'}
+      </p>
+      {saved ? <p role="status" className="muted small">{saved}</p> : null}
+    </section>
   );
 }

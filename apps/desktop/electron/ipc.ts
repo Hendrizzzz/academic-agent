@@ -18,6 +18,12 @@ export const CHANNELS = [
   'providers:saveKey',
   'assignment:add',
   'assignment:imports',
+  'sources:get',
+  'sources:addFolder',
+  'sources:update',
+  'sources:checkNow',
+  'student:get',
+  'student:save',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -84,6 +90,22 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
     }
     case 'assignment:imports':
       return { op: 'assignment.imports' };
+    case 'sources:get':
+      return { op: 'sources.get' };
+    case 'sources:checkNow':
+      return { op: 'sources.checkNow' };
+    case 'student:get':
+      return { op: 'student.get' };
+    // The engine validates every field; only the student's own settings screen sends this.
+    case 'student:save':
+      return { op: 'student.save', student: record(record(args).student) };
+    // Main picks the folder with the system dialog: the window never names a path.
+    case 'sources:addFolder':
+      return undefined;
+    // Schedule changes and removals name folders by position only; main merges them (see sourcesUpdate).
+    case 'sources:update':
+      sourcesUpdate(args);
+      return undefined;
     // Files are written to the profile inbox by main itself (see assignmentFiles), then imported.
     case 'assignment:add':
       assignmentFiles(args);
@@ -125,6 +147,20 @@ export function assignmentFiles(args: unknown) {
   return { title: optionalText(a.title, 200), course: optionalText(a.course, 200), due: optionalText(a.due, 40), files };
 }
 
+export function sourcesUpdate(args: unknown): { checkEvery?: string; remove?: number } {
+  const a = record(args);
+  const out: { checkEvery?: string; remove?: number } = {};
+  if (a.checkEvery !== undefined) {
+    if (!['15m', '30m', '1h', '1d'].includes(a.checkEvery as string)) throw new Error('INVALID_REQUEST');
+    out.checkEvery = a.checkEvery as string;
+  }
+  if (a.remove !== undefined) {
+    if (!Number.isSafeInteger(a.remove) || (a.remove as number) < 0 || (a.remove as number) > 20) throw new Error('INVALID_REQUEST');
+    out.remove = a.remove as number;
+  }
+  return out;
+}
+
 export interface AcademicApi {
   todayList(): Promise<unknown>;
   folioGet(workId: string): Promise<unknown>;
@@ -141,4 +177,10 @@ export interface AcademicApi {
   saveKey(key: string): Promise<unknown>;
   addAssignment(input: { title?: string; course?: string; due?: string; files: { name: string; bytes: Uint8Array }[] }): Promise<unknown>;
   imports(): Promise<unknown>;
+  sources(): Promise<unknown>;
+  addFolder(includeExisting: boolean): Promise<unknown>;
+  updateSources(change: { checkEvery?: string; remove?: number }): Promise<unknown>;
+  checkNow(): Promise<unknown>;
+  student(): Promise<unknown>;
+  saveStudent(student: unknown): Promise<unknown>;
 }

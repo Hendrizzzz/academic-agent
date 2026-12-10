@@ -161,6 +161,13 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
             | { title: string; course: string | null; due: string | null }
             | undefined) ?? null,
         revision: store.revisionNotes(workId) ?? null,
+        findings: (() => {
+          const row = store.db.prepare('SELECT plan FROM assignments WHERE revision_id=? AND profile_id=?').get(work.requirement_revision_id as string, store.profileId) as
+            | { plan: string | null }
+            | undefined;
+          const plan = row?.plan ? (JSON.parse(row.plan) as { aiPolicy?: unknown; plantedInstructions?: unknown }) : {};
+          return { aiPolicy: plan.aiPolicy ?? null, plantedInstructions: plan.plantedInstructions ?? [] };
+        })(),
         artifact: artifact
           ? {
               artifactId: artifact.id,
