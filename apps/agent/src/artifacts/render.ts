@@ -33,7 +33,7 @@ function systemRoot(): string {
 
 function registryInstallPath(): string | undefined {
   const reg = join(systemRoot(), 'System32', 'reg.exe');
-  for (const key of ['HKLM\SOFTWARE\LibreOffice\UNO\InstallPath', 'HKLM\SOFTWARE\WOW6432Node\LibreOffice\UNO\InstallPath']) {
+  for (const key of [String.raw`HKLM\SOFTWARE\LibreOffice\UNO\InstallPath`, String.raw`HKLM\SOFTWARE\WOW6432Node\LibreOffice\UNO\InstallPath`]) {
     const result = spawnSync(reg, ['query', key, '/ve'], { encoding: 'utf8', windowsHide: true, timeout: 10000 });
     const match = result.status === 0 ? /REG_SZ\s+(.+)\s*$/m.exec(result.stdout) : null;
     if (match) return join(match[1].trim(), 'soffice.exe');
@@ -190,7 +190,32 @@ export async function renderDocxToPdf(input: {
   return slot(async () => {
     const started = Date.now();
     try {
-      await new Promise<void>((resolve, reject) => {
+      // LibreOffice may set up a fresh settings folder, exit (code 81 asks for a restart) and convert
+      // nothing; one more run with the same folder then converts. Timeouts are never retried.
+      for (let launch = 1; ; launch++) {
+        try {
+          await convertOnce();
+          break;
+        } catch (error) {
+          if (launch >= 2 || (error as Error).message !== 'RENDER_FAILED') throw error;
+        }
+      }
+      const produced = readdirSync(out).filter((name) => name.toLowerCase().endsWith('.pdf'));
+      if (produced.length !== 1 || statSync(join(out, produced[0])).size === 0) throw new Error('RENDER_NO_OUTPUT');
+      const pdf = readFileSync(join(out, produced[0]));
+      return Object.freeze({
+        pdf,
+        pdfHash: createHash('sha256').update(pdf).digest('hex'),
+        renderer,
+        profileUrl,
+        runDirectory: run,
+        durationMs: Date.now() - started,
+      });
+    } finally {
+      removeTree(profile);
+    }
+    function convertOnce() {
+      return new Promise<void>((resolve, reject) => {
         const child = spawn(renderer.path, renderArguments(profileUrl, out, source), {
           stdio: 'ignore',
           windowsHide: true,
@@ -218,19 +243,6 @@ export async function renderDocxToPdf(input: {
           finish(new Error('RENDER_TIMEOUT'));
         }, timeoutMs);
       });
-      const produced = readdirSync(out).filter((name) => name.toLowerCase().endsWith('.pdf'));
-      if (produced.length !== 1 || statSync(join(out, produced[0])).size === 0) throw new Error('RENDER_NO_OUTPUT');
-      const pdf = readFileSync(join(out, produced[0]));
-      return Object.freeze({
-        pdf,
-        pdfHash: createHash('sha256').update(pdf).digest('hex'),
-        renderer,
-        profileUrl,
-        runDirectory: run,
-        durationMs: Date.now() - started,
-      });
-    } finally {
-      removeTree(profile);
     }
-  }, input.queueTimeoutMs ?? 10 * 60 * 1000, input.slotDirectory ?? join(tmpdir(), 'academic-agent-render-slots'));
+  },input.queueTimeoutMs ?? 10 * 60 * 1000, input.slotDirectory ?? join(tmpdir(), 'academic-agent-render-slots'));
 }

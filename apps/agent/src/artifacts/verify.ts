@@ -196,7 +196,8 @@ export function verifyArtifact(request: VerifyRequest): VerificationReport {
             : check(`citation:${id}`, 'UNKNOWN', `reference "${reference.title}" was inaccessible, not verified`),
       );
     }
-    if (document.citationIds.length === 0)
+    // Missing citations matter only when the checklist asks for references.
+    if (document.citationIds.length === 0 && frozen.criteria.some((criterion) => criterion.check === 'REFERENCES'))
       citations.push(check('citations-present', 'FAIL', 'no citation is bound to a supplied reference'));
   }
 

@@ -101,10 +101,12 @@ async function open(deps: JobDeps, adapter: ProviderAdapter, workId: string, ass
 }
 
 async function plan(deps: JobDeps, session: ProviderSession, assignment: AssignmentRow): Promise<AssignmentRow> {
-  const documents = readPacket(session.packet, session.source).map((document) => {
-    const meta = session.packet.documents.find((entry) => entry.id === document.id)!;
-    return { id: document.id, role: meta.role, title: meta.title, text: document.extracted.toString('utf8') };
-  });
+  // The engine's own starter checklist is not assignment material: shown to the planner, it gets
+  // copied into the plan as a vague item no reviewer can ever confirm.
+  const documents = readPacket(session.packet, session.source)
+    .map((document) => ({ document, meta: session.packet.documents.find((entry) => entry.id === document.id)! }))
+    .filter(({ meta }) => meta.locator !== 'engine:plan')
+    .map(({ document, meta }) => ({ id: document.id, role: meta.role, title: meta.title, text: document.extracted.toString('utf8') }));
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
     const prompt =

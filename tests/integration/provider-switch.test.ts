@@ -31,6 +31,8 @@ test('engine-runs-queued-work', async () => {
     assert.deepEqual(plan.outline.map((s) => s.title), sections.map((s) => s.title));
     // One planning call, one call per section, one review.
     assert.equal(only.calls.length, 1 + sections.length + 1);
+    // The engine's starter checklist is never shown to the planner (the first real run copied it).
+    assert.ok(!String(only.calls[0]).includes('Meet every requirement stated in the assignment documents'));
     assert.equal(p.store.getWork(p.workId)!.state, 'DRAFT_INCOMPLETE');
     assert.equal(nextRunnable(p.store), undefined);
   } finally {
