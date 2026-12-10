@@ -50,7 +50,7 @@ Work from the top and take the first task that is not blocked.
 | Order | Task | State |
 |---|---|---|
 | 1 | Find and fix the failing keyboard test. No separate brief; see "Known failures" above | Ready |
-| 2 | [P-01: Swappable AI providers](implementation/tasks/P-01-ai-providers.md) | Ready: start now and do all six steps. Only changes to the default provider and cost rules wait for decision 1 |
+| 2 | [P-01: Use any AI model](implementation/tasks/P-01-ai-providers.md) | Ready: start now and do every step. Only changes to the default provider and cost rules wait for decision 1 |
 | 3 | [U-01: Convenient, redesigned app](implementation/tasks/U-01-app-experience.md) | Ready; connect the provider screen after P-01 |
 | 4 | [M1-07: First real AI run](implementation/tasks/M1-07.md) | Blocked: needs a connected provider |
 | 5 | Independent review of M1-02 to M1-07 ([prompt 1](implementation/reviews/M1-02-03-codex-review-prompt.md), [prompt 2](implementation/reviews/M1-04-07-codex-review-prompt.md)) | Ready; use a different model family from the author |

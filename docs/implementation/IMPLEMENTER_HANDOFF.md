@@ -69,9 +69,27 @@ One lead owns the plan, commits, merges and BUILD_STATUS. Use a helper only when
 
 ## When something blocks you
 
-Solve ordinary engineering problems yourself. Use the [blocker protocol](BLOCKER_PROTOCOL.md) when a central assumption
-fails, or when the fix would change security, cost, architecture or acceptance criteria. Record the blocker, then
-continue with independent work.
+Expect conflicts and hard problems. **Take them on directly:** reproduce the problem, find the cause, fix it and add a test that would
+catch it again. Never hide a problem by weakening a test, faking a result, removing a requirement or marking unfinished work as done.
+
+**Escalate** when:
+
+- a central assumption fails, or two requirements conflict;
+- the fix would change security, cost, architecture or acceptance criteria;
+- it needs an account, a permission or an owner decision; or
+- focused investigation is no longer making progress.
+
+**How to escalate:**
+
+1. Save and commit your working state, and stop only the affected work.
+2. Record the problem in `docs/implementation/blockers/<task-id>-<short-name>.md`, following the [blocker protocol](BLOCKER_PROTOCOL.md):
+   what happened, how to reproduce it, what you tried, the options and your recommendation.
+3. Add it to BUILD_STATUS under "Decisions and access needed".
+4. Tell the person running the project in plain language, and ask **one clear question** with your recommended answer. If it changes a
+   locked specification, the question is for the owner.
+5. Continue with unaffected work. Close the blocker only after the solution has been tested.
+
+Helpers report problems to the lead. The lead investigates and decides whether to escalate.
 
 Two owner decisions remain in force:
 

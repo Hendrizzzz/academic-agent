@@ -32,7 +32,7 @@ submission, or allow automatic submission to specific destinations.
 | Tests and developer tools | Node test runner, Playwright | `tests`, `tools` |
 
 The engine runs separately, so work continues when the window is closed. The only AI worker today is OpenCode. Support
-for Claude, Gemini and ChatGPT is [planned as P-01](docs/implementation/tasks/P-01-ai-providers.md).
+for any AI model, including Claude, Gemini and ChatGPT, is [planned as P-01](docs/implementation/tasks/P-01-ai-providers.md).
 
 ## Documentation
 

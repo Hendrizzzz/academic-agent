@@ -7,7 +7,7 @@
 
 The locked specifications prefer ChatGPT web chat and require OpenCode's free models to complete all work. The owner no
 longer uses OpenCode, finds ChatGPT web chat unhelpful, prefers Gemini for now, and wants each student to choose freely: one
-provider, or any mix.
+provider, or any mix. The owner later clarified that this means any model; the named providers are only the main ones.
 
 ## Files and sections
 
@@ -21,7 +21,7 @@ provider, or any mix.
 **1. `docs/DECISIONS.md`, section 1.** Replace the rows "Preferred ChatGPT web workforce", "OpenCode free models fully
 functional from first slice" and "Codex optional additional worker" with:
 
-> | **Student-selected AI providers** | The student chooses which supported providers to use and in what order: Claude, Gemini, ChatGPT through Codex, OpenCode, or any combination. One provider must be enough for complete work. See section 7 |
+> | **Student-selected AI providers** | The student can use any AI model they have access to, alone or combined, in the order they choose. Claude, Gemini, ChatGPT through Codex and OpenCode have ready-made support; other hosted and local models connect through a general option. One provider must be enough for complete work. See section 7 |
 
 **2. `docs/DECISIONS.md`, new section 7:**
 
@@ -29,7 +29,9 @@ functional from first slice" and "Codex optional additional worker" with:
 >
 > This section overrides conflicting provider preferences in this document, AGENTS.md, the PRD, SDD and TDD.
 >
-> - **No provider is required.** Any supported provider can do complete work alone. Students can change providers in the app
+> - **Any model.** Claude, Gemini, ChatGPT through Codex and OpenCode are the main providers, not the limit. Other hosted services and
+>   models on the student's own computer connect through a general option, under the same cost, data and safety rules.
+> - **No provider is required.** Any connected provider that is capable enough can do complete work alone. Students can change providers in the app
 >   without losing progress.
 > - **Suggested default:** Gemini, when it is available and permitted. The student's choice always takes priority.
 > - **Supported access only.** Use official interfaces and the provider's own sign-in. Do not automate consumer chat websites
@@ -41,8 +43,8 @@ functional from first slice" and "Codex optional additional worker" with:
 
 **3. `AGENTS.md`.** Replace the "Default routing" item with:
 
-> - **Students choose their AI providers.** Support Claude, Gemini, ChatGPT through Codex, and OpenCode behind one interface, alone or
->   combined. Follow DECISIONS section 7. No silent paid calls.
+> - **Students choose their AI providers.** Support any model behind one interface, alone or combined. Claude, Gemini, ChatGPT through Codex and
+>   OpenCode are the main ones. Follow DECISIONS section 7. No silent paid calls.
 
 In "First meaningful implementation milestone", replace "an **actual current free OpenCode model**" with "a **real model from any
 enabled provider**".

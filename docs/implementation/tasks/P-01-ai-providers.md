@@ -1,11 +1,12 @@
 # P-01: Swappable AI providers
 
-**State:** Ready. **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All six steps can be built and tested now.
+**State:** Ready. **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All steps can be built and tested now.
 
 ## Goal
 
-A student can use the AI they already have: only Claude, only Gemini, a mix such as Claude and ChatGPT, or OpenCode.
-Switching takes a few clicks and no code or file editing. Adding a provider later means adding one adapter.
+A student can use **any AI model they have access to**, alone or in any combination. Claude, Gemini, ChatGPT and OpenCode are the
+main ones and get ready-made support. They are not the limit: other hosted services and models running on the student's own computer
+must also work. Switching takes a few clicks and no code or file editing.
 
 The owner prefers **Gemini as the first choice for now** and no longer wants ChatGPT web chat as the preferred route.
 Those defaults change locked specifications, so they wait for the
@@ -33,15 +34,43 @@ Paths are relative to `apps/agent/src`.
 4. **Add adapters** for Gemini, Claude, and ChatGPT through Codex. Check each provider's current official documentation
    for supported non-interactive use, sign-in, usage limits, data terms and whether a third-party app may use it this way.
    Record the source and date. If a route is not permitted or supported, show it as unavailable with the reason.
-5. **Save the student's choices:** which providers are on, their order, and an optional provider for each role (writing and
+5. **Support any other model** through an "Other AI" option in settings. Cover two general connection types: a service with an
+   OpenAI-compatible address, including local model servers, and a command-line AI tool. Test the connection before use, and apply
+   the same cost, data and safety checks as for the main providers.
+6. **Save the student's choices:** which providers are on, their order, and an optional provider for each role (writing and
    checking). One provider must be enough for everything.
-6. **Run jobs from the engine.** Pick up queued work, use the first eligible provider, and save progress. If a provider fails
+7. **Run jobs from the engine.** Pick up queued work, use the first eligible provider, and save progress. If a provider fails
    or reaches a limit, try the next enabled one. If none is left, wait and say why.
+
+## Hard parts to solve and test
+
+These are the likely failure points. Do not skip one, hide it or leave it for later without saying so. Solve each one and prove it with a
+test, or escalate it as described below.
+
+| Hard part | Required result |
+|---|---|
+| Models format answers differently | Invalid output is rejected and retried with a clear correction; it never reaches the document |
+| Small models have short context limits | Work is split or the model is refused with a reason; instructions and rubric are never silently cut |
+| A model is too weak for the task | Failed checks lead to the next enabled provider or an honest incomplete draft, never a false "ready" |
+| A provider stops halfway: limit, sign-out, crash or timeout | Finished sections are kept, and another provider continues from there |
+| Two providers contribute to one document | The result has consistent headings, citations and style, with no repeated sections |
+| A cancelled or replaced job replies late | The late reply is ignored and no process is left running |
+| A tool updates and changes its commands or output | The app detects the mismatch and reports it instead of guessing |
+| Cost or data terms are unknown | The provider is blocked for real coursework, with the reason shown |
+| A custom address or command is unsafe | Only the student can set it in settings. Assignment text and AI output can never change it, and a command never runs through a shell |
+| Assignment text contains hidden instructions | They are treated as content and cannot change providers, tools or permissions |
+
+## When to escalate
+
+First investigate: reproduce the problem, check current official documentation and try a focused fix. Then escalate if a provider's terms or
+interface prevent the required result, two requirements conflict, a fix would weaken a safety rule, or progress has stopped. Follow
+[escalation](../IMPLEMENTER_HANDOFF.md#when-something-blocks-you). One blocked provider does not stop work on the others.
 
 ## Rules
 
 - Treat AI output as untrusted. Workers get no file, shell, web or plugin access unless a task explicitly needs it.
-- Use the provider's own sign-in. Never read, copy or store its tokens.
+- For tools with their own sign-in, use that sign-in. Never read or copy its tokens. If a service needs an API key, the student enters it
+  in the app, and it is stored encrypted with the existing Windows key protection, never in a file or log.
 - Prevent accidental billing. For example, an API key in the environment can make a subscription tool charge per use, so
   remove such variables from the worker's environment.
 - Never switch to a provider the student has not turned on, or to a paid route.
@@ -51,6 +80,9 @@ Paths are relative to `apps/agent/src`.
 
 - `tests/unit/providers.test.ts` passes, including `single-provider-covers-all-roles`, `disabled-provider-never-called`,
   `unknown-cost-blocked`, `fallback-follows-user-order` and `billing-variables-removed`.
+- `tests/integration/provider-contract.test.ts` runs the same set of checks against every adapter, including both "Other AI" types.
+- Every row under "Hard parts" has a named passing test, or a recorded escalation. The task note lists which. A row with an open
+  escalation means the task is not complete.
 - `tests/integration/provider-switch.test.ts` passes, including `switch-keeps-completed-sections`,
   `no-provider-waits-with-reason`, `engine-runs-queued-work` and `stored-credential-shows-connected`.
 - The existing unit and integration suites still pass.

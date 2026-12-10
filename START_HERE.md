@@ -9,7 +9,7 @@ Academic Agent is a Windows desktop app that completes schoolwork on its own. It
 Classroom, plans and prepares them as real editable files, checks them against the rubric, and keeps working
 across restarts. Nothing is submitted to a school unless the student turns that on.
 
-**Finished means:** a student installs the app, picks an AI provider they already use, connects Classroom, and
+**Finished means:** a student installs the app, picks any AI model they already use, connects Classroom, and
 receives checked, editable work without prompting for each task. The full release criteria are in
 [MASTER_PLAN.md](docs/implementation/MASTER_PLAN.md#first-coherent-release-acceptance).
 
@@ -57,10 +57,12 @@ Details: [IMPLEMENTER_HANDOFF.md](docs/implementation/IMPLEMENTER_HANDOFF.md#wor
 | A live AI run | Which provider to use, and confirmation that they have signed in themselves |
 | Any account, payment, sign-in or consent screen | The user to do it; never do it for them |
 | Classroom access or a school write | Explicit permission and a test course |
+| A conflict or hard problem you investigated but cannot safely resolve | One clear decision, with your recommended answer |
 | A change to a locked specification | Owner approval, through a [change request](docs/implementation/spec-change-requests/README.md) |
 
 Ask once, record it in BUILD_STATUS, and continue with any task that does not depend on the answer. Ordinary
-engineering and design choices are yours.
+engineering and design choices are yours. Solve and test hard problems instead of working around them; see
+[when something blocks you](docs/implementation/IMPLEMENTER_HANDOFF.md#when-something-blocks-you).
 
 ## Who decides
 

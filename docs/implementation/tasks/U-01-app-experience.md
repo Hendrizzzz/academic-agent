@@ -22,7 +22,7 @@ technical knowledge. The app should look calm, modern and finished.
 
 ## Screens
 
-1. **First run:** choose an AI provider, see whether it is ready, then add an assignment. Every step can be skipped.
+1. **First run:** choose a main AI provider or "Other AI", see whether it is ready, then add an assignment. Every step can be skipped.
 2. **Today:** what needs the student, what is ready and what is in progress, with upcoming deadlines always visible.
 3. **Folio:** the document preview as the main focus, with Open file, Request changes and Pause close by.
 4. **Upcoming:** the next seven days, including work with no known date.
@@ -46,5 +46,5 @@ technical knowledge. The app should look calm, modern and finished.
 - Screenshots of every screen, in both themes and with sample data only, are reviewed for clipping and contrast.
 - The user running the project has seen the screenshots. Continue other work while waiting, and apply their feedback.
 
-Build the layout, Today and Folio first. Connect the provider settings after P-01 steps 2 to 5 and the import flow after
-P-01 step 6.
+Build the layout, Today and Folio first. Connect the provider settings after P-01 steps 2 to 6 and the import flow after
+P-01 step 7.
