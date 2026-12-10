@@ -76,7 +76,7 @@ export function modelAccess(profileRoot: string) {
       for (const name of readdirSync(directory)) {
         if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
         try {
-          if ((JSON.parse(readFileSync(join(directory, name), 'utf8')) as Row).provider === 'opencode') references++;
+          if ((JSON.parse(readFileSync(join(directory, name), 'utf8')) as Row).providerId === 'opencode') references++;
         } catch {
           // an unreadable reference is not a connection
         }
@@ -108,9 +108,11 @@ function command(store: Store, request: Row, run: (workId: string) => unknown) {
 
 export function handleQuery(store: Store, profileRoot: string, request: Row): unknown {
   switch (request.op) {
-    case 'today.list':
+    case 'today.list': {
+      const assignment = store.db.prepare('SELECT title, course, due FROM assignments WHERE revision_id=? AND profile_id=?');
       return {
         items: store.todayRows().map((row) => ({
+          assignment: (assignment.get(row.requirement_revision_id, store.profileId) as { title: string; course: string | null; due: string | null } | undefined) ?? null,
           workId: row.id,
           projectId: row.project_id,
           requirementRevisionId: row.requirement_revision_id,
@@ -125,6 +127,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
             : null,
         })),
       };
+    }
     case 'folio.get': {
       const workId = id(request.workId);
       const work = store.getWork(workId) as unknown as (Row & { record_version?: number }) | undefined;

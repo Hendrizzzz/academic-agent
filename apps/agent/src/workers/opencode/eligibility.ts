@@ -195,7 +195,7 @@ function waiting(reason: string): RouteBlocked {
   return { status: 'WAITING_MODEL', reason };
 }
 
-function requestBinding(value: unknown) {
+export function requestBinding(value: unknown) {
   if (!value || typeof value !== 'object') throw new Error('MATERIAL_NOT_AUTHORIZED');
   const request = value as RouteRequest;
   const documentScope = copyDocumentScope(request.documentScope);

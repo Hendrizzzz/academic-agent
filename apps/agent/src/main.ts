@@ -7,6 +7,8 @@ import { profileLocation, secureProfile, privacyFailureReason } from './transpor
 import { renameWithRetry } from './store/files.ts';
 import { listenPipe } from './transport/pipe-server.ts';
 import { handleQuery } from './transport/queries.ts';
+import { startEngineService } from './engine/service.ts';
+import type { EngineService } from './engine/service.ts';
 import type { EndpointRecord } from './transport/handshake.ts';
 import type { AttemptFence } from '../../../packages/contracts/src/index.ts';
 
@@ -20,7 +22,7 @@ function fence(value: unknown): AttemptFence {
   for (const key of ['attemptSeq', 'ownershipEpoch']) if (!Number.isSafeInteger(f[key]) || Number(f[key]) < 0) throw new Error('INVALID_REQUEST');
   return { workId: string(f.workId), attemptId: string(f.attemptId), requirementRevisionId: string(f.requirementRevisionId), attemptSeq: Number(f.attemptSeq), ownershipEpoch: Number(f.ownershipEpoch) };
 }
-function dispatch(store: Store, profileRoot: string, value: unknown) {
+function dispatch(store: Store, profileRoot: string, service: EngineService, value: unknown) {
   let id = '';
   try {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_REQUEST');
@@ -37,16 +39,25 @@ function dispatch(store: Store, profileRoot: string, value: unknown) {
         if (!r.payload || typeof r.payload !== 'object' || Array.isArray(r.payload)) throw new Error('INVALID_REQUEST');
         result = { id: store.checkpoint(fence(r.fence), r.payload) }; break;
       case 'checkpoint.get': result = store.getCheckpoint(string(r.checkpointId)) ?? null; break;
+      case 'providers.list': result = service.providers(); break;
+      case 'providers.test': result = service.test(r.providerId); break;
+      case 'settings.save': result = service.saveSettings(r.settings); break;
+      case 'providers.saveKey': result = service.saveKey(r.key); break;
+      case 'assignment.import': result = service.importInbox(r as { inboxId: unknown }); break;
+      case 'assignment.imports': result = service.imports(); break;
+      case 'engine.activity': result = service.activity(); break;
       default: {
         const answer = handleQuery(store, profileRoot, r);
         if (answer === undefined) throw new Error('INVALID_REQUEST');
+        // A student command (resume, revise) may make work runnable: look again now.
+        if (typeof r.op === 'string' && r.op.startsWith('work.')) service.wake();
         result = answer;
       }
     }
     return { id, ok: true, result };
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
-    return { id, ok: false, error: ['INVALID_REQUEST', 'STALE_ATTEMPT', 'ACTIVE_ATTEMPT', 'INVALID_TRANSITION', 'NOT_FOUND', 'REVISION_SCOPE', 'STALE_COMMAND', 'PREVIEW_UNAVAILABLE'].includes(code) ? code : 'STORE_OPERATION_FAILED' };
+    return { id, ok: false, error: ['INVALID_REQUEST', 'STALE_ATTEMPT', 'ACTIVE_ATTEMPT', 'INVALID_TRANSITION', 'NOT_FOUND', 'REVISION_SCOPE', 'STALE_COMMAND', 'PREVIEW_UNAVAILABLE', 'INVALID_SETTINGS'].includes(code) ? code : 'STORE_OPERATION_FAILED' };
   }
 }
 
@@ -59,6 +70,7 @@ async function main() {
   if (profileRoot === installRoot || profileRoot.startsWith(installRoot + '\\') || installRoot.startsWith(profileRoot + '\\')) throw new Error('PROFILE_OVERLAPS_INSTALLATION');
   const pipe = await listenPipe(location.endpoint); // Own singleton before token or DB access.
   let store: Store | undefined;
+  let service: EngineService | undefined;
   try {
     secureProfile(location.root);
     // Fail closed on links in private state, including inherited preexisting state.
@@ -78,9 +90,12 @@ async function main() {
     writeFileSync(temporary, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
     const fd = openSync(temporary, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
     renameWithRetry(temporary, join(location.root, 'endpoint.json'));
+    // Background work starts only once this engine owns the profile and its endpoint.
+    service = startEngineService(store, location.root);
     let stopping = false;
     const stop = async (reason = 'ENGINE_STOP') => {
       if (stopping) return; stopping = true;
+      await service!.stop().catch(() => undefined);
       try { store!.fenceInterrupted(reason); process.exitCode = 0; }
       catch { process.exitCode = 1; }
       finally { store!.close(); await pipe.close(); }
@@ -90,13 +105,13 @@ async function main() {
       if (r.op === 'engine.stop' && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= 256) {
         setImmediate(() => { void stop(); }); return { id: r.id, ok: true, result: { stopping: true } };
       }
-      const response = dispatch(store!, location.root, request);
+      const response = dispatch(store!, location.root, service!, request);
       if (store!.closed) setImmediate(() => { void stop('STORE_UNAVAILABLE'); });
       return response;
     }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });
     process.on('SIGINT', () => { void stop(); }); process.on('SIGTERM', () => { void stop(); });
     console.log(JSON.stringify({ event: 'ready', profileId: location.profileId, launchId: record.launchId }));
-  } catch (error) { store?.close(); await pipe.close(); throw error; }
+  } catch (error) { await service?.stop().catch(() => undefined); store?.close(); await pipe.close(); throw error; }
 }
 main().catch(error => {
   const code = (error as NodeJS.ErrnoException).code ?? (error instanceof Error ? error.message : 'ENGINE_START_FAILED');

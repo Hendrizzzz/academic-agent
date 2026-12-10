@@ -4,6 +4,7 @@ import type {
   RouteEvidence,
   RouteRequest,
 } from '../workers/opencode/eligibility.ts';
+import type { ProviderRouteRequest, RouteHandle } from '../providers/types.ts';
 
 export interface SnapshotFile {
   path: string;
@@ -79,5 +80,6 @@ export interface PacketBrokerDependencies {
         evidence: RouteEvidence;
         request: RouteRequest;
       }
+    | { route: RouteHandle; request: ProviderRouteRequest }
     | undefined;
 }

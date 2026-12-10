@@ -17,7 +17,14 @@ export interface PromptInput {
   labels: ReadonlyMap<string, { role: string; title: string }>;
   completedContent: string;
   completedReferences: ReferencesDocument;
+  correction?: string;
 }
+
+// Plain explanations for a retry. The code itself comes from the engine's own validators, never from
+// model output, so nothing the model wrote is echoed back as an instruction.
+const CORRECTIONS: Record<string, string> = {
+  WORKER_OUTPUT_INVALID: `Your previous answer did not follow the output format: it must start with the exact heading line, then the section, then a line with only ${'---REFERENCES---'} and a JSON array.`,
+};
 
 export function buildSectionPrompt(input: PromptInput): string {
   const documents = input.documents
@@ -43,6 +50,9 @@ export function buildSectionPrompt(input: PromptInput): string {
     'Markdown rules (anything else is rejected): paragraphs; "-" bullet lists or "1." numbered lists; pipe tables with a header, a --- separator row and at least one body row with no empty cells; cite a source inline as [@id] using the short-key from your JSON. No bold, italics, links, URLs, images, HTML, code, quotes or footnotes.',
     'Substantive requirements, word counts and the rubric are in the documents; satisfy this section\'s part of them with evidence from the sources and do not invent facts, quotations or sources.',
     '',
+    input.correction
+      ? `CORRECTION: your previous answer for this section was rejected (${input.correction}). ${CORRECTIONS[input.correction] ?? 'It broke one of the Markdown rules or cited a source that is not in the documents.'} Answer again following every rule exactly.`
+      : '',
     input.completedContent ? `Sections already accepted (do not repeat them; stay consistent):\n${input.completedContent}` : 'No sections have been accepted yet.',
     known ? `Reference keys already in use (reuse them for the same source):\n${known}` : '',
     '',
@@ -99,6 +109,9 @@ export function createSectionWorker(options: {
   prompt: (text: string, signal: AbortSignal) => Promise<string>;
 }): SectionWorker {
   const labels = new Map(options.packet.documents.map((document) => [document.id, { role: String(document.role), title: document.title }]));
+  const sources = new Map(
+    options.packet.documents.filter((document) => document.role === 'REFERENCE').map((document) => [document.id, { locator: document.locator, title: document.title }]),
+  );
   return {
     async generateSection(request: SectionRequest) {
       const text = buildSectionPrompt({
@@ -108,9 +121,22 @@ export function createSectionWorker(options: {
         labels,
         completedContent: request.completedContent,
         completedReferences: request.completedReferences,
+        ...(request.correction ? { correction: request.correction } : {}),
       });
       const output = await options.prompt(text, request.signal);
-      return parseSectionOutput(output, request.title, request.completedReferences);
+      const parsed = parseSectionOutput(output, request.title, request.completedReferences);
+      // The model cannot know a source's exact recorded title and locator: the engine supplies both
+      // from its own packet record. An unknown packet id still fails validation.
+      return {
+        markdown: parsed.markdown,
+        references: {
+          schemaVersion: 1,
+          references: parsed.references.references.map((reference) => {
+            const supplied = sources.get(reference.packetReferenceId);
+            return supplied === undefined ? reference : { ...reference, ...supplied };
+          }),
+        },
+      };
     },
   };
 }

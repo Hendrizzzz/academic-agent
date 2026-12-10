@@ -112,6 +112,10 @@ export class Store extends StoreConnection {
     return this.attempts.release(fence, state, reason, nextAction);
   }
 
+  wait(workId: string, reason: string, nextAction: string) {
+    return this.attempts.wait(workId, reason, nextAction);
+  }
+
   park(fence: AttemptFence, reason: string, nextAction: string) {
     return this.attempts.park(fence, reason, nextAction);
   }

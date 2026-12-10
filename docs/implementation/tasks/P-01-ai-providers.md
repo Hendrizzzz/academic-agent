@@ -1,6 +1,6 @@
 # P-01: Swappable AI providers
 
-**State:** Ready. **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All steps can be built and tested now.
+**State:** Done (engine side; the screens are U-01). **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All steps can be built and tested now.
 
 ## Goal
 
@@ -89,3 +89,72 @@ interface prevent the required result, two requirements conflict, a fix would we
 - A short guide explains how to add a provider.
 
 Use simulated provider programs in these tests. A real run belongs to [M1-07](M1-07.md) and needs the user to sign in.
+
+## Result (2026-12-11)
+
+Built on branch `feat/p01-ai-providers`. Paths are relative to `apps/agent/src`.
+
+- **Shared code moved** out of `workers/opencode`: `workers/runner.ts`, `workers/section-worker.ts`, `workers/process-tree.ts`.
+- **One interface** (`providers/adapters.ts`, `ProviderAdapter`): refresh status, current status, send a prompt with a cancel signal.
+  Status covers installed or not, signed in or not, limit reached, tool version, cost kind, data terms and context size.
+- **Route check generalized** (`providers/route.ts`). OpenCode keeps its own stricter gate (`workers/opencode/eligibility.ts`); every other
+  provider goes through the neutral gate. Both are checked again before every document read and every prompt.
+- **Adapters:** OpenCode (`providers/opencode.ts`, wraps the existing private server, free-route gate and `promptOnRoute`), Gemini CLI,
+  Claude Code and Codex (`COMMAND_PRESETS`), "Other AI" command-line tool, and "Other AI" OpenAI-compatible address (hosted or local).
+- **Settings** (`providers/settings.ts`, table `settings`): enabled providers in order, optional writer and checker, pay-per-use opt-in with
+  a spending limit per provider, and custom "Other AI" entries. Nothing is enabled by default. API keys are sealed with Windows DPAPI.
+- **Jobs run from the engine** (`engine/service.ts`, `engine/jobs.ts`): the engine picks up queued work every 2 seconds, plans it,
+  writes it section by section, checks it and publishes it, switching providers when one stops. Pausing or cancelling stops the AI.
+- **New engine messages:** `providers.list`, `providers.test`, `settings.save`, `providers.saveKey`, `assignment.import`,
+  `assignment.imports`, `engine.activity`. `today.list` now carries the assignment title, course and due date. Slow work runs in the
+  background and the app polls, because the channel closes a connection after 5 silent seconds.
+- **Bug fixed:** `modelAccess` now reads `providerId`.
+- **Staging** (`tools/runtime/stage-engine.mjs`) now ships the whole engine source, the contract schemas and only the production
+  libraries the engine imports (docx, pdfjs-dist, @napi-rs/canvas and their dependencies).
+
+### Sources checked 2026-12-11
+
+| Provider | Non-interactive use | Sign-in and billing | Data terms |
+|---|---|---|---|
+| Claude Code | `claude -p --output-format json`, prompt on standard input ([CLI reference](https://code.claude.com/docs/en/cli-reference)) | Own sign-in. `ANTHROPIC_API_KEY` switches to pay-per-use, so it is removed | [Consumer terms](https://www.anthropic.com/news/updates-to-our-consumer-terms): training only if the user opts in |
+| Codex | `codex exec --sandbox read-only -` ([non-interactive](https://developers.openai.com/codex/noninteractive)) | Own ChatGPT sign-in. `CODEX_API_KEY`/`OPENAI_API_KEY` switch billing, so they are removed | [Data controls](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt): may train unless turned off |
+| Gemini CLI | `gemini -p ... --output-format json`, answer in `response` ([headless](https://geminicli.com/docs/cli/headless/)) | Own Google sign-in. `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `GOOGLE_CLOUD_PROJECT` switch billing and are removed | [Terms and privacy](https://geminicli.com/docs/resources/tos-privacy/): personal accounts may be used for training |
+| Local model servers (for example Ollama) | OpenAI-compatible `/v1/models` and `/v1/chat/completions` ([Ollama](https://docs.ollama.com/api/openai-compatibility)) | None | Runs on this computer |
+
+**Honest limits.** Gemini CLI is not installed on the development computer, and since 2026-06-18 Google moves free and Google One
+accounts to Antigravity CLI, so Gemini CLI sign-in may need a paid plan; the app says so. OpenCode needs the app's own pinned
+OpenCode 2.1.4 runtime, which is packaged in M4; until then a developer points `ACADEMIC_AGENT_OPENCODE_EXE` at it, and otherwise
+OpenCode shows as unavailable with the reason. No live AI run was made (that is M1-07).
+
+### Hard parts and their tests
+
+| Hard part | Test |
+|---|---|
+| Models format answers differently | `invalid-answer-is-retried-with-correction`, `output-parsing-is-strict-and-accumulates-references` |
+| Small models have short context limits | `context-too-small-refused-not-cut` (refused with a reason; nothing is cut) |
+| A model is too weak | `weak-provider-hands-over-or-waits-never-ready` |
+| A provider stops halfway | `switch-keeps-completed-sections`, `spending-limit-hands-over-mid-document` |
+| Two providers contribute to one document | `switch-keeps-completed-sections` (each section once, in order, headings unique) |
+| A cancelled job replies late | `cancelled-job-late-reply-ignored`, `cancel-stops-the-tool`. This test found a real bug (a late reply was saved) and it is fixed in `workers/runner.ts` |
+| A tool updates and changes its output | `gemini/claude/codex-preset-follows-the-contract` (version change means test again; unknown output is `TOOL_OUTPUT_UNRECOGNIZED`) |
+| Cost or data terms unknown | `unknown-cost-blocked`, `coursework-needs-known-data-terms`, `paid-off-by-default` |
+| Unsafe custom address or command | `settings-reject-unsafe-other-ai`, `other-ai-command-follows-the-contract` (no shell; launchers outside their folder refused) |
+| Hidden instructions in assignment text or AI output | `hidden-instructions-change-nothing`, `prompt-carries-section-task-documents-as-data-and-no-secrets-or-paths` |
+
+No escalation was needed.
+
+**Known test timing note.** `crash-before-db-commit-reconciles` uses a fixture route that is fresh for one minute and renders with
+LibreOffice twice. When the whole integration suite runs on a busy computer it once took 61 seconds and the route lapsed; alone it
+takes 15 seconds, and the next full run passed. Watch it; the fix would be a longer fixture route in that test only.
+
+## How to add a provider
+
+1. **A command-line AI tool with its own sign-in:** add an entry to `COMMAND_PRESETS` in `providers/adapters.ts`: the program name,
+   arguments for a single non-interactive answer with the prompt on standard input, cost kind, data terms with the source link and
+   date, context size, an output parser that throws `ProviderError` codes, and a sign-in hint. Add any billing variables it reads to
+   `BILLING_OR_DEVELOPER` in `providers/command.ts`.
+2. **A service with an OpenAI-compatible address:** nothing to code. The student adds it under "Other AI" in Settings.
+3. **Anything else:** implement `ProviderAdapter` (refresh, current, send) and add it in `providers/registry.ts`.
+4. Add the new preset to the loop in `tests/integration/provider-contract.test.ts` and teach `tests/fixtures/providers/fake-cli.mjs`
+   its output shape. The contract test then checks sign-in, limits, unknown output, cancel, version change and that no billing
+   variable reaches it.
