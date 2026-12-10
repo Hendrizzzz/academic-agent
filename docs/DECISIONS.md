@@ -128,15 +128,19 @@ This section overrides conflicting text in this document, the PRD (P-07), SDD an
 - **Checking schedule.** Check connected sources when the app starts, when the computer wakes, and every 30 minutes while running. The
   student can choose 15 minutes, 30 minutes, 1 hour or 1 day, and can select "Check now". An unchanged check uses no AI. Nothing is
   checked while the computer is off or asleep.
-- **Class AI setting.** For each class, the student can confirm "My teacher allows AI in this class". This records the teacher's current
-  rule as stated by the student, with the date. The agent then does the full work in that class, even if older instructions restrict AI,
-  and automatic submission may be used. The setting is off by default and can be turned off at any time.
-- **Newer AI rules.** If a restriction posted after that confirmation is found, ask the student once before continuing the affected work.
-  Without a confirmation, follow the restriction. When no rule is stated, prepare the work normally.
+- **AI-allowed setting.** The student can confirm globally "My school/classes allow AI" (with optional per-class overrides). This records
+  the student's current rule confirmation with the date. Once confirmed, activity or task instructions about AI use do not override it and
+  do not pause the work, since those instructions are often outdated boilerplate; the agent does the full work, and automatic submission
+  may be used for all work in classes where auto-submit is enabled. The setting is off by default and can be turned off
+  globally or per class at any time. Without a confirmation, follow written AI restrictions. When no rule is stated, prepare the work
+  normally.
 - **Disclosure.** If a class requires AI use to be disclosed, remind the student or include the note. Never state that AI was not used.
-- **Personal work.** Do as much as possible. Ask a few short questions, then write in the student's voice from their real answers, and reuse
-  saved answers where they fit. Prepare everything around a photo, handwritten part or signature, and ask only for that piece.
-- **No false evidence.** Never invent personal experiences, photos, attendance, handwriting or participation. Automatic submission waits
-  until the student has supplied the real parts, then continues.
-- **Automatic submission.** Available for classes the student chooses, when Google Classroom supports it. Where it does not, prepare the
-  file and take the student to the assignment to submit it.
+- **Personal work and human-only evidence.** Do not block waiting for answers first. Produce a complete, ready-to-edit local draft right
+  away to serve as a guide — writing sample text for personal reflections, labeled "Sample: replace with your own", and formatting the full file with clearly marked
+  insert slots and instructions where real photos, handwritten pages, signatures or attendance proof go. Reuse saved answers where they
+  fit. Never fabricate fake photos, handwriting, attendance records or participation.
+- **Automatic submission covers all work in the classes the student chooses,** including personal tasks, when Google Classroom supports it.
+  Where it does not, prepare the file and take the student to the assignment to submit it.
+- **Personal tasks submit automatically when their real parts are in.** While a labeled sample or an empty insert slot remains, the task
+  stays a local draft and the app shows what is missing. When the student has replaced them all and finished editing, the agent checks the
+  file and submits it without another approval. Sample personal text is never submitted as the student's real experience.

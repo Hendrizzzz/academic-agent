@@ -37,8 +37,8 @@ Policy/mock work may start after M2; release integrates M1–M5. A live mutation
 |---|---|---|
 | Account/course/task/target | Fresh authenticated native IDs matching explicit user policy | Model URL/name or stale UI label |
 | Write authority/mode | Explicit user configuration and current platform authorization, scope/revision/revocation | Model request or previous success |
-| Teacher AI/authorship/submission policy | Native structured authoritative permission field explicitly expressing eligibility, the student's dated class confirmation with no newer restriction (DECISIONS section 8), or explicit student attestation naming actual current rule/source/date with no unresolved contradiction; raw source text is supporting evidence, not a model-enabled permission | Model interpretation of raw text, silence or generated statement |
-| Group uploader/human prerequisites | Native authoritative role or explicit genuine student/group-authorized attestation and actual human evidence | Inferred role/fabricated participation |
+| Teacher AI/authorship/submission policy | Native structured authoritative permission field explicitly expressing eligibility, the student's active global or per-class AI confirmation (DECISIONS section 8; not overridden by activity AI-restriction text), or explicit student attestation naming actual current rule/source/date with no unresolved contradiction; raw source text is supporting evidence, not a model-enabled permission | Model interpretation of raw text, silence or generated statement |
+| Group uploader/human prerequisites | Native authoritative role or explicit genuine student/group-authorized attestation; personal tasks qualify when the student has replaced every labeled sample and insert slot with real content (DECISIONS section 8) | Inferred role/fabricated participation, or a draft with a remaining sample or empty slot |
 | Requirement freshness/due window | Current trusted source revision/native due facts; scoped dated attestation only for unavailable facts, invalidated by relevant changes | Ingestion time alone or guessed deadline |
 | File/readiness/ownership | Trusted Readiness Policy report, immutable SHA-256, ownership/edit epoch and exact current review approval if required | Worker “ready”, filename consent or stale check |
 | Submission completion | Native exact-file/target receipt and adapter integrity checks | Local sent flag/model text or unauthenticated screenshot |
@@ -47,7 +47,7 @@ Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each
 
 **Done when — M6-01:**
 
-- Test: `tests/unit/submission-policy.test.ts`, minimum named cases `local-only-autonomous-no-write`, `inferred-role-ai-permission-not-enabling`, `changed-hash-approval-invalid`, `revoked-scope-blocked`, `class-confirmation-enables-auto-submit`, `newer-ai-rule-holds-submit`, `missing-personal-part-holds-submit`.
+- Test: `tests/unit/submission-policy.test.ts`, minimum named cases `local-only-autonomous-no-write`, `inferred-role-ai-permission-not-enabling`, `changed-hash-approval-invalid`, `revoked-scope-blocked`, `class-confirmation-enables-auto-submit`, `activity-ai-text-does-not-block-confirmed-class-submit`, `unfinished-personal-task-holds-submit`, `completed-personal-task-auto-submits`.
 - Command: `node --test tests/unit/submission-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
 - Evidence: standard fields plus exact policy/approval/authoritative-fact provenance, current hashes/epochs and no-ambient-write integration result.
 
