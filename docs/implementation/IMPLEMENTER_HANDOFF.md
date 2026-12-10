@@ -25,6 +25,21 @@ plan's final edits (P3) were self-checked by their author, not independently rev
 A task is done when its named tests pass, its evidence is recorded and no required safety check is open. A milestone is
 done only when its combined check passes, including any required live run.
 
+## Changing existing code
+
+The documentation is the source of truth. When sources disagree, use this order: the locked specifications (DECISIONS first), the master
+plan and contracts, the task brief, then the code.
+
+- **Fix or replace code that is wrong.** Prefer a focused fix, and rewrite a part when its design prevents the required behavior.
+- **Correct tests that check the wrong behavior**, and cite the document that shows why. Never change a test only to make it pass.
+- **Protect what matters:** keep the safety rules, existing user data and behavior that other parts rely on. Add a migration when stored
+  data changes.
+- **Record it.** Explain the reason in the task note, rerun the affected tests and correct BUILD_STATUS if it claimed too much.
+- **If a document seems wrong,** do not quietly follow the code instead. Correct ordinary documents, and
+  [escalate](#when-something-blocks-you) changes to locked specifications or acceptance criteria.
+
+BUILD_STATUS describes results, not requirements. If it disagrees with what you observe, trust the test you ran and update it.
+
 ## Git
 
 - `main` is the only long-lived branch, and it must stay working.

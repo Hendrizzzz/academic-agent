@@ -24,6 +24,12 @@ receives checked, editable work without prompting for each task. The full releas
 
 Read the PRD, SDD, TDD, milestone and contract sections only when the current task cites them.
 
+## The documentation is the source of truth
+
+The documents define what the app must do. **Existing code is not proof of what is correct.** If the code is wrong, weak or does not match
+the documents, you may revise, replace or redo it, including work marked as done. You do not need permission for this. See
+[changing existing code](docs/implementation/IMPLEMENTER_HANDOFF.md#changing-existing-code).
+
 ## Set up
 
 Requirements: Windows 10 or 11, Git, Node.js **24.19.0** exactly, and LibreOffice (tests that render documents are
