@@ -1,11 +1,11 @@
-import { readPacket } from '../../documents/broker.ts';
-import type { PacketDocument, PacketManifest } from '../../documents/packet.ts';
-import { candidateContextFromPacket } from '../../documents/candidate-context.ts';
-import { candidateStore, commitSection, loadCandidate } from '../../documents/candidate-io.ts';
-import type { EligibleRoute, RouteBlocked } from './eligibility.ts';
-import type { Store } from '../../store/database.ts';
-import type { AttemptFence } from '../../../../../packages/contracts/src/index.ts';
-import type { ReferencesDocument } from '../../../../../packages/contracts/src/candidate.ts';
+import { readPacket } from '../documents/broker.ts';
+import type { PacketDocument, PacketManifest } from '../documents/packet.ts';
+import { candidateContextFromPacket } from '../documents/candidate-context.ts';
+import { candidateStore, commitSection, loadCandidate } from '../documents/candidate-io.ts';
+import type { EligibleRoute, RouteBlocked } from './opencode/eligibility.ts';
+import type { Store } from '../store/database.ts';
+import type { AttemptFence } from '../../../../packages/contracts/src/index.ts';
+import type { ReferencesDocument } from '../../../../packages/contracts/src/candidate.ts';
 
 // Durable, engine-driven section runner. The worker is a port that returns text for
 // ONE outline section; it holds no file handle, tool or credential. Every durable

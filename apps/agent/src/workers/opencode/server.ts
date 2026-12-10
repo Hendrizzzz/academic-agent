@@ -21,7 +21,7 @@ import { classifyCost, modelKey, parseCatalog, unwrap } from './catalog.ts';
 import type { ProbePostOperation } from './protocol-requests.ts';
 import { observeServerOutput } from './server-output.ts';
 import { injectionEnvironment } from './onboarding.ts';
-import { registerOwnedProcess, terminateOwnedTree } from './process-tree.ts';
+import { registerOwnedProcess, terminateOwnedTree } from '../process-tree.ts';
 import type { ProviderInjection } from './onboarding.ts';
 export { listenerOwnedBy } from './listeners.ts';
 

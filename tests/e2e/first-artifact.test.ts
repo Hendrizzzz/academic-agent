@@ -119,10 +119,13 @@ test('model-access-unconnected-visible', async () => {
 test('keyboard-navigation-and-narrow-renderer-surface', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
-    // Keyboard only: Tab reaches the work item, Enter opens its folio.
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(page.getByTestId('work-item').getByRole('button')).toBeFocused();
+    // Keyboard only: Tab reaches the work item, Enter opens its folio. Wait for the list first: pressing
+    // Tab before the engine's first answer arrives moved focus past an empty page (the 2026-12-10 failure).
+    const workButton = page.getByTestId('work-item').getByRole('button');
+    await expect(workButton).toBeVisible();
+    for (let presses = 0; presses < 12 && !(await workButton.evaluate((node) => node === document.activeElement)); presses++)
+      await page.keyboard.press('Tab');
+    await expect(workButton).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('folio')).toBeVisible();
     // The renderer sees a fixed API only: no Node, no require, no generic request, no path argument.

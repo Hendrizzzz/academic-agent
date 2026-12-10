@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { processAlive, registerOwnedProcess, terminateOwnedTree } from '../workers/opencode/process-tree.ts';
+import { processAlive, registerOwnedProcess, terminateOwnedTree } from '../workers/process-tree.ts';
 
 // LibreOffice headless rendering. Every render owns a unique UserInstallation profile
 // and work directory, runs under a deadline, and the whole process tree is killed on

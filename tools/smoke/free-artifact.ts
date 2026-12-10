@@ -21,7 +21,7 @@ import type { OwnerBillingAttestation } from '../../apps/agent/src/workers/openc
 import { readLiveEvidence } from '../../apps/agent/src/workers/opencode/live-evidence-reader.ts';
 import { assertCurrentRoute } from '../../apps/agent/src/workers/opencode/eligibility.ts';
 import type { RouteBlocked } from '../../apps/agent/src/workers/opencode/eligibility.ts';
-import { createSectionWorker } from '../../apps/agent/src/workers/opencode/section-worker.ts';
+import { createSectionWorker } from '../../apps/agent/src/workers/section-worker.ts';
 import { createModelReviewer } from '../../apps/agent/src/artifacts/model-reviewer.ts';
 import { prepareArtifact } from '../../apps/agent/src/artifacts/pipeline.ts';
 import type { AuditedMessage } from '../../apps/agent/src/workers/opencode/inference.ts';

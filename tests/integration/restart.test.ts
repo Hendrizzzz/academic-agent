@@ -9,7 +9,7 @@ import { prepareArtifact } from '../../apps/agent/src/artifacts/pipeline.ts';
 import type { PrepareRequest } from '../../apps/agent/src/artifacts/pipeline.ts';
 import { publishCandidate } from '../../apps/agent/src/artifacts/publish.ts';
 import { discoverRenderer } from '../../apps/agent/src/artifacts/render.ts';
-import type { SectionWorker } from '../../apps/agent/src/workers/opencode/runner.ts';
+import type { SectionWorker } from '../../apps/agent/src/workers/runner.ts';
 import { packetFixture, references } from '../fixtures/opencode/candidate-packet.ts';
 import { frozen, supportedReviews } from '../fixtures/artifacts/verification.ts';
 

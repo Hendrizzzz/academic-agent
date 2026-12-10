@@ -26,7 +26,7 @@ import {
   processAlive,
   registerOwnedProcess,
   terminateOwnedTree,
-} from '../../apps/agent/src/workers/opencode/process-tree.ts';
+} from '../../apps/agent/src/workers/process-tree.ts';
 import {
   candidateStore,
   commitSection,

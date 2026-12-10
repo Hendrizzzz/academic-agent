@@ -1,5 +1,5 @@
-import type { PacketDocument, PacketManifest } from '../../documents/packet.ts';
-import type { CandidateReference, ReferencesDocument } from '../../../../../packages/contracts/src/candidate.ts';
+import type { PacketDocument, PacketManifest } from '../documents/packet.ts';
+import type { CandidateReference, ReferencesDocument } from '../../../../packages/contracts/src/candidate.ts';
 import type { SectionRequest, SectionWorker } from './runner.ts';
 
 // Adapter from the runner's SectionWorker port to a text-in/text-out model call. It holds no
