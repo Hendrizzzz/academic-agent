@@ -1,5 +1,9 @@
 # Product Requirements Document (PRD) — Implementation Baseline v1.1
 
+> **Current decisions apply first (2026-12-10).** [DECISIONS](DECISIONS.md) sections 7 and 8 override this document on AI providers, cost, AI
+> restrictions, personal work, the checking schedule and automatic submission. Where this document prefers ChatGPT web chat or requires
+> OpenCode, read "any AI provider the student enables". The research repository is now public, but its raw Classroom report must not be used.
+
 **Date:** 2026-10-26. **Status:** Product decisions approved in the owner's discussion; implementation details remain revisable. **Product:** Personal Autonomous Academic Agent. **Starting platform:** Windows-first, local-first desktop application. **Related:** SDD.md, TDD.md, DECISIONS.md, IMPLEMENTATION_HANDOFF.md. This document replaces the provisional v0.1 PRD for active implementation. Earlier research remains available, not automatically binding.
 
 ## 1. The product in one paragraph

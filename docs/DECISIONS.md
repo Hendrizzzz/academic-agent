@@ -1,6 +1,9 @@
-# Current Product Decisions — revised 2026-10-26
+# Current Product Decisions — revised 2026-12-10
 
 **Status:** Owner-directed implementation baseline; this document takes precedence over **older research-phase proposals** when they differ. Change product requirements only with owner direction; let engineering techniques evolve intelligently. The research reports and 2026-10-25 post-research audit are evidence and historical reasoning, not a command to run another research tournament.
+
+> **Sections 7 and 8 are the newest decisions.** They override any earlier text in sections 1 to 6 that prefers ChatGPT web chat, requires
+> OpenCode, forbids all paid use, always follows written AI restrictions or always keeps personal work manual.
 
 ## 1. What is locked as the product contract
 
@@ -10,7 +13,7 @@
 | **Private preparation by default; independent submission mode** | Academic work remains fully autonomous regardless of submission settings. **LOCAL_ONLY (default, auto-submit OFF):** save privately and let the student manually turn it in. **REVIEW_THEN_SUBMIT:** prepare without interruption, then require approval of the exact final artifact before the trusted executor submits. **AUTO_SUBMIT:** the student opts into a narrowly scoped authorized destination; submit verified eligible work without routine per-task approval. Unsupported/disallowed work remains private with truthful status and no forced workaround |
 | **Student-selected AI providers** | The student can use any AI model they have access to, alone or combined, in the order they choose. Claude, Gemini, ChatGPT through Codex and OpenCode have ready-made support; other hosted and local models connect through a general option. One provider must be enough for complete work. See section 7 |
 | **Standing authority to give task documents** | Student authorizes the application to select, attach, upload and provide **any relevant task/source documents** to allowed AI worker chats/tools, including complete rubrics, PDFs, drafts, reference documents and prior files when needed; no per-file routine confirmation. Apply destination/provider and school policy, restrict unrelated/private account data and never transfer credentials. Respect mandatory platform prompts |
-| **₱0 additional spend** | No paid API/credits/hosting/auto-recharge; if no free model exists, wait and preserve work |
+| **₱0 additional spend** | No paid API, credits, hosting or automatic recharge by default. Pay-per-use is allowed only when the student enables it for a named provider and sets a spending limit. If no enabled provider is available, wait and preserve work |
 | **Real Classroom context** | Find actual task sources beyond formal cards: Stream, instructions, linked docs and project milestones; show what was checked and what wasn't |
 | **Durability** | Saved project context, output files and checkpoints survive new model sessions and restarts; background work while device/process runs |
 | **Strong UX** | Premium, calm, low-interruption autonomous-agent experience: the student can review, correct, pause, take over and see evidence **when desired or explicitly required**, but is not obligated to supervise work; interrupt only for genuine blockers or a configured review gate |
@@ -54,7 +57,7 @@ A change to the recommended Electron/TypeScript shape is allowed if it genuinely
 - Earlier AI router suggestion treated Codex as superior to free OpenCode by default; **superseded**. OpenCode-free-only must produce real end-to-end work, and the free-first mode is default.
 - **Superseded on 2026-10-26:** OpenCode as default preferred primary executor. The lead now **prefers supported ChatGPT web workers** when useful, while dynamically choosing OpenCode/free-only, optional Codex or combinations. The old Sol-planner/Luna-browser operator research pattern is a meaningful reference, not proof of a stable headless browser-chat API.
 - **AI permission silent?** Prepare the complete private draft normally when school/provider data-sharing is permitted, without repeated permission questions. Do not invent personal participation or disregard an explicit instructor restriction. No school submission unless its independent configured submission contract passes.
-- The original Classroom report is **already stored in the PRIVATE research repository**; do not copy its confidential contents to public repos or external research summaries.
+- The research repository is public. Do not open, copy or quote its raw Classroom report; use [the sanitized findings](RECONNAISSANCE_FINDINGS.md).
 
 ## 5. Known external realities, not a reason to postpone building
 
@@ -120,7 +123,7 @@ This section overrides conflicting provider preferences in this document, AGENTS
 
 ## 8. Autonomy, class AI rules and checking schedule (2026-12-10)
 
-This section overrides conflicting text in this document, the PRD (P-07), SDD and TDD (POLICY-01).
+This section overrides conflicting text in this document, the PRD (P-07), SDD and TDD (POLICY-01, HUMAN-01 and SUBMIT-04).
 
 - **Autonomous by default.** After setup, the agent finds, prepares, checks, revises and saves work without being asked. It stops only for
   something only the student can provide, a sign-in or permission, no available AI provider, the student's own pause or takeover, or the
@@ -135,10 +138,11 @@ This section overrides conflicting text in this document, the PRD (P-07), SDD an
   globally or per class at any time. Without a confirmation, follow written AI restrictions. When no rule is stated, prepare the work
   normally.
 - **Disclosure.** If a class requires AI use to be disclosed, remind the student or include the note. Never state that AI was not used.
-- **Personal work and human-only evidence.** Do not block waiting for answers first. Produce a complete, ready-to-edit local draft right
-  away to serve as a guide — writing sample text for personal reflections, labeled "Sample: replace with your own", and formatting the full file with clearly marked
-  insert slots and instructions where real photos, handwritten pages, signatures or attendance proof go. Reuse saved answers where they
-  fit. Never fabricate fake photos, handwriting, attendance records or participation.
+- **Personal work and human-only evidence.** Do not block waiting for answers first. Produce a complete, ready-to-edit local draft
+  right away to serve as a guide — writing sample text for personal reflections, labeled "Sample: replace with your own", and
+  formatting the full file with clearly marked insert slots and instructions where real photos, handwritten pages, signatures or
+  attendance proof go. Reuse saved answers where they fit. Never fabricate fake photos, handwriting, attendance records or
+  participation.
 - **Automatic submission covers all work in the classes the student chooses,** including personal tasks, when Google Classroom supports it.
   Where it does not, prepare the file and take the student to the assignment to submit it.
 - **Personal tasks submit automatically when their real parts are in.** While a labeled sample or an empty insert slot remains, the task

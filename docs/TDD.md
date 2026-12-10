@@ -1,5 +1,9 @@
 # TDD — Practical Test and Acceptance Contracts v1.1
 
+> **Current decisions apply first (2026-12-10).** [DECISIONS](DECISIONS.md) sections 7 and 8 override this document on AI providers, cost, AI
+> restrictions, personal work, the checking schedule and automatic submission. Where this document prefers ChatGPT web chat or requires
+> OpenCode, read "any AI provider the student enables". The research repository is now public, but its raw Classroom report must not be used.
+
 **Date:** 2026-10-26. **Scope:** autonomous preparation, preferred supported browser-chat workers, standing document handoff and **configured opt-in school submission**. These are implementer-facing checks to run *during development*, not a multiweek prebuild research project. Existing research fixture/prototype passes are **not** claims that the new application works. The engineer may choose the test runner and refactor test organization.
 
 ## 1. Development rule

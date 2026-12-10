@@ -23,9 +23,9 @@ That skill checks whether the **official obra/superpowers** coding plugin is act
 - **Students choose their AI providers.** Support any model behind one interface, alone or combined. Claude, Gemini, ChatGPT through Codex and
   OpenCode are the main ones. Follow DECISIONS section 7. No silent paid calls.
 - **School source discovery stays read-only. Submission is separate from agent autonomy:** **LOCAL_ONLY** (default; auto-submit OFF) keeps autonomous work private for optional review/manual turn-in; **REVIEW_THEN_SUBMIT** lets the agent finish independently, then asks approval of the exact file/destination before the school write; **AUTO_SUBMIT** enables a trusted executor to submit without routine per-task approval only for previously configured eligible destinations and verified final artifacts. Account, course, group role, file/version/hash, teacher policy and genuine destination receipt must be checked; general AI workers never gain arbitrary school-write powers. Human participation and personal facts cannot be fabricated.
-- **Standing document authority:** the user authorizes provision of all **relevant** assignment documents/rubrics/PDFs/attachments/drafts/prior work to permitted ChatGPT/browser, OpenCode or Codex workers without repeated per-file prompts; apply school/provider data rules, platform consent and exclusions for credentials or unrelated content.
+- **Standing document authority:** the user authorizes provision of all **relevant** assignment documents/rubrics/PDFs/attachments/drafts/prior work to the AI providers the student enables without repeated per-file prompts; apply school/provider data rules, platform consent and exclusions for credentials or unrelated content.
 - An accessible, beautiful **Today / Folio / Needs you / Upcoming** UI with real source evidence, deliverable previews, revision/takeover and clear blocked states.
-- Quality-first **agentic intelligence with usage awareness**: ChatGPT browser workforce when supported, plus OpenCode native agents/subagents and sufficient relevant context, efficient reuse of unchanged work, adaptive specialist review when beneficial—not artificial one-agent/tiny-prompt rules.
+- Quality-first **agentic intelligence with usage awareness**: the student's chosen AI providers and sufficient relevant context, efficient reuse of unchanged work, adaptive specialist review when beneficial—not artificial one-agent/tiny-prompt rules.
 
 ## Design freedom
 
@@ -42,7 +42,7 @@ The repository-local [development skill](.agents/skills/academic-agent-developme
 
 Run a **real model from any enabled provider** on an authorized assignment packet, create a real editable file, check rubric and render/format, show it for review, preserve state through a restart/model disappearance, and demonstrate that no unapproved paid route or **unconfigured** school write occurs. Build a safe authorized test/mocked receipt path for first-release optional submission separately. If live school authentication is blocked, use clearly identified sanitized input and report that limit, not fake connected results.
 
-Use [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) to record only genuine progress. Read [docs/RESEARCH_HANDOFF.md](docs/RESEARCH_HANDOFF.md) if project history matters. Consult individual files from the **private** research repo only for concrete technical questions; never paste its full confidential reconnaissance into unrelated contexts.
+Use [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) to record only genuine progress. Read [docs/RESEARCH_HANDOFF.md](docs/RESEARCH_HANDOFF.md) if project history matters. The public research repository is optional background for concrete technical questions; follow [docs/RESEARCH_HANDOFF.md](docs/RESEARCH_HANDOFF.md) and do not use its raw Classroom report.
 
 ## Official pinned Superpowers integration
 

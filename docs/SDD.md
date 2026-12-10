@@ -1,5 +1,9 @@
 # SDD — System/Software Design and Implementation Contracts v1.1
 
+> **Current decisions apply first (2026-12-10).** [DECISIONS](DECISIONS.md) sections 7 and 8 override this document on AI providers, cost, AI
+> restrictions, personal work, the checking schedule and automatic submission. Where this document prefers ChatGPT web chat or requires
+> OpenCode, read "any AI provider the student enables". The research repository is now public, but its raw Classroom report must not be used.
+
 **Date:** 2026-10-26. **Purpose:** make `PRD.md` implementable *without prescribing every internal algorithm*. **Status:** approved product behavior + preferred starting architecture, revisable engineering internals. The app is a **proactive, autonomous academic agent**, not a reactive assistant, task tracker or submission bot. It independently discovers, plans, delegates, creates, checks and revises academic work when sources and execution capabilities are authorized. **Private local preparation is the default**, with a separately configurable first-release school-submission capability where authorized and supported; submission settings must never shut down or unnecessarily gate academic autonomy.
 
 ## 1. Architectural decision boundary

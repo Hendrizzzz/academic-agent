@@ -1,6 +1,6 @@
 # Specification change: align older text with the current decisions
 
-**Status:** PROPOSED. It changes no product decision. It removes text that DECISIONS sections 7 and 8 already override.
+**Status:** ACCEPTED by the owner on 2026-12-10 and applied as written. It changes no product decision. It removes text that DECISIONS sections 7 and 8 already override.
 
 ## Problem
 
@@ -55,4 +55,4 @@ would not know they were replaced. Examples:
 
 ## Impact
 
-No task, test or code changes. Until this is approved, START_HERE tells agents that sections 7 and 8 apply first.
+No task, test or code changes. START_HERE also tells agents that sections 7 and 8 apply first.
