@@ -48,6 +48,11 @@ export async function seeded() {
   });
   assert.equal(outcome.status, 'PUBLISHED');
   if (outcome.status !== 'PUBLISHED') throw new Error('seed failed');
+  // How the student added it: name, course and due date (sample data, three days out).
+  const due = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  store.db
+    .prepare('INSERT INTO assignments(revision_id,project_id,profile_id,title,course,due,material,documents,plan,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
+    .run('synthetic-report-v1', 'project', location.profileId, 'Plain text or PDF? A format comparison', 'Information Studies 210', due, 'SYNTHETIC_PUBLIC', '[]', null, new Date().toISOString());
   return {
     root: location.root,
     work,
@@ -60,6 +65,15 @@ export async function seeded() {
       for (let attempt = 0; attempt < 8; attempt++) {
         try {
           rmSync(root, { recursive: true, force: true });
+          break;
+        } catch {
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400);
+        }
+      }
+      // A just-killed window may still hold its preferences folder; best effort, like the profile above.
+      for (let attempt = 0; attempt < 8; attempt++) {
+        try {
+          rmSync(`${location.root}-window`, { recursive: true, force: true });
           break;
         } catch {
           Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400);

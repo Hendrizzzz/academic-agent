@@ -104,13 +104,12 @@ test('review-is-optional', async () => {
   }
 });
 
-test('model-access-unconnected-visible', async () => {
+test('ai-status-is-one-plain-line', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
-    await expect(page.getByTestId('model-access')).toBeVisible();
-    await expect(page.getByTestId('model-connection')).toHaveText('Not connected');
-    await expect(page.getByTestId('model-access')).toContainText('Not verified');
-    await expect(page.getByTestId('model-access')).toContainText('no model work can run');
+    // One clear status instead of "free route / billing / data terms" on the main screen.
+    await expect(page.getByTestId('ai-status')).toHaveText('Connect an AI to begin');
+    await expect(page.getByText(/free route|billing/i)).toHaveCount(0);
   } finally {
     await app.close();
   }
@@ -134,7 +133,7 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
       hasRequire: typeof (window as unknown as { require?: unknown }).require,
       hasProcess: typeof (window as unknown as { process?: unknown }).process,
     }));
-    expect(surface.keys).toEqual(['abort', 'folioGet', 'modelAccess', 'openArtifact', 'pause', 'preview', 'requestRevision', 'resume', 'todayList']);
+    expect(surface.keys).toEqual(['abort', 'addAssignment', 'folioGet', 'imports', 'modelAccess', 'openArtifact', 'pause', 'preview', 'providers', 'requestRevision', 'resume', 'saveKey', 'saveSettings', 'testProvider', 'todayList']);
     expect(surface.hasRequire).toBe('undefined');
     expect(surface.hasProcess).toBe('undefined');
     // Arbitrary paths and hostile identifiers are refused before anything is opened.
@@ -187,18 +186,19 @@ test('revision-sibling-order', async () => {
   const { app, page } = await launchApp(own.root);
   try {
     await page.getByTestId('work-item').getByRole('button').click();
-    await page.getByLabel('Request a revision (optional)').fill('Shorten the introduction and keep the table.');
-    await page.getByRole('button', { name: 'Create revision order' }).click();
-    await expect(page.getByTestId('notice')).toContainText('revision order was created');
-    await page.getByRole('button', { name: 'Today' }).click();
+    await page.getByRole('button', { name: 'Request changes' }).click();
+    await page.getByLabel('What should change?').fill('Shorten the introduction and keep the table.');
+    await page.getByRole('button', { name: 'Send to your AI' }).click();
+    await expect(page.getByTestId('notice')).toContainText('change request was added');
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(page.getByTestId('work-item')).toHaveCount(2);
     // The sibling carries the notes and the parent artifact; the original stays prepared.
-    const sibling = page.getByTestId('work-item').filter({ hasText: 'revise-' });
+    const sibling = page.getByTestId('work-item').filter({ hasText: '(revision)' });
     await sibling.getByRole('button').click();
     await expect(page.getByTestId('revision-note')).toContainText('Shorten the introduction');
     await expect(page.getByTestId('no-artifact')).toBeVisible();
-    await page.getByRole('button', { name: 'Today' }).click();
-    await expect(page.getByTestId('work-item').filter({ hasNotText: 'revise-' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await expect(page.getByTestId('work-item').filter({ hasNotText: '(revision)' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
     expect(existsSync(own.outcome.artifact.path)).toBe(true);
   } finally {
     await app.close();

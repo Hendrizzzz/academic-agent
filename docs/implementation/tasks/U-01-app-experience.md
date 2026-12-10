@@ -1,6 +1,6 @@
 # U-01: Convenient, redesigned app
 
-**State:** Ready. **Requested by:** the owner, 2026-12-10, who described the current interface as ugly and asked for an app
+**State:** Built; waiting for the owner's feedback on the screenshots. **Requested by:** the owner, 2026-12-10, who described the current interface as ugly and asked for an app
 that is convenient to use. **Related:** milestone tasks M4-01 and M4-02; this brings their essential parts forward.
 
 ## Goal
@@ -55,3 +55,34 @@ supports it". The rules behind these screens are in [DECISIONS section 8](../../
 
 Build the layout, Today and Folio first. Connect the provider settings after P-01 steps 2 to 6 and the import flow after
 P-01 step 7.
+
+## Result (2026-12-11)
+
+Built on branch `feat/p01-ai-providers`, in `apps/desktop/src`.
+
+- **Layout:** a sidebar with "Add assignment", Today, Upcoming and Settings, and one status line at the bottom
+  ("Connect an AI to begin", "Gemini is connected" and so on). It moves to the top in narrow windows.
+- **First run** (`FirstRun.tsx`): pick Gemini (marked suggested), Claude, ChatGPT (Codex), OpenCode or Other AI; see whether it is
+  ready; then add a first assignment. Both steps can be skipped.
+- **Today** (`Today.tsx`): "Needs you", "Ready to look at" and "In progress", each item by assignment name, course and due date, with a
+  plain reason when it waits. The next seven days are always visible on the side.
+- **Folio** (`Folio.tsx`): the page preview is the main focus; Open file, Request changes, Pause and Cancel sit beside it. Checks show a
+  one-line summary with problems first; version and hash are folded under "Technical details".
+- **Upcoming** (`Upcoming.tsx`): the next seven days by day, past-due work, and work with no date.
+- **Settings** (`Settings.tsx`): turn AIs on or off, order them, test the connection, choose who writes and who checks, allow paid
+  use only with a spending limit, and add "Other AI" (web address or program). Checking Classroom and "My classes allow AI" are shown
+  but disabled until milestones 2 and 3. Turning work in stays on "Keep private"; the other two choices are shown as a later version.
+  Theme: match Windows, light or dark.
+- **Add assignment** (`AddAssignment.tsx`): drag and drop or "Choose files", name, course and due date. Main writes the files to the
+  engine's private inbox; the window never names a path.
+- **Renderer security kept:** six new fixed channels with fixed argument shapes, no generic request, no Node in the window.
+  The window's own preferences live in `<profile>-window`, never inside the engine's private folder.
+
+Tests: `tests/e2e/app-experience.test.ts` (`first-run-to-queued-assignment`, `settings-persist-after-restart`,
+`no-internal-ids-on-main-screens`, `keyboard-only-core-flow`, `narrow-window-no-clipped-actions`, `screens-in-both-themes`) and the
+updated `tests/e2e/first-artifact.test.ts`. No test tests or prompts a real AI.
+
+Two bugs found by these tests and fixed: the first-run screen closed as soon as an AI was chosen, and two quick clicks in Settings
+could overwrite each other.
+
+Screenshots of every screen in both themes, sample data only, are written to `test-results/screens/` by `screens-in-both-themes`.

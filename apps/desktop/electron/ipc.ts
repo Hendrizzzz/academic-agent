@@ -12,6 +12,12 @@ export const CHANNELS = [
   'work:resume',
   'work:abort',
   'work:requestRevision',
+  'providers:list',
+  'providers:test',
+  'settings:save',
+  'providers:saveKey',
+  'assignment:add',
+  'assignment:imports',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -64,7 +70,59 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
     case 'artifact:open':
       artifactId(record(args).artifactId);
       return undefined;
+    case 'providers:list':
+      return { op: 'providers.list' };
+    case 'providers:test':
+      return { op: 'providers.test', providerId: id(record(args).providerId) };
+    // The engine validates every field of the settings strictly; here only the shape is fixed.
+    case 'settings:save':
+      return { op: 'settings.save', settings: record(record(args).settings) };
+    case 'providers:saveKey': {
+      const key = record(args).key;
+      if (typeof key !== 'string' || key.length < 8 || key.length > 512) throw new Error('INVALID_REQUEST');
+      return { op: 'providers.saveKey', key };
+    }
+    case 'assignment:imports':
+      return { op: 'assignment.imports' };
+    // Files are written to the profile inbox by main itself (see assignmentFiles), then imported.
+    case 'assignment:add':
+      assignmentFiles(args);
+      return undefined;
   }
+}
+
+const MAX_FILES = 20;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const optionalText = (value: unknown, max: number) => {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value !== 'string' || value.length > max || /[\x00-\x1f]/.test(value)) throw new Error('INVALID_REQUEST');
+  return value;
+};
+
+// Validates an "Add assignment" request from the window. File names are reduced to a plain name; a
+// name that is empty, hidden, reserved or contains a path part is refused.
+export function assignmentFiles(args: unknown) {
+  const a = record(args);
+  if (!Array.isArray(a.files) || a.files.length < 1 || a.files.length > MAX_FILES) throw new Error('INVALID_REQUEST');
+  const seen = new Set<string>();
+  const files = a.files.map((value) => {
+    const file = record(value);
+    const name = file.name;
+    if (
+      typeof name !== 'string' ||
+      name.length < 1 ||
+      name.length > 200 ||
+      /[\\/:*?"<>|\x00-\x1f]/.test(name) ||
+      /^[. ]|[. ]$/.test(name) ||
+      /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(name) ||
+      seen.has(name.toLowerCase())
+    )
+      throw new Error('INVALID_REQUEST');
+    seen.add(name.toLowerCase());
+    if (!(file.bytes instanceof Uint8Array) || file.bytes.length < 1 || file.bytes.length > MAX_FILE_BYTES) throw new Error('INVALID_REQUEST');
+    return { name, bytes: file.bytes };
+  });
+  return { title: optionalText(a.title, 200), course: optionalText(a.course, 200), due: optionalText(a.due, 40), files };
 }
 
 export interface AcademicApi {
@@ -77,4 +135,10 @@ export interface AcademicApi {
   resume(workId: string, expectedRecordVersion: number): Promise<unknown>;
   abort(workId: string, expectedRecordVersion: number): Promise<unknown>;
   requestRevision(workId: string, expectedRecordVersion: number, notes: string): Promise<unknown>;
+  providers(): Promise<unknown>;
+  testProvider(providerId: string): Promise<unknown>;
+  saveSettings(settings: unknown): Promise<unknown>;
+  saveKey(key: string): Promise<unknown>;
+  addAssignment(input: { title?: string; course?: string; due?: string; files: { name: string; bytes: Uint8Array }[] }): Promise<unknown>;
+  imports(): Promise<unknown>;
 }

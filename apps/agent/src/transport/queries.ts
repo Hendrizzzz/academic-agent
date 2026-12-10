@@ -22,7 +22,7 @@ function artifactId(value: unknown): string {
 
 type Row = Record<string, unknown>;
 
-function reportSummary(store: Store, artifact: string) {
+function reportSummary(store: Store, artifact: string, descriptions: Record<string, string> = {}) {
   const stored = store.verificationReport(artifact);
   if (!stored) return null;
   const body = stored.body as Row;
@@ -42,6 +42,8 @@ function reportSummary(store: Store, artifact: string) {
     visual: body.visual,
     criteria: criteria.map((criterion) => ({
       id: criterion.id,
+      // The checklist item in the student's terms, when the plan recorded it.
+      description: descriptions[criterion.id as string] ?? null,
       mandatory: criterion.mandatory,
       status: criterion.status,
       reason: criterion.reason,
@@ -50,6 +52,17 @@ function reportSummary(store: Store, artifact: string) {
     checks: { pass: count('PASS'), fail: count('FAIL'), unknown: count('UNKNOWN') },
     brief: stored.brief,
   };
+}
+
+function planDescriptions(store: Store, revisionId: string): Record<string, string> {
+  const row = store.db.prepare('SELECT plan FROM assignments WHERE revision_id=? AND profile_id=?').get(revisionId, store.profileId) as { plan: string | null } | undefined;
+  if (!row?.plan) return {};
+  try {
+    const plan = JSON.parse(row.plan) as { criteria?: { id: string; description: string }[] };
+    return Object.fromEntries((plan.criteria ?? []).map((criterion) => [criterion.id, criterion.description]));
+  } catch {
+    return {};
+  }
 }
 
 function previewManifest(profileRoot: string, artifact: string, artifactSha: string) {
@@ -143,6 +156,10 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           requirementRevisionId: work.requirement_revision_id,
           recordVersion: work.record_version,
         },
+        assignment:
+          (store.db.prepare('SELECT title, course, due FROM assignments WHERE revision_id=? AND profile_id=?').get(work.requirement_revision_id as string, store.profileId) as
+            | { title: string; course: string | null; due: string | null }
+            | undefined) ?? null,
         revision: store.revisionNotes(workId) ?? null,
         artifact: artifact
           ? {
@@ -150,7 +167,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
               readiness: artifact.readiness,
               sha256: artifact.sha256,
               parentArtifactId: artifact.parent_artifact_id,
-              report: reportSummary(store, artifact.id),
+              report: reportSummary(store, artifact.id, planDescriptions(store, work.requirement_revision_id as string)),
               previewPages: preview ? preview.manifest.pages.length : 0,
             }
           : null,
