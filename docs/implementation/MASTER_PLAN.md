@@ -7,13 +7,9 @@
 [BUILD_STATUS.md](../BUILD_STATUS.md). On 2026-12-10 the owner added [P-01](tasks/P-01-ai-providers.md) (swappable AI providers) and
 [U-01](tasks/U-01-app-experience.md) (redesigned app), which come before milestone 2.
 
-> **Provider update (2026-12-10):** [DECISIONS section 7](../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
-> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
-> OpenCode is used.
-
 **Goal:** Deliver the approved proactive Windows academic agent through recoverable, independently verifiable vertical slices.
 
-**Architecture:** Thin Electron/React desktop; separately managed Node/TypeScript engine; SQLite and user-owned files; native OpenCode lead/agents with hard cost and capability gates; supported browser workers preferred when useful; isolated trusted submission executor.
+**Architecture:** Thin Electron/React desktop; separately managed Node/TypeScript engine; SQLite and user-owned files; student-selected AI providers behind one interface, with hard cost and capability gates; isolated trusted submission executor.
 
 **Tech stack:** Preferred stack above; package versions are locked in `package-lock.json`.
 
@@ -41,7 +37,7 @@ Authority order: current owner instructions and DECISIONS locked outcomes, PRD p
 
 The engine owns SQLite/queue under a bundled pinned Node 24 runtime with node:sqlite; students need no system Node. Desktop uses a named-pipe singleton and a private per-launch token handshake, with profile ACLs verified, before data access. Node does not supply a custom pipe DACL. Engine secrets use the fixed DPAPI CurrentUser helper specified in CONTRACTS. No generic shell/database channel reaches renderer.
 
-Inside the engine, ordinary modules handle source intake, versioned requirements, scheduling, worker eligibility, document brokerage, subprocess/result handling, artifact verification and persistence. Native OpenCode reasoning decides work strategy and useful delegation; deterministic code gates authority and durable transitions. No distributed job system is needed. Source and submission adapters use separate capability handles and credential scopes. The submission executor may be a tightly isolated module/process; credentials and mutation functions must never be supplied to the source reader or general workers.
+Inside the engine, ordinary modules handle source intake, versioned requirements, scheduling, worker eligibility, document brokerage, subprocess/result handling, artifact verification and persistence. The lead AI decides work strategy and useful delegation; deterministic code gates authority and durable transitions. No distributed job system is needed. Source and submission adapters use separate capability handles and credential scopes. The submission executor may be a tightly isolated module/process; credentials and mutation functions must never be supplied to the source reader or general workers.
 
 Electron main/tray starts/attaches one detached engine per profile and supervises with backoff while present. Window closure leaves work running. If main is absent engine may continue but is unsupervised until relaunch; no perpetual service is promised. Explicit quit stops/checkpoints the owned tree; pause uses canonical abort/fencing semantics. M1 OS-restart proof uses manual relaunch; login startup is opt-in in M4. No work occurs while the machine is off.
 
@@ -61,15 +57,15 @@ Electron main/tray starts/attaches one detached engine per profile and supervise
 
 | Milestone | Entry dependency | Integrated deliverable and exit gate |
 |---|---|---|
-| [M0 prerequisites](MILESTONES/00-prerequisites-and-capability-spikes.md) | Read-only investigation may begin now; account setup/mutations need actual owner authority | Four independent bounded tracks: private provider onboarding prerequisites, Cloud/OAuth setup, early supported-browser probe and same-project test-course readiness; no product code or live inference implied |
-| [M1](MILESTONES/01-free-artifact-and-recovery.md) | Plan approved; authorized developer environment | Sanitized packet → real free-only OpenCode run → substantive DOCX → rubric/render checks → durable restart → actual desktop preview; no school-write capability |
+| [M0 prerequisites](MILESTONES/00-prerequisites-and-capability-spikes.md) | Read-only investigation may begin now; account setup/mutations need actual owner authority | Four independent bounded tracks: private provider onboarding prerequisites, Cloud/OAuth setup, supported provider access and same-project test-course readiness; no product code or live inference implied |
+| [M1](MILESTONES/01-free-artifact-and-recovery.md) | Plan approved; authorized developer environment | Sanitized packet → real run with any enabled provider → substantive DOCX → rubric/render checks → durable restart → actual desktop preview; no school-write capability |
 | [M2](MILESTONES/02-autonomous-continuity.md) | M1 complete | Unattended new/changed packet intake, adaptive native lead, durable scheduling, multi-week dependencies, sourced memory, safe takeover/revision |
 | [M3](MILESTONES/03-sources-and-understanding.md) | M2; authorized source access or explicit import fallback | Source-aware multi-course discovery including Stream/PDF, source changes and coverage; actual connected read proof if available |
 | [M4](MILESTONES/04-desktop-and-formats.md) | M2; integrate M3 coverage as available | Premium accessible Today/Folio/Needs you/Upcoming, additional formats, Windows lifecycle/packaging and install recovery |
-| [M5](MILESTONES/05-supported-workforce.md) | M5-01 probe starts via M0-03 without UI; runtime dispatch after M2; M4 UI only for settings integration | Supported browser-chat packet/result proof or verified unavailable status and complete OpenCode fallback; early owner decision if no permitted mechanism; optional enabled Codex |
+| [M5](MILESTONES/05-supported-workforce.md) | P-01 complete and a provider connected by the user; M5-02 to M5-04 also need M2 | Live proof of provider capability, complete document handoff, fallback, opt-in and spending limits |
 | [M6](MILESTONES/06-submission-and-release.md) | M6-01/02/03 backend after M2 (settings/approval UI after M4-02); M6-04 after M1–M5 gates or explicitly recorded external capability gaps | Three submission policies; trusted mock/test destination, receipt/reconciliation; complete first-release Windows evidence |
 
-Within a milestone prerequisites are explicit. M0-01/02/03/04 are independent tracks, not a mandatory prebuild stage or authorization to delegate agents. M0-03 establishes candidate-mechanism evidence before M5-01 implements its capability record. M4 can proceed after M2 without live school access. M6-01 backend policy/mock begins after M2; its optional settings UI waits for M4-02 and is not a backend prerequisite. Release integrates all milestone gates. A blocked account never counts as live success.
+Within a milestone prerequisites are explicit. M0-01/02/03/04 are independent tracks, not a mandatory prebuild stage or authorization to delegate agents. P-01 and U-01 come before M2 and can proceed without live access. M4 can proceed after M2 without live school access. M6-01 backend policy/mock begins after M2; its optional settings UI waits for M4-02 and is not a backend prerequisite. Release integrates all milestone gates. A blocked account never counts as live success.
 
 M1 is the earliest meaningful checkpoint, including a minimal real desktop view because PRD §3 and TDD §3 require it. It is deliberately larger than scaffolding: tasks M1-01 through M1-07 are not individually the milestone proof. M2 expands the continuous proactive workflow; M3 connects it to real academic sources. Neither an import-only demo nor a pretty dashboard is the full release.
 
@@ -79,17 +75,17 @@ Write targeted deterministic tests for model eligibility, source identity/covera
 
 **Test runner (decided P3):**
 - **Engine/contracts tests** use Node 24's built-in `node --test` directly on `.ts` files. This is [verified] on v24.19.0 with `node:sqlite`, WAL and CAS. It adds no dependency and matches the existing repository test style. Code is limited to erasable TypeScript syntax; `tsc --noEmit` typechecks.
-- **Desktop E2E** uses Playwright's Electron support behind `npm run test:e2e` ([proposed]; validated in M1-06).
+- **Desktop E2E** uses Playwright's Electron support behind `npm run test:e2e` (validated in M1-06).
 - Changing the runner is an ordinary decision, provided every Done-when command is updated in the same commit.
 
 **Done-when conventions (apply to every task block):**
 - **Test lines** name the file and the *minimum* named cases. Every other test listed in the task body must also exist and pass.
-- **Command lines** are [proposed] until M1-01/M1-06 create the scripts. Validate a command before reusing it. Never install packages implicitly or run inference through a deterministic test command.
+- **Command lines** are proposed until their task creates the test file. The shared scripts in `package.json` already exist. Never install packages implicitly or run inference through a deterministic test command.
 - **Live-only cases** run only through the task's authorized procedure. Without authorization they are recorded LIVE_BLOCKED, never passed by a mock.
 - **Standard evidence fields:** implementation commit, released plan commit, task ID, exact invocation and exit code, live/mock/deterministic label. Each block lists only the extra fields.
 - **Completion:** a task is done only when its tests pass, its evidence is committed (sanitized), and no mandatory safety or readiness item is unresolved. A milestone is done only when its integration checkpoint passes, including required live proof.
 
-Every task uses a small failing behavioral test where appropriate, the smallest implementation, a passing check, integration evidence and a focused commit. Test/packaging scripts introduced by M1-01 are proposed commands until created and run. See [BASELINE.md](BASELINE.md) for commands that actually exist now. A failure is evidence, not permission to bypass a gate.
+Every task uses a small failing behavioral test where appropriate, the smallest implementation, a passing check, integration evidence and a focused commit. Current test results are in [BUILD_STATUS.md](../BUILD_STATUS.md). A failure is evidence, not permission to bypass a gate.
 
 For each milestone save a concise evidence manifest with commit, environment versions, input hashes, source kind, actual commands and exit codes, artifact hashes/paths, verification findings, restart scenarios and unsupported features. Runtime private artifacts/logs stay outside Git; commit only sanitized fixture/evidence summaries. Use the complete acceptance mapping in [TRACEABILITY.md](TRACEABILITY.md), including negative cases. No pass solely from a model's narrative.
 
@@ -101,29 +97,30 @@ For each milestone save a concise evidence manifest with commit, environment ver
 | Tiered costs, mixed paid/free provider, exposed account, paid implicit default | M1-02 | Every price tier/charge dimension zero; explicit root/child/maintenance pins; catalog closure (model-level `disabled`, default inside FREE set) checked without inference; first live run only under closure or NO_CHARGE_CAPABILITY account; detective audit cannot authorize a call |
 | Unlisted config routes (`warming`, `share`, `update`, `references`, `instructions`, `enterprise`, future keys) | M1-02 | Explicit value for every key in the CONTRACTS v2.1.4 config-surface table; unclassified key → UNVERIFIED_CONFIG |
 | No provider connected in isolated profile; unknown data handling | M0-01, M1-02 | Explicit isolated onboarding/DPAPI; no global auth copy. Owner decision: unknown retention/training blocks real coursework; synthetic public test grant remains separate |
-| Free models disappear or require unavailable entitlement | M1-02, M1-07 | Refresh, preserve checkpoint, choose another eligible model or wait; never pay |
+| A model disappears, reaches a limit or needs access the student lacks | M1-02, M1-07, M5-03 | Preserve checkpoint, use the next enabled eligible provider or wait; never switch to paid use automatically |
 | Native file permissions not enforceable; unsafe generated-code execution | M1-03, M4-03 | M1 no shell/web/MCP/plugins/skills, verified path-scoped tools/deny asks; block if unenforceable. M4 uses verified opt-in Windows Sandbox; unsupported machines get static-only labeled gap |
 | School OAuth/admin/Testing expiry; comments unavailable through API | M0-02, M3-01/02 | Early Cloud consent readiness; source NEEDS_AUTH reason/coverage, API comments blocked or trusted dedicated browser action allowlist; no HTTP-method-only read gate |
-| Browser-chat unattended invocation/result return unsupported | M0-03, M5-01–03 | Early predeclared candidate probe/timebox; if none passes retain blocker and request owner scope decision; continue independent OpenCode, no scraping or silent waiver |
+| A provider does not permit or support this use | M0-03, P-01, M5-01 | Check official terms and interfaces; mark it unavailable with the reason and continue with other providers. Never scrape a chat website |
 | Classroom attach/turnIn project restriction and receipt exactness | M0-04, M6-01/02 | Same-project instructor-owned test coursework/test student under separate authorization; TURNED_IN/history/driveFile identity plus nonconverted binary MD5; real unrelated coursework API unsupported/manual |
 | Render/tool native dependencies missing on Windows | M1-04, M4-03 | Choose free supported generator/renderer, package or document prerequisites; no quality pass until actual render/content inspection |
 | Human edits/source updates race with worker/submission | M2-03, M6-02 | Compare-and-swap revision/hash/ownership, immutable candidate, recheck before action, retain conflicts |
 | SQLite/filesystem crash consistency and orphan processes | M1-01, M1-07, M4-04 | Durable journal, attempt fencing from M1, owned Windows tree kill, restart reconciliation; bundled runtime tests |
 | Existing symlink fixture uses dir rather than production junction on Windows | Separate developer-tooling follow-up | Do not require Developer Mode to unblock product. Record baseline failure and fix in a separate tooling commit, not as M1 product work |
 
-External subscriptions/authentication are not implied by CLI installation. No new spending, new permission grant, production student mutation or unsupported browser mechanism is authorized by this planning package. Investigation stays focused on an owning task, rather than reopening product research.
+External subscriptions/authentication are not implied by CLI installation. No new spending, new permission grant, production student mutation or unsupported provider access is authorized by this planning package. Investigation stays focused on an owning task, rather than reopening product research.
 
 ## First coherent release acceptance
 
-- Actual unattended, source-grounded preparation through a verified current free-only route, producing meaningful editable output with rubric and render evidence; no per-task prompt needed.
+- Actual unattended, source-grounded preparation through a verified provider the student enabled, producing meaningful editable output with rubric and render evidence; no per-task prompt needed.
 - Persisted project, source revision, artifact history and next safe action survive worker/engine death, model loss, UI closure and restart. User edits, pause and resumption are honored.
 - Real multi-surface source coverage when authorized; incomplete/blocked/imported states remain visible. Formal and inferred work stay distinguishable.
 - Calm accessible Today/Folio/Needs you/Upcoming reads real state; source evidence, previews, revisions and takeover work. Representative document, presentation, spreadsheet and code tasks use appropriate checks.
-- Balanced routing attempts supported eligible browser workforce when useful, transfers complete relevant materials under standing authority and verifies return, or reports a demonstrated capability gap with end-to-end OpenCode fallback. Optional Codex obeys enablement.
+- One provider can complete work alone, and a mix can share it in the student's chosen order. Complete relevant materials are transferred under standing authority. A provider that is turned off is never used, and pay-per-use needs opt-in and a limit.
+- Sources are checked on the schedule in DECISIONS section 8. The AI-allowed setting, labeled sample text and automatic submission of completed personal work behave as that section describes.
 - Three independent submission modes work against a safe configured test/mock path. Default/unconfigured writes are impossible for general workers. Current-version preflight, genuine remote receipt semantics and uncertain-outcome reconciliation are tested. Live school support is claimed only for tested authorized destinations.
 - Windows install/start/close/reopen/update-or-reinstall recovery procedures are demonstrated, private evidence retained locally and sanitized build status updated truthfully.
 
-A local-core checkpoint may ship for testing with disclosed external gaps. Do not call it the fully connected first release or erase browser/source/submission goals. Unsupported destinations are an intentional per-destination state; an untested adapter is an implementation gap. No requirement is silently waived.
+A local-core checkpoint may ship for testing with disclosed external gaps. Do not call it the fully connected first release or erase provider/source/submission goals. Unsupported destinations are an intentional per-destination state; an untested adapter is an implementation gap. No requirement is silently waived.
 
 ## Review and continuation
 

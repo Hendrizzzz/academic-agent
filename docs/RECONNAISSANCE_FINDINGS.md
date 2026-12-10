@@ -1,4 +1,4 @@
-# Sanitized private Classroom research baseline
+# Sanitized Classroom research findings
 
 **2026-10-25 report:** eight enrolled courses, 48 formal coursework/question cards, 14 displayed Missing, 47 archived classes enumerated but only one archived class examined in depth. Some assigned tasks have no due date. The report identified a substantive individual essay mentioned only in a Stream announcement, not in Classwork; multiple major future milestones exist only inside a project PDF. Classroom To-do and assignment-detail states disagreed on a graded item; a later Stream post contradicted an old presentation schedule.
 
@@ -6,4 +6,4 @@
 
 **Access gaps:** Gmail searches found no matching notifications in tested mailbox/scope; Drive connector could not open some browser-visible course materials; no complete historical scan or full user writing-style corpus; teacher updates may be hidden in comments. All due times recorded as displayed and school timezone not independently confirmed.
 
-**Research mandate:** treat this as PRIORITY evidence, NOT complete or representative population data. Develop anonymized test fixtures for all observed situations; research other students' grievances, teacher workflows, LMS alternatives and human-centered UI. The original raw Classroom report is **preserved only in the separate PRIVATE research repository** at `context/CLASSROOM_RECONNAISSANCE.md` as historical research evidence. Do not copy private school details into public code/repos, nonpermitted model prompts, synthetic fixtures, build outputs or logs. Use sanitized scenarios by default.
+**How to use this:** it is one student's situation on one date, not representative data. Use it to design anonymized test cases for the situations above. These findings replace the raw Classroom report for all development use. Do not open or quote the raw report. Do not copy private school details into public code/repos, nonpermitted model prompts, synthetic fixtures, build outputs or logs. Use sanitized scenarios by default.

@@ -111,13 +111,13 @@ Persist evidenceKind, source/ref/hash, checked-at and expiry/revocation for each
 **Interfaces:** Actual source/store/lead/worker/artifact/UI/submission paths, no demo-only runner.
 
 - [ ] Run applicable typecheck/unit/integration/UI/build/package checks, including existing developer tests or separately documented unresolved baseline defect. CI uses sanitized fixtures; live reads/inference are opt-in. Never CI-submit actual coursework.
-- [ ] Configure sources/workers once; discover/import new work unattended, create/check editable files, apply teacher change, preserve human edits and recover worker/engine/window/OS restart. Demonstrate no-free-model wait and restored-route continuation.
-- [ ] Exercise real supported browser leg or documented unavailable route plus OpenCode fallback. Disabled Codex remains unused. Prove complete relevant document handoff and credential exclusions where supported.
+- [ ] Configure sources/workers once; discover/import new work unattended, create/check editable files, apply teacher change, preserve human edits and recover worker/engine/window/OS restart. Demonstrate waiting when no provider is available and continuing when one returns.
+- [ ] Exercise at least one real provider completing work alone, and a fallback between providers. A provider that is turned off remains unused. Prove complete relevant document handoff and credential exclusions.
 - [ ] Exercise LOCAL_ONLY no writes; review mode holds only school mutation; automatic mode reaches scoped eligible synthetic/test destination; stale approval invalidates; uncertain success reconciles. Test installed environment beyond pure functions.
 - [ ] Record PASS/LIVE_BLOCKED/IMPLEMENTATION_GAP/FAIL and evidence for every mapped acceptance row, with mock/live distinction. BUILD_STATUS reflects actual results, implementation commit, approval commit, package hash, prerequisites and recovery.
 - [ ] Provide user setup/use runbook and remaining blockers. Local-core/testing release with disclosed external gaps is distinct from fully connected first-release completion; unimplemented mandated paths cannot be silently dropped.
 
-**Verification / acceptance:** Deterministic safety/recovery checks pass, genuine M1 free-only output exists, unattended workflow and Windows UX work, submission protocol is proven and capability gaps are honest. Connected claims require their own actual proof.
+**Verification / acceptance:** Deterministic safety/recovery checks pass, genuine M1 output from a real provider exists, unattended workflow and Windows UX work, submission protocol is proven and capability gaps are honest. Connected claims require their own actual proof.
 
 **Escalation:** Safety/cost/integrity failure stops affected release feature. External gaps retain explicit fallback and owner decision if locked scope must change.
 

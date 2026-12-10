@@ -1,15 +1,16 @@
-# Application tests
+# Tests
 
-Use host Node 24.19.0: `npm run test:unit`, `npm run test:integration`, and
-`npm run typecheck`. Engine tests use `node --test` on erasable TypeScript.
+Use Node 24.19.0. Current results are in [BUILD_STATUS](../docs/BUILD_STATUS.md).
 
-Integration tests use synthetic SQLite migration/CAS/publication fixtures and
-real local Windows named-pipe/ACL/headless-process checks. Passing tests remove
-their own temporary profiles outside the checkout. The headless test prints
-sanitized database/ID evidence before cleanup.
+| Command | Covers |
+|---|---|
+| `npm run typecheck` | Types in the engine and the desktop app |
+| `npm run test:unit` | Rules and checks, including the locked-specification check |
+| `npm run test:integration` | Storage, recovery, engine connection, document creation and simulated AI workers |
+| `npm run test:e2e` | Builds and opens the real desktop app |
 
-Tests perform no inference, school access, credential onboarding or school
-writes. `smoke:free` is a separate LIVE_BLOCKED placeholder. No desktop E2E or
-real academic deliverable is claimed. Developer bootstrap tests remain separate
-in `superpowers-bootstrap.test.mjs`; their historical Windows symlink failure
-has not been fixed by M1-01.
+- **No test calls a real AI model, signs in or contacts a school.** AI replies are simulated and must be labeled that way.
+- Tests use made-up or public sample data, in temporary folders outside the repository.
+- Tests that render documents are skipped if LibreOffice is not installed.
+- Live runs are separate and need permission; see the [live run guide](../docs/implementation/LIVE_RUN_RUNBOOK.md).
+- `superpowers-bootstrap.test.mjs` covers developer tooling and is not part of the commands above.

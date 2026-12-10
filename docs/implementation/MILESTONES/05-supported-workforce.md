@@ -1,115 +1,94 @@
-# M5 — Supported browser workforce and optional Codex
+# M5 — AI providers: live proof and reliability
 
-**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).**
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Rewritten on 2026-12-10 to follow
+[DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10). Task IDs are unchanged.
 
-> **Provider update (2026-12-10):** [DECISIONS section 7](../../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
-> ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
-> OpenCode is used.
+**Goal:** Prove with real use that the student's chosen AI providers can receive complete task documents, return usable work, and
+replace one another without losing progress.
 
-**Goal:** Prefer supported browser-chat workers when useful, transfer complete relevant documents, recover real artifacts and preserve independent OpenCode-only work.
+**Relation to P-01:** [P-01](../tasks/P-01-ai-providers.md) builds the shared interface, the adapters and the settings, tested with simulated
+providers. M5 proves them live and closes the gaps that simulation cannot show. Do not build a second adapter layer.
 
-**Architecture / stack:** Small adapters around existing lead, broker, events and store; no consumer scraping gateway or permanent fleet.
-
-**Spec:** PRD P-03/08/09/09A/10; SDD §§2, 5 optional Codex, 5A, 6 browser/document authority; TDD WEB-01–04, AGENT-01–05, COST-02, OC-03.
+**Spec:** DECISIONS section 7; PRD P-03, P-08, P-09, P-09A and P-10; TDD WEB-01–04, AGENT-01–05, COST-01/02 and OC-03, read as applying to
+any enabled provider.
 
 ## Starting conditions and review focus
 
-M0-03 performs early mechanism investigation without M2/M4/UI. M5-01 implements its capability record after M1 contracts; actual M5-02/03 dispatch needs M2; settings integration waits for M4-02 only. No probe replaces M1 free-only proof. Paths are proposed. Review focus: developer-only tools, wrong account, incomplete transfer/return, session loss and paid/disabled fallback. Sol/Luna are roles, not callable identities.
+P-01 is complete. M5-01 can begin as soon as a person has connected a provider; M5-02 to M5-04 also need M2. Nobody signs in, pays or accepts
+terms on the user's behalf. Review focus: wrong account, unexpected cost, incomplete documents, lost progress and calls to a provider that is
+turned off.
 
-## M5-01 — Probe supported installed-app capability
+## M5-01 — Verify each provider's real capability
 
-**Objective / prerequisites:** Turn M0-03 evidence into truthful app capability and verify a supported mechanism; M1 contracts and authorized environment. No M2/M4 dependency for probe itself.
+**Objective / prerequisites:** Replace assumptions with observed facts for every provider that is connected; P-01.
 
-**Files:** `apps/agent/src/workers/browser/{capabilities.ts,adapter.ts}`, `tests/unit/browser-capability.test.ts`; concise capability evidence. The capability is exposed through the existing engine query; its settings-UI integration happens in M4-02, not here.
+- [ ] For each connected provider, record the version, sign-in method, available models, context size, cost status, data terms and the official
+  source and date that permit this use.
+- [ ] Run one small authorized request on public sample text. Confirm the model, cost, output and cancellation behave as the adapter expects.
+- [ ] Test a signed-out account, an exhausted limit, an unsupported version and a provider that returns no usable result.
+- [ ] Show each result in settings as available, needs sign-in, limited or unavailable, with the reason. Installation alone is not proof.
 
-**Interfaces:** WorkerCapability records mechanism, account/session, attachment/result types, permission/entitlement, freshness and blocked reason.
-
-- [ ] Consume M0-03's candidates: documented first-party Work/Codex/browser interface, documented app-usable connector/companion protocol, separately labeled user-mediated fallback. Check installed-app invocation, permitted unattended use, full document/result interfaces and entitlement. One focused session (maximum two hours) ends with evidence or blocker. Coding-chat-only tools and user-mediated handoff do not prove unattended WEB-01.
-- [ ] Probe permitted chat invocation, document attachment, completion monitoring and editable-result recovery through a supported interface. Verify account, required prompts and entitlement. No inference before cost/authorization gates pass.
-- [ ] Implement available/unsupported/needs-auth/temporarily-unavailable with reasons/version/expiry. Unsupported consumer automation never justifies prohibited DOM/network scraping or bypassed platform prompts.
-- [ ] Test absent browser, expired login, wrong account, no file return, provider denial and accidentally advertised developer-only tool. Failed capability leaves free OpenCode fallback selectable.
-
-**Verification / acceptance:** Record actual supported probe or actual absence/denial. Browser installation alone is insufficient; an unavailable probe cannot claim WEB-01.
-
-**Escalation / downstream:** If none qualifies, record WAITING_BROWSER and request F-13 owner decision: retain blocked target while independent OpenCode continues, or explicitly approve OpenCode-first release scope change. Pending answer grants no waiver/automation authority. Do not generalize local failed probe into universal impossibility. M5-02 requires a proven eligible route.
+**Escalation:** If a provider's terms or interface do not permit this use, mark it unavailable, record the evidence and continue with the others.
+Never scrape a consumer chat website.
 
 **Done when — M5-01:**
 
-- Test: `tests/unit/browser-capability.test.ts`, minimum named cases `developer-only-tool-rejected`, `missing-result-interface-unsupported`, `unavailable-route-preserves-fallback`.
-- Command: `node --test tests/unit/browser-capability.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
-- Evidence: standard fields plus m0 candidate matrix, supported installed-app docs/probe, blocked reason and explicit pending/received owner decision.
+- Test: `tests/unit/provider-capability.test.ts`, minimum named cases `installed-is-not-connected`, `unsupported-version-reported`,
+  `unavailable-provider-preserves-others`.
+- Command: `node --test tests/unit/provider-capability.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus a capability record for each provider, labeled live or not connected.
 
 ## M5-02 — Complete handoff and durable result
 
-**Objective / prerequisites:** Real authorized browser worker roundtrip; M5-01 available, M1/M2 broker.
+**Objective / prerequisites:** Prove a full assignment round trip with a real provider; M5-01 and M2.
 
-**Files:** `apps/agent/src/workers/browser/{dispatch.ts,results.ts}`, broker destination checks, `tests/integration/browser-roundtrip.test.ts`, private smoke procedure.
-
-**Interfaces:** Existing `buildPacket`/`runWorker`; chat handles are replaceable metadata; trusted result transport returns verified candidate manifest.
-
-- [ ] Build packet with complete relevant rubric/PDF/references, current revisions, prior artifact and checkpoint. Standing grant avoids routine per-file prompts; provider/school restrictions, credential exclusions and mandatory platform consent remain binding.
-- [ ] Verify current account/chat before transfer. Use supported attachments/file access and record delivered hashes or explicit incomplete status. Several chats/operators may be useful if truly available; no fixed model/version count.
-- [ ] Persist packet, dispatch/progress, returned files and next action locally. Retrieve only through permitted download/file/connector path. Validate path/type/hash/provenance and existing rubric/render checks. Chat text claiming a file exists is not artifact return.
-- [ ] Test wrong destination, expiry after transfer, attachment failure, unrelated secret file, changed rubric, closed tab and missing remote result. Preserve useful work/checkpoint and permit fresh worker continuation without old chat history.
-- [ ] Run one authorized synthetic assignment roundtrip and a recovery failure. Separate actual supported invocation from mocks. School cookies/tabs/submission tools never enter this adapter.
-
-**Verification / acceptance:** Real WEB-01/03/04 evidence where supported plus negative tests; substantive editable output passes common publication checks. Unsupported route stays blocked while WEB-02 fallback is demonstrated, never fabricated.
-
-**Escalation / downstream:** Unsupported transfer/result requires fallback or review of a material replacement mechanism. M5-03 uses actual capabilities/health.
+- [ ] Send the complete relevant instructions, rubric, references, earlier version and checkpoint under the student's standing permission.
+  Exclude credentials and unrelated coursework.
+- [ ] Confirm the account before sending. Record what was delivered, or state what could not be.
+- [ ] Save progress and returned work locally. Accept a result only after the normal format, source and rubric checks.
+- [ ] Test a missing document, a changed rubric, a lost session and a result that claims a file exists when it does not.
+- [ ] Complete one authorized sample assignment, then repeat it with an interruption and a new session.
 
 **Done when — M5-02:**
 
-- Test: `tests/integration/browser-roundtrip.test.ts`, minimum named cases `full-packet-transferred`, `wrong-account-denied`, `closed-tab-fresh-worker-resumes`, `returned-artifact-verified`.
-- Command: `node --test tests/integration/browser-roundtrip.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
-- Evidence: standard fields plus actually supported invocation/attachment/result evidence with hashes or explicit WEB-01 live blocker; no simulated success.
+- Test: `tests/integration/provider-roundtrip.test.ts`, minimum named cases `full-packet-transferred`, `wrong-account-denied`,
+  `lost-session-fresh-worker-resumes`, `returned-artifact-verified`.
+- Command: `node --test tests/integration/provider-roundtrip.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus provider, model, delivered document hashes, output checks and a live or simulated label.
 
-## M5-03 — Adaptive preference and fallback
+## M5-03 — Student order, roles and fallback
 
-**Objective / prerequisites:** Lead chooses useful eligible workers while preserving Free-only guarantees; M5-01, M5-02 where available.
+**Objective / prerequisites:** Prove that mixed and single-provider setups both finish work; M5-01 and M5-02.
 
-**Files:** `apps/agent/src/workers/{dispatch.ts,health.ts}`, lead context/mode enforcement, `tests/integration/workforce-fallback.test.ts`.
-
-**Interfaces:** `checkRoute` gates mode/capability/privacy/entitlement; common events/results. Backend enforces limits; native lead chooses strategy.
-
-- [ ] Supply truthful current capabilities. Balanced prefers supported browser workers when useful; lead may select free OpenCode or combinations by task/quality/health. No static model-to-task table or one-worker ceiling.
-- [ ] Enforce OpenCode-free-only before any dispatch; browser/Codex cannot run there. Reapply full-route free gate for every native delegation; browser path requires supported entitlement and no paid API fallback. Record actual selected worker/reason/result, usage only if exposed.
-- [ ] On unavailable browser, quota/attachment/result error, checkpoint and choose eligible free OpenCode or WAITING_MODEL. Avoid repeating completed work or publishing late results after takeover; use attempt fencing. Do not lower quality to hide failure.
-- [ ] Test Balanced available/unavailable browser, partial output, all routes unavailable, mid-dispatch mode change and late result. Demonstrate the same substantial task entirely in OpenCode-free-only without browser/Codex.
-
-**Verification / acceptance:** Preference/fallback tests and production-path smoke pass. Mark actual versus mocked browser legs. Browser failure cannot block independent free-only work when an eligible route exists.
-
-**Escalation / downstream:** Stop unsafe adapter boundaries; trusted submission in M6 stays separate.
+- [ ] Follow the student's provider order and role choices. Within them, the lead may choose how to divide the work.
+- [ ] When a provider fails or reaches a limit, keep finished work and continue with the next enabled provider. If none is left, wait and say why.
+- [ ] Recheck cost, permission and data terms before every call, including calls made by a provider's own helper agents.
+- [ ] Test one provider doing everything, a mix, a change of settings during work, a late reply and all providers unavailable.
 
 **Done when — M5-03:**
 
-- Test: `tests/integration/workforce-fallback.test.ts`, minimum named cases `balanced-prefers-eligible-web`, `browser-unavailable-free-fallback`, `free-only-no-web-codex`, `late-result-fenced`.
-- Command: `node --test tests/integration/workforce-fallback.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
-- Evidence: standard fields plus lead route reasons/capability digests, actual independent free-only output and honest real/mock browser leg.
+- Test: `tests/integration/provider-fallback.test.ts`, minimum named cases `student-order-respected`, `single-provider-completes-work`,
+  `failure-continues-with-next-provider`, `late-result-fenced`.
+- Command: `node --test tests/integration/provider-fallback.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus the reason for each provider choice, and one real single-provider result.
 
-## M5-04 — Optional enabled Codex and workforce checkpoint
+## M5-04 — Opt-in, spending limits and final check
 
-**Objective / prerequisites:** Legitimate Codex capability only when explicitly enabled; M5-03, runtime authorization for any live use.
+**Objective / prerequisites:** Prove that the app never uses or pays for anything the student did not choose; M5-03.
 
-**Files:** `apps/agent/src/workers/codex/{capabilities.ts,runner.ts}`, settings, `tests/unit/codex-policy.test.ts`, M5 evidence.
-
-**Interfaces:** Common runner/events/broker, separate entitlement evidence; no assumed OpenAI API credits.
-
-- [ ] Inspect supported installed CLI/interface, authentication and actual entitlement/limits without paid API routing. Absent route stays unavailable; do not auto-install a billable integration.
-- [ ] Persist explicit enable/disable and data scope; default disabled. Lead may choose enabled valuable Codex without first exhausting free attempts, while Free-only always excludes it. Revocation blocks new dispatch and safely fences pending work.
-- [ ] Reuse runner tool/workspace/event validation with no school credentials. Test disabled, unavailable quota, unknown usage and enabled allowed dispatch. Live smoke requires actual user runtime enablement; fixture tests never imply entitlement.
-- [ ] Record supported-browser proof or concrete gap, packet egress, free-only independence, optional Codex state and recovery. Update BUILD_STATUS from actual results.
-
-**Verification / acceptance:** AGENT-04/COST-02 pass; optional adapter has tested legitimate route or honest unavailable state. Browser proof remains separate and pending if blocked.
-
-**Escalation / downstream:** No assumed Plus-funded API calls/new spending. M6 consumes verified output/capability matrix, never general-worker school authority.
+- [ ] Confirm that a provider that is turned off is never called, including when others fail. Turning one off stops its new work safely.
+- [ ] Confirm that pay-per-use is off by default, needs the student's opt-in for that provider and stops before the limit is exceeded.
+- [ ] Show usage only when the provider reports it. Otherwise say it is unknown.
+- [ ] Record the final state of every main provider and both "Other AI" connection types. Update BUILD_STATUS from observed results.
 
 **Done when — M5-04:**
 
-- Test: `tests/unit/codex-policy.test.ts`, minimum named cases `disabled-codex-denied`, `enabled-entitled-route-selectable`, `quota-unknown-not-invented`.
-- Command: `node --test tests/unit/codex-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
-- Evidence: standard fields plus explicit enablement/entitlement or unavailable state; scoped packet/tool policy and actual usage when exposed.
-
+- Test: `tests/unit/provider-policy.test.ts`, minimum named cases `disabled-provider-denied`, `paid-use-requires-opt-in`,
+  `spending-limit-enforced`, `unknown-usage-not-invented`.
+- Command: `node --test tests/unit/provider-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
+- Evidence: standard fields plus the student's settings, the observed cost and any provider left unverified.
 
 ## Completion and handoff
 
-Run workforce/packet/cost tests, actual free-only workflow and authorized supported browser smoke where possible. Record real/mocked legs and installed-app mechanism. A known unsupported preferred route needs an explicit blocker and fallback; an uninvestigated route is not complete. Do not self-waive browser-workforce requirements.
+M5 is complete when at least one provider has finished real work alone, fallback has been proven, and every other supported provider is either
+proven or listed with the reason it is not. Do not describe a simulated result as a working provider.

@@ -10,7 +10,7 @@
 
 ## Starting conditions and review focus
 
-M2 contracts and real desktop exist. Integrate M3 coverage as available; unavailable live source does not block local UX work. All paths are proposed extensions. Review focus: routine deadlines hidden by exceptions; dangerous renderer APIs; lost external edits; valid but unreadable/incorrect artifacts; install/restart corrupting user state.
+M2 contracts and real desktop exist. [U-01](../tasks/U-01-app-experience.md) already delivers the first redesigned screens; M4-01 and M4-02 extend them with real Classroom and scheduling data. Integrate M3 coverage as available; unavailable live source does not block local UX work. All paths are proposed extensions. Review focus: routine deadlines hidden by exceptions; dangerous renderer APIs; lost external edits; valid but unreadable/incorrect artifacts; install/restart corrupting user state.
 
 ## M4-01 — Today, Folio, Needs you and Upcoming
 
@@ -44,12 +44,12 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Files:** Desktop `controls/`, `preferences/`, `HumanAsk.tsx`, `History.tsx`, narrow IPC validators; `tests/e2e/control-flow.test.ts`.
 
-**Interfaces:** `requestControl`, expected record versions, actual capability settings. Submission UI stays LOCAL_ONLY/disabled until M6 executor exists.
+**Interfaces:** `requestControl`, expected record versions, actual capability settings. Submission UI stays LOCAL_ONLY/disabled until M6 executor exists. Include the checking schedule and the AI-allowed setting (DECISIONS section 8).
 
 - [ ] Expose pause/resume, open/export, revision request, takeover/hand-back, requirement correction and ask response with history. Explain what waits, why and what independent work continues.
-- [ ] Add Balanced default (supported-web preference), OpenCode-free-only and explicit Codex enablement. Persist choices; disabled routes cannot dispatch the next call. Show unavailable/unknown capabilities honestly.
+- [ ] Use the provider settings from [P-01](../tasks/P-01-ai-providers.md): which providers are on, their order and their roles. Persist choices; a provider that is turned off cannot receive the next call. Show unavailable/unknown capabilities honestly.
 - [ ] Separate preparation autonomy from submission policy. LOCAL_ONLY keeps private work autonomous. No compulsory “approve all drafts” queue; pre-M6 UI cannot activate unsupported mutations.
-- [ ] Test stale commands, human edits during preview, lost IPC/reconnect, duplicate clicks, disabled Codex and unanswered asks. Optional review never blocks another job. Diagnostics show actionable redacted details.
+- [ ] Test stale commands, human edits during preview, lost IPC/reconnect, duplicate clicks, disabled providers and unanswered asks. Optional review never blocks another job. Diagnostics show actionable redacted details.
 
 **Verification / acceptance:** End-to-end control tests and actual-editor takeover/revision pass; files/history survive reconnect and settings take effect.
 
@@ -59,7 +59,7 @@ M2 contracts and real desktop exist. Integrate M3 coverage as available; unavail
 
 **Done when — M4-02:**
 
-- Test: `tests/e2e/control-flow.test.ts`, minimum named cases `takeover-no-overwrite`, `stale-command-conflict`, `disabled-codex-not-dispatched`, `optional-review-does-not-block`.
+- Test: `tests/e2e/control-flow.test.ts`, minimum named cases `takeover-no-overwrite`, `stale-command-conflict`, `disabled-provider-not-dispatched`, `optional-review-does-not-block`.
 - Command: `npm run test:e2e -- tests/e2e/control-flow.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
 - Evidence: standard fields plus actual editor revision/history, reconnect persistence, modes/asks and rejected stale command.
 

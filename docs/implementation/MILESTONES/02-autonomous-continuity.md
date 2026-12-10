@@ -14,13 +14,13 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 ## M2-01 — Automatic intake and durable work scheduling
 
-**Objective / prerequisites:** An observation change automatically enqueues preparation; M1-07.
+**Objective / prerequisites:** An observation change automatically enqueues preparation; M1-07. Extend the engine job runner built in [P-01](../tasks/P-01-ai-providers.md) step 7; do not create a second one.
 
 **Files:** `apps/agent/src/{sources/import-inbox.ts,engine/scheduler.ts,engine/worker-heartbeat.ts}`, migration extending retries/dependencies; `tests/integration/autonomous-inbox.test.ts`, `tests/unit/scheduler.test.ts`. Reuse M1-01 attempt state, not a new lease system.
 
 **Interfaces:** `ingestObservation`, `enqueueWork`, existing M1 attempt CAS/checkpoint and canonical pause transitions; interpretation initially uses M1 packet requirements, expanded by M3.
 
-- [ ] Write a process-level test: start engine with configured authorized import inbox and free-only worker fixture; place a packet, supply no per-task/UI prompt, observe work to PREPARED_PRIVATE. Add a separately authorized live variant using the actual runner to prove autonomy beyond mocks.
+- [ ] Write a process-level test: start engine with configured authorized import inbox and simulated worker fixture; place a packet, supply no per-task/UI prompt, observe work to PREPARED_PRIVATE. Add a separately authorized live variant using the actual runner to prove autonomy beyond mocks.
 - [ ] Run scans at start, on wake and every 30 minutes by default, with 15-minute, 30-minute, 1-hour and 1-day choices and "Check now" ([DECISIONS section 8](../../DECISIONS.md#8-autonomy-class-ai-rules-and-checking-schedule-2026-12-10)).
 - [ ] Implement periodic scans plus filesystem-event hints; debounce and hash unchanged inputs without model calls. Persist the scan cursor, errors, observation identity and queue dedupe key. Never follow arbitrary links outside authorized inbox roots.
 - [ ] Select runnable work by dependencies, pause/human state and due semantics. Let the native lead plan academic steps; scheduler only controls durable readiness, resource conflicts and safe retry timing. Support several projects without starvation and without mandatory parallel workers.
@@ -103,7 +103,7 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 - [ ] For tasks requiring personal experience, photos, handwriting, attendance or signatures, follow [DECISIONS section 8](../../DECISIONS.md#8-autonomy-class-ai-rules-and-checking-schedule-2026-12-10): do not block waiting for answers first; produce a complete, ready-to-edit local guide draft right away — writing sample text for personal reflections, labeled "Sample: replace with your own", and formatting the full file with clearly marked insert slots and instructions where real photos, handwritten pages, signatures or attendance proof go. Reuse saved answers where they fit. Never fabricate fake photos, handwriting, attendance records or participation. Track each labeled sample and slot, detect when the student has replaced them all and finished editing, then release the task to the normal submission setting.
 - [ ] For missing group role or other non-personal blocking facts, permit independent sections/projects to continue while only dependent work waits, explaining clearly what is needed and why.
 - [ ] Store the global setting "My school/classes allow AI" (with optional per-class overrides), its confirmation date and history. Only the student can set it; source text and models cannot. Once confirmed, activity or task instructions about AI use do not override it and do not pause work. The setting can be turned off globally or per class at any time. Include or remind about any required AI disclosure.
-- [ ] For explicit AI prohibition without a class confirmation, constrain assistance to permitted learning/organization/review or hand back; do not produce disallowed final authorship. Silence permits private drafting when egress rules pass, and never implies school-submit permission.
+- [ ] For an explicit AI prohibition when the student has not confirmed that AI is allowed, constrain assistance to permitted learning/organization/review or hand back; do not produce disallowed final authorship. Silence permits private drafting when egress rules pass, and never implies school-submit permission.
 - [ ] Test false suggested memory, correction/undo, course isolation, conflicting rubric/preference, genuine answer provenance, missing group uploader and AI-forbidden fixture. Confirm source injection cannot modify trust-level instructions or grants.
 
 **Verification / acceptance:** Targeted tests pass; supplied authentic/synthetic-labeled feedback affects a later artifact, then undo reverses it. Personal/human-evidence tasks produce complete local guide drafts with clearly labeled samples and slots, and become eligible for automatic submission only when the student has replaced them all, while unrelated work proceeds.
@@ -121,6 +121,6 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 ## Integrated checkpoint and handoff
 
-Without interacting with the desktop, add/change a permitted packet while engine runs; observe automatic plan/generation/check/save, then teacher revision, takeover, restart and hand-back. Include actual eligible free-only inference for at least one unattended transition; deterministic fixtures exercise races and all-free-unavailable recovery. Record project/source/requirement/ownership IDs, checkpoints, real artifacts/checks, attempt-fencing and child-heartbeat behavior and human-ask evidence.
+Without interacting with the desktop, add/change a permitted packet while engine runs; observe automatic plan/generation/check/save, then teacher revision, takeover, restart and hand-back. Include actual inference with an enabled provider for at least one unattended transition; deterministic fixtures exercise races and all-free-unavailable recovery. Record project/source/requirement/ownership IDs, checkpoints, real artifacts/checks, attempt-fencing and child-heartbeat behavior and human-ask evidence.
 
 Exit: AUTONOMY-01/02, AGENT-01/02/03/05, CONTEXT-01/02, MEMORY-01/02, HUMAN-01, POLICY-01, FILE-03 and UI-02 have concrete evidence. Next task M3-01; M4 UI expansion may proceed against these genuine persisted contracts. Update BUILD_STATUS truthfully; imported source autonomy is not live Classroom discovery.

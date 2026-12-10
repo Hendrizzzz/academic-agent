@@ -12,6 +12,8 @@
 
 ## M0-01 — Runtime provider/account readiness
 
+These steps describe the OpenCode route. For other providers, use P-01 step 4 and their own sign-in.
+
 **Prerequisites:** Read-only installed CLI metadata; no product code dependency. **Output:** A short provider onboarding checklist consumed by M1-02 and UI M1-06; no copying of global auth/config.
 
 - [ ] Identify permitted provider account connection method for the private runtime data profile: isolated supported auth login or OS-protected key injection. Record whether a connection/Console workspace is needed and which owner action remains unauthorised.
@@ -36,23 +38,18 @@
 
 **Done when:** `M0-google-readiness.md` lists project/client availability, scoped read plan, Testing/admin/expiry constraints, account identity verification procedure and blocked surfaces. Expected observable is an actionable permission/setup checklist, not a functioning connection claim. M3-01 owns actual authorized read and `reauth-required-preserves-coverage` test.
 
-## M0-03 — Early supported-browser mechanism decision
+## M0-03 — Supported provider access
 
-**Prerequisites:** No M2/M4 or installed UI dependency. **Output:** Evidence consumed by M5-01; no application worker implementation. Investigate for one focused session, at most two hours, then record result/unknowns instead of broad research.
+**Prerequisites:** None. **Output:** Documentation evidence used by P-01 step 4 and M5-01.
 
-Predeclared candidates to check against current first-party docs and app-usable permissions:
+- [ ] For each main provider, record the official interface, sign-in method, data terms and whether this app may use it unattended. Include the
+  source address and date.
+- [ ] Mark a provider unavailable when no supported route exists. Never treat missing documentation as permission.
 
-1. A documented ChatGPT Work/Codex/browser integration that explicitly permits this local application's invocation, full relevant-document transfer and durable result return.
-2. A documented first-party connector/tool connection or supported extension/companion protocol exposed to a third-party local app for that workflow, with permitted unattended use.
-3. A supported user-mediated file handoff as a fallback candidate only. It does not satisfy autonomous web-chat delegation and must never be scored as WEB-01 unattended success.
+Browser control of a consumer chat website is optional and does not block the release (F-13, decided 2026-12-10). Use it only if the
+provider explicitly permits it.
 
-- [ ] For each, record documentation URL/date, app availability (not merely this coding harness), terms/authorization, invocation, file transfer/result interface and account/entitlement. Absence of a documented supported route means unavailable/unverified, not a license to use Playwright/DOM/network scraping.
-- [ ] Exit AVAILABLE only if every required mechanism/permission has evidence; otherwise list unsupported/unknown and the precise missing interface. No live model dispatch is required for a planning probe; M5-02 owns actual authorized roundtrip.
-- [ ] If no candidate qualifies, raise the F-13 owner decision: retain blocked browser target and continue independent OpenCode work, or explicitly authorize an OpenCode-first release scope change. Until answered/approved, retain the locked preference and full-release blocker. Do not silently relabel fallback as the browser workforce.
-
-**Failure/recovery / escalation:** Provider denial stops that mechanism. Continue M1 and unrelated tracks; no paid API substitute or new product requirement.
-
-**Done when:** `M0-browser-mechanisms.md` has candidate-by-candidate evidence, bounded-probe outcome, supported/unverified distinction and owner decision state. Expected output is concrete capability evidence/decision request, never proof of browser inference. M5-01 later tests `developer-only-tool-rejected` and `unsupported-route-reported`.
+**Done when:** the P-01 task note has an entry for every main provider, marked permitted, not permitted or unknown.
 
 ## M0-04 — Same-project controlled Classroom test readiness
 
@@ -68,4 +65,4 @@ Predeclared candidates to check against current first-party docs and app-usable 
 
 ## Handoff
 
-Each track records last verified result, unknowns and next action. Completion is prerequisite clarity, not an application milestone or blanket permission grant. F-13 remains an explicit owner decision if unsupported; F-14 has the owner's fail-closed answer. Preserve all previously verified product work and proceed through actual task prerequisites.
+Each track records last verified result, unknowns and next action. Completion is prerequisite clarity, not an application milestone or blanket permission grant. F-13 is resolved: browser chat control is not required. F-14 has the owner's fail-closed answer. Preserve all previously verified product work and proceed through actual task prerequisites.

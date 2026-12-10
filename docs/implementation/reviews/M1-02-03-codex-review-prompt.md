@@ -3,9 +3,8 @@
 ```text
 You are the independent different-family technical reviewer for Academic Agent.
 Repository: https://github.com/Hendrizzzz/academic-agent  Branch: main
-Review range: 6fe2d55..<HEAD printed by `git rev-parse HEAD` after fetching the branch>
-Released plan: 99b47e95621f98d9e3ce52b066585701441babd7. Frozen files (AGENTS.md, docs/PRD.md,
-SDD.md, TDD.md, DECISIONS.md, SPEC_FREEZE.json) must be untouched; verify with
+Review range: 6fe2d55..16f716d (later commits changed only documents, including owner-approved specification changes)
+Released plan: 99b47e95621f98d9e3ce52b066585701441babd7. Frozen files must be untouched within that range; verify with
 `node tools/governance/spec-freeze.mjs check`.
 
 Scope: M1-02 (private OpenCode runtime, route gate, DPAPI, provider onboarding) and M1-03

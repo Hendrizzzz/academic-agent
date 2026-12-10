@@ -1,4 +1,4 @@
-# M1 — Real free-only artifact, desktop review and restart
+# M1 — First real artifact, desktop review and restart
 
 **Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Incorporates F-01–09, F-14/15/17/21/22 (P2) and the P3 corrections recorded in [final reconciliation](../reviews/1abc99e-final-reconciliation.md).
 
@@ -14,7 +14,9 @@
 
 ## Starting conditions and file map
 
-Independent approval names a plan commit. Read [BASELINE](../BASELINE.md): no application manifest/source yet. Existing files that may change: app READMEs, tests README, BUILD_STATUS. The developer symlink fixture is a separate tooling follow-up, not a product prerequisite. All source/test paths below are **proposed**. M1-01 creates scripts before use. M0 account/browser/OAuth/test-course prerequisites proceed independently without granting new permissions. M1 uses an explicitly synthetic packet with supplied public references; no school credentials or writes. Provider connection and live eligibility still require actual authorization.
+**Progress:** M1-01 to M1-06 are built and tested. M1-07 still needs a real AI run; see [BUILD_STATUS](../../BUILD_STATUS.md). The rest of this section records the conditions when the milestone began.
+
+Read [BASELINE](../BASELINE.md): no application manifest/source existed at the start. Existing files that may change: app READMEs, tests README, BUILD_STATUS. The developer symlink fixture is a separate tooling follow-up, not a product prerequisite. All source/test paths below are **proposed**. M1-01 creates scripts before use. M0 account/browser/OAuth/test-course prerequisites proceed independently without granting new permissions. M1 uses an explicitly synthetic packet with supplied public references; no school credentials or writes. Provider connection and live eligibility still require actual authorization.
 
 Proposed locations: `apps/agent/src/{store,engine,workers,documents,artifacts,transport,secrets}`, `apps/desktop/{electron,src}`, `packages/contracts/{src,schemas}`, `tests/{fixtures,integration,unit,e2e}`, root `package.json`, TypeScript configs and lockfile. Runtime data/evidence belongs outside the checkout. Organize equivalent cohesive modules if this reduces friction.
 
@@ -209,19 +211,19 @@ production provenance/licenses and power-loss validation remain explicit M4 gate
 
 ## M1-07 — Integrated live proof and fault recovery
 
-**Objective / prerequisites:** Prove the entire milestone with real inference and recoverable state; M1-01–06.
+**Objective / prerequisites:** Prove the entire milestone with real inference and recoverable state; M1-01–06. The live run may use any enabled provider (DECISIONS section 7). The OpenCode-specific steps below apply only when OpenCode is used.
 
 **Files:** Create `tests/integration/restart.test.ts`, proposed authorized `tools/smoke/free-artifact.ts`, sanitized evidence summary under `docs/implementation/evidence/`; update existing BUILD_STATUS only with observed results.
 
 **Interfaces:** Use the same production eligibility/packet/runner/store paths as the app; smoke tooling cannot bypass gates.
 
-- [ ] Run deterministic checks and build first. In an authorized free-only profile, import the synthetic packet once, execute actual eligible OpenCode, produce/render/check/publish the substantive DOCX and display it. Record route evidence and actual execution IDs/output; a mocked model cannot satisfy this step.
+- [ ] Run deterministic checks and build first. In an authorized profile, import the synthetic packet once, execute a real eligible provider, produce/render/check/publish the substantive DOCX and display it. Record route evidence and actual execution IDs/output; a mocked model cannot satisfy this step.
 - [ ] Kill native worker and its owned private server during generation; confirm no orphan and no change to shared service state. Restart from CandidateContent progress/content/packet in fresh session, CAS-reject old callbacks and duplicate section/publication. Kill engine around staging/SQL commit; reconcile journal.
 - [ ] Inject model-not-found/rate-limit after a checkpoint. Refresh eligibility and switch to another verified free model if available; otherwise demonstrate WAITING_MODEL with intact work. Mark injected errors as injected, not actual provider disappearance.
 - [ ] Remove all eligible routes in a controlled configuration. Assert no Codex/paid inference starts, no school mutation capability exists and artifact remains readable. Re-enable an eligible route and resume the actual next safe step.
 - [ ] Close/reopen window and kill/relaunch engine/main. OS-restart M1 test uses manual relaunch; autostart is not implemented until M4. Verify hashes/revision/next action, owned-child cleanup and route revalidation. Test controlled disk-full/access-denied without losing prior output. Record no claim of running while machine/main/engine were absent.
 
-**Verification / acceptance:** All first-slice proofs exist: genuine free-only run, editable artifact, substantive rubric/render evidence, useful desktop, restart, no unconfigured writes/paid routes. Deterministic crash tests and real run evidence are separately labeled. If live inference cannot pass eligibility, M1 remains incomplete even if scaffolding passes.
+**Verification / acceptance:** All first-slice proofs exist: genuine run with an enabled provider and no unapproved cost, editable artifact, substantive rubric/render evidence, useful desktop, restart, no unconfigured writes/paid routes. Deterministic crash tests and real run evidence are separately labeled. If live inference cannot pass eligibility, M1 remains incomplete even if scaffolding passes.
 
 **Escalation:** Missing eligible route is a recoverable external blocker; unsafe cost/isolation shortcuts are forbidden. Preserve local implementation and continue unrelated work using BLOCKER_PROTOCOL.
 

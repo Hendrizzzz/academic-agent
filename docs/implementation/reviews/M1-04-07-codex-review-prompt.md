@@ -6,8 +6,8 @@ LibreOffice render and a real Electron/engine process; no live model ran, so M1 
 ```text
 You are the independent different-family technical reviewer for Academic Agent.
 Repository: https://github.com/Hendrizzzz/academic-agent  Branch: main
-Review range: ee88ff3..<HEAD printed by `git rev-parse HEAD` after fetching the branch>
-Released plan: 99b47e95621f98d9e3ce52b066585701441babd7. Frozen files must be untouched
+Review range: ee88ff3..16f716d (later commits changed only documents, including owner-approved specification changes)
+Released plan: 99b47e95621f98d9e3ce52b066585701441babd7. Frozen files must be untouched within that range
 (`node tools/governance/spec-freeze.mjs check`).
 
 Scope (deterministic only; the model worker and reviewer in these tests are mocks over a committed synthetic fixture):

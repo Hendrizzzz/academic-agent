@@ -1,6 +1,6 @@
 # Proposed shared runtime contracts
 
-**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). These are proposed interfaces, not working application code. Source: SDD §§2–6, 8.
+**Status: Released for implementation on 2026-10-29 (plan commit `99b47e9`).** Revises P1 after the actual [Opus review](reviews/66d321c-opus.md) (P2), with P3 corrections recorded in the [final reconciliation](reviews/1abc99e-final-reconciliation.md). The interfaces needed for M1 are implemented; the rest are designs for later milestones. Check the code before relying on one. Source: SDD §§2–6, 8.
 
 > **Provider update (2026-12-10):** [DECISIONS section 7](../DECISIONS.md#7-ai-provider-choice-2026-12-10) overrides any text below that prefers
 > ChatGPT web chat or requires OpenCode. Any capable provider the student enables may do the work. OpenCode-specific checks apply only when
@@ -12,6 +12,7 @@
 - M1-03: CandidateContent.
 - M1-05: Readiness Policy.
 - M1-06: Electron spawn/attach/supervision.
+- P-01: the provider-neutral interface, settings and job runner. It generalizes `RouteRequest` and `EligibleRoute` without weakening their checks.
 
 Later tasks extend these compatibly.
 
@@ -182,7 +183,7 @@ Onboarding connects the runtime's own data profile, never copies global auth/ses
 
 ## CandidateContent v1
 
-M1-03 writes these proposed contracts/schemas in `packages/contracts/src/candidate.ts` and `packages/contracts/schemas/`. These files do not exist yet. JSON schemas use draft 2020-12, reject additional properties and bound sizes; supply positive/negative fixtures. Artifact generators accept only validated data.
+These contracts are implemented in `packages/contracts/src/candidate.ts` and `packages/contracts/schemas/`. JSON schemas use draft 2020-12, reject additional properties and bound sizes; supply positive/negative fixtures. Artifact generators accept only validated data.
 
 - `content.md`: UTF-8, constrained H1–H3, paragraphs, lists, pipe tables and citations `[@refId]`; no raw HTML, embedded scripts/macros, remote image fetches, includes or arbitrary file URLs. Stable section IDs come from progress metadata; reject duplicate/unknown sections and malformed table rows. Unsupported constructs yield validation failure rather than silent loss.
 - `references.json`: `{schemaVersion:1, references:[{id,packetReferenceId,title,locator}]}`. IDs are unique and citation IDs resolve to entries whose packetReferenceId exists in the trusted packet. Title/locator are data; worker cannot introduce an unsourced trusted URL. For M1 all reference text is supplied in the synthetic packet; no web tools are needed.

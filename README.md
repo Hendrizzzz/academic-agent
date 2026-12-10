@@ -45,6 +45,7 @@ for any AI model, including Claude, Gemini and ChatGPT, is [planned as P-01](doc
 | [Master plan](docs/implementation/MASTER_PLAN.md) | Milestones, dependencies and release criteria |
 | [Decisions](docs/DECISIONS.md), [PRD](docs/PRD.md), [SDD](docs/SDD.md), [TDD](docs/TDD.md) | Locked specifications; only the owner changes them |
 | [Repository policy](docs/REPOSITORY_POLICY.md) | Privacy rules |
+| [Research handoff](docs/RESEARCH_HANDOFF.md) | Optional background research and how to use it |
 
 ## Privacy
 

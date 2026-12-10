@@ -22,7 +22,9 @@ receives checked, editable work without prompting for each task. The full releas
 4. **Take the first unblocked task** in the BUILD_STATUS queue and open its brief, if it has one. Do not ask which task to do.
 5. **Build, test, commit, update the status,** then take the next task. Keep going until a stop condition applies.
 
-Read the PRD, SDD, TDD, milestone and contract sections only when the current task cites them.
+Read the PRD, SDD, TDD, milestone and contract sections only when the current task cites them. Where they differ from
+[DECISIONS](docs/DECISIONS.md) sections 7 and 8, those two sections apply. Earlier research is available as optional background; see the
+[research handoff](docs/RESEARCH_HANDOFF.md).
 
 ## The documentation is the source of truth
 
