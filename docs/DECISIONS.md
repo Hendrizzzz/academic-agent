@@ -117,3 +117,26 @@ This section overrides conflicting provider preferences in this document, AGENTS
   unless the student enables it for a named provider and sets a spending limit. Never switch to it automatically.
 - **Data.** Show each provider's retention and training terms. Unknown terms block real coursework.
 - **First live proof.** Any enabled provider may be used for it. OpenCode's full-route cost checks apply when OpenCode is used.
+
+## 8. Autonomy, class AI rules and checking schedule (2026-12-10)
+
+This section overrides conflicting text in this document, the PRD (P-07), SDD and TDD (POLICY-01).
+
+- **Autonomous by default.** After setup, the agent finds, prepares, checks, revises and saves work without being asked. It stops only for
+  something only the student can provide, a sign-in or permission, no available AI provider, the student's own pause or takeover, or the
+  chosen submission setting.
+- **Checking schedule.** Check connected sources when the app starts, when the computer wakes, and every 30 minutes while running. The
+  student can choose 15 minutes, 30 minutes, 1 hour or 1 day, and can select "Check now". An unchanged check uses no AI. Nothing is
+  checked while the computer is off or asleep.
+- **Class AI setting.** For each class, the student can confirm "My teacher allows AI in this class". This records the teacher's current
+  rule as stated by the student, with the date. The agent then does the full work in that class, even if older instructions restrict AI,
+  and automatic submission may be used. The setting is off by default and can be turned off at any time.
+- **Newer AI rules.** If a restriction posted after that confirmation is found, ask the student once before continuing the affected work.
+  Without a confirmation, follow the restriction. When no rule is stated, prepare the work normally.
+- **Disclosure.** If a class requires AI use to be disclosed, remind the student or include the note. Never state that AI was not used.
+- **Personal work.** Do as much as possible. Ask a few short questions, then write in the student's voice from their real answers, and reuse
+  saved answers where they fit. Prepare everything around a photo, handwritten part or signature, and ask only for that piece.
+- **No false evidence.** Never invent personal experiences, photos, attendance, handwriting or participation. Automatic submission waits
+  until the student has supplied the real parts, then continues.
+- **Automatic submission.** Available for classes the student chooses, when Google Classroom supports it. Where it does not, prepare the
+  file and take the student to the assignment to submit it.

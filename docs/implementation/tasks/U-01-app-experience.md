@@ -26,8 +26,15 @@ technical knowledge. The app should look calm, modern and finished.
 2. **Today:** what needs the student, what is ready and what is in progress, with upcoming deadlines always visible.
 3. **Folio:** the document preview as the main focus, with Open file, Request changes and Pause close by.
 4. **Upcoming:** the next seven days, including work with no known date.
-5. **Settings:** turn providers on or off, set their order and test the connection. Submission stays on "Keep private";
-   other modes appear as unavailable until milestone 6.
+5. **Settings:** turn providers on or off, set their order and test the connection. Choose how often to check for work (30 minutes by
+   default). For each class, confirm "My teacher allows AI in this class". Submission stays on "Keep private"; other modes appear as
+   unavailable until milestone 6.
+
+Show when sources were last checked, with a "Check now" button. Enable the checking and class settings only when the engine supports them
+(M2-01, M2-04 and milestone 3).
+
+For submission choices, use this wording: "Keep private", "Ask me first", and "Automatic, for classes you choose, when Google Classroom
+supports it". The rules behind these screens are in [DECISIONS section 8](../../DECISIONS.md#8-autonomy-class-ai-rules-and-checking-schedule-2026-12-10).
 
 ## Rules
 

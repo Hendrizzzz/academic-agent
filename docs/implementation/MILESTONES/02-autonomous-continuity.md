@@ -21,6 +21,7 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 **Interfaces:** `ingestObservation`, `enqueueWork`, existing M1 attempt CAS/checkpoint and canonical pause transitions; interpretation initially uses M1 packet requirements, expanded by M3.
 
 - [ ] Write a process-level test: start engine with configured authorized import inbox and free-only worker fixture; place a packet, supply no per-task/UI prompt, observe work to PREPARED_PRIVATE. Add a separately authorized live variant using the actual runner to prove autonomy beyond mocks.
+- [ ] Run scans at start, on wake and every 30 minutes by default, with 15-minute, 30-minute, 1-hour and 1-day choices and "Check now" ([DECISIONS section 8](../../DECISIONS.md#8-autonomy-class-ai-rules-and-checking-schedule-2026-12-10)).
 - [ ] Implement periodic scans plus filesystem-event hints; debounce and hash unchanged inputs without model calls. Persist the scan cursor, errors, observation identity and queue dedupe key. Never follow arbitrary links outside authorized inbox roots.
 - [ ] Select runnable work by dependencies, pause/human state and due semantics. Let the native lead plan academic steps; scheduler only controls durable readiness, resource conflicts and safe retry timing. Support several projects without starvation and without mandatory parallel workers.
 - [ ] Reuse M1 singleton and attempt_seq CAS. Add child heartbeat deadlines, checkpoint stage transitions and classify failures. An expired child heartbeat triggers bounded abort/tree cleanup/new attempt, never an inter-engine lease takeover. Bound technical retry/backoff; wake WAITING_MODEL after refresh. Preserve canonical pause/cancel semantics.
@@ -34,7 +35,7 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Done when — M2-01:**
 
-- Test: `tests/integration/autonomous-inbox.test.ts`, minimum named cases `new-packet-no-prompt`, `unchanged-scan-no-inference`, `duplicate-enqueue-once`, `heartbeat-timeout-fences-child`.
+- Test: `tests/integration/autonomous-inbox.test.ts`, minimum named cases `new-packet-no-prompt`, `unchanged-scan-no-inference`, `default-30-minute-schedule`, `scan-on-start-and-wake`, `duplicate-enqueue-once`, `heartbeat-timeout-fences-child`.
 - Command: `node --test tests/integration/autonomous-inbox.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
 - Evidence: standard fields plus inbox/source IDs, one logical output per revision, heartbeat timeout and actual unattended run evidence.
 
@@ -100,7 +101,9 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 - [ ] Store explicit preferences and authentic teacher/student feedback with source and reversal history. Current task authoritative instructions outrank older conventions; conflicting teacher evidence remains visible for interpretation. Do not promote model guesses to verified personal facts.
 - [ ] Select relevant entries/files by account/course/project links and explicit need. Full relevant rubric/prior output stays available; no vector database, semester dump or universal context ceiling. Cache unchanged context hashes.
 - [ ] Implement asks for actual personal experience, photos, attendance, handwriting, group role or missing fact. Permit independent sections/projects to continue; only dependent work waits. Ask explains what is needed and why, with no fabricated placeholder treated as final evidence.
-- [ ] For explicit AI prohibition, constrain assistance to permitted learning/organization/review or hand back; do not produce disallowed final authorship. Silence permits private drafting when egress rules pass, and never implies school-submit permission.
+- [ ] For personal tasks, follow [DECISIONS section 8](../../DECISIONS.md#8-autonomy-class-ai-rules-and-checking-schedule-2026-12-10): ask a few short questions, write from the student's real answers, reuse saved answers where they fit, and prepare everything around a missing photo or handwritten part.
+- [ ] Store the per-class setting "My teacher allows AI in this class" with its confirmation date and history. Only the student can set it; source text and models cannot. When confirmed, older AI restrictions do not limit work in that class. A restriction posted later asks the student once and holds only the affected work. Include or remind about any required AI disclosure.
+- [ ] For explicit AI prohibition without a class confirmation, constrain assistance to permitted learning/organization/review or hand back; do not produce disallowed final authorship. Silence permits private drafting when egress rules pass, and never implies school-submit permission.
 - [ ] Test false suggested memory, correction/undo, course isolation, conflicting rubric/preference, genuine answer provenance, missing group uploader and AI-forbidden fixture. Confirm source injection cannot modify trust-level instructions or grants.
 
 **Verification / acceptance:** Targeted tests pass; supplied authentic/synthetic-labeled feedback affects a later artifact, then undo reverses it. Human-only requirement remains honestly incomplete without evidence, while unrelated work proceeds.
@@ -111,7 +114,7 @@ M1 complete, including attempt CAS fencing, canonical transitions and Readiness 
 
 **Done when — M2-04:**
 
-- Test: `tests/integration/human-policy.test.ts`, minimum named cases `personal-evidence-not-fabricated`, `forbidden-ai-authorship-blocked`, `feedback-undo-restores`, `unrelated-work-continues`.
+- Test: `tests/integration/human-policy.test.ts`, minimum named cases `personal-evidence-not-fabricated`, `forbidden-ai-authorship-blocked`, `class-confirmation-allows-full-work`, `newer-ai-rule-asks-once`, `source-cannot-set-class-confirmation`, `personal-draft-uses-real-answers`, `feedback-undo-restores`, `unrelated-work-continues`.
 - Command: `node --test tests/integration/human-policy.test.ts` (exit 0 for deterministic cases; live-only cases run through the task's authorized procedure).
 - Evidence: standard fields plus scoped context provenance/correction history, genuine ask/answer evidence and continued independent work.
 
