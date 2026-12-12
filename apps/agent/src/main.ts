@@ -79,7 +79,10 @@ async function main() {
     writeFileSync(temporary, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
     const fd = openSync(temporary, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
     renameWithRetry(temporary, join(location.root, 'endpoint.json'));
-    const scheduler = startScheduler(store);
+    const scheduler = startScheduler(store, async (db, workId) => {
+      const { prepareLocal } = await import('./engine/preparation.ts');
+      return prepareLocal(db, workId);
+    });
     let stopping = false;
     const stop = async (reason = 'ENGINE_STOP') => {
       if (stopping) return; stopping = true;
@@ -95,6 +98,8 @@ async function main() {
       }
       const response = dispatch(store!, location.root, request);
       if (response.ok && r.op === 'settings.save') scheduler.reschedule();
+      if (response.ok && ['settings.save', 'work.resume', 'work.requestRevision', 'assignment.import', 'inbox.check'].includes(String(r.op)))
+        scheduler.notify();
       if (store!.closed) setImmediate(() => { void stop('STORE_UNAVAILABLE'); });
       return response;
     }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });

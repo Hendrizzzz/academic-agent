@@ -25,7 +25,8 @@ export interface CriterionView {
 }
 
 export interface FolioView {
-  assignment?: import('../../../packages/contracts/src/intake.ts').AssignmentInput | null;
+  assignment?: (Omit<import('../../../packages/contracts/src/intake.ts').AssignmentInput, 'due'> &
+    { due: string | null; source?: string; coverage?: string }) | null;
   work: {
     title?: string | null;
     due?: string | null;
@@ -70,6 +71,7 @@ export const STATE_LABEL: Record<string, string> = {
   VERIFYING: 'Checking',
   PREPARED_PRIVATE: 'Prepared (private)',
   DRAFT_INCOMPLETE: 'Draft, not ready',
+  WAITING_SOURCE: 'Waiting for source materials',
   WAITING_MODEL: 'Waiting for a model',
   PAUSED: 'Paused',
   RETRYING: 'Will retry',

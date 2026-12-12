@@ -101,6 +101,20 @@ async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): P
   const stagingPath = join(request.renderDirectory, `candidate-${generated.docxHash}.docx`);
   writeFileSync(stagingPath, generated.docx);
 
+  // Review the committed text while the short-lived authorization is fresh.
+  // Rendering consumes no model access and can outlast the route.
+  let reviews: readonly CriterionReview[] = [];
+  try {
+    reviews = await withDeadline(request.reviewTimeoutMs ?? 10 * 60 * 1000, signal => request.reviewer({
+      content: state.content,
+      criteria: request.criteria,
+      outline: context.outline,
+      signal,
+    }));
+  } catch {
+    reviews = []; // no reviewer finding leaves each reviewed criterion UNKNOWN
+  }
+
   // Render failure is a visible UNKNOWN, never a silent pass and never a crash of the run.
   let validation: ValidationReport | undefined;
   let renderFailure: string | undefined;
@@ -121,18 +135,6 @@ async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): P
     });
   } catch (error) {
     renderFailure = /^[A-Z_]{3,64}$/.test((error as Error).message) ? (error as Error).message : 'RENDER_FAILED';
-  }
-
-  let reviews: readonly CriterionReview[] = [];
-  try {
-    reviews = await withDeadline(request.reviewTimeoutMs ?? 10 * 60 * 1000, signal => request.reviewer({
-      content: state.content,
-      criteria: request.criteria,
-      outline: context.outline,
-      signal,
-    }));
-  } catch {
-    reviews = []; // no reviewer finding leaves each reviewed criterion UNKNOWN
   }
 
   const report = verifyArtifact({

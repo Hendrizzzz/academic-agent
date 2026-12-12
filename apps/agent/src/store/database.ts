@@ -56,6 +56,10 @@ export class Store extends StoreConnection {
     this.attempts.supersede(id);
   }
 
+  waitForSource(id: string) {
+    this.attempts.waitForSource(id);
+  }
+
   waitForProvider(id: string) {
     this.attempts.waitForProvider(id);
   }

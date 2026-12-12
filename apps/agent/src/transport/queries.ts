@@ -120,7 +120,18 @@ function command(store: Store, request: Row, run: (workId: string) => unknown) {
   return run(workId);
 }
 
+function schoolAssignment(store: Store, revision: string) {
+  const row = store.db.prepare('SELECT title, course, instructions, coverage FROM school_work WHERE profile_id=? AND revision_id=?')
+    .get(store.profileId, revision);
+  if (!row) return null;
+  const due = store.getRevision(revision)?.data?.due;
+  return { source: 'Google Classroom', title: row.title, course: row.course, instructions: row.instructions,
+    coverage: row.coverage, due: due?.instant ?? due?.dateOnly ?? null, rubric: '' };
+}
+
 function assignment(store: Store, revisionId: string) {
+  const school = schoolAssignment(store, revisionId);
+  if (school) return { title: school.title, course: school.course, due: school.due };
   const local = localAssignment(store, revisionId);
   if (local) return { title: local.title, course: local.course, due: local.due || null };
   const revision = store.getRevision(revisionId)?.data;
@@ -174,7 +185,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           ...assignment(store, String(work.requirement_revision_id)),
           recordVersion: work.record_version,
         },
-        assignment: localAssignment(store, String(work.requirement_revision_id)),
+        assignment: localAssignment(store, String(work.requirement_revision_id)) ?? schoolAssignment(store, String(work.requirement_revision_id)),
         revision: store.revisionNotes(workId) ?? null,
         artifact: artifact
           ? {

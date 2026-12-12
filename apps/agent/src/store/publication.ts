@@ -186,7 +186,8 @@ export class ArtifactPublication {
       throw error;
     }
     const directoryPath = this.directory('artifacts');
-    const artifactPath = join(directoryPath, staged.id);
+    const artifactPath = join(directoryPath, request.contentType ===
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ? staged.id + '.docx' : staged.id);
     const body = JSON.stringify(request.report);
     const reportSha = createHash('sha256').update(body).digest('hex');
     const readiness = request.report.readiness;
@@ -339,8 +340,7 @@ export class ArtifactPublication {
         throw new Error('INVALID_JOURNAL_ID');
       let retained =
         this.store.db.prepare(SQL.selectRetainedPublication).get(id)?.retained_path ?? null;
-      for (const directoryPath of ['candidates', 'artifacts']) {
-        const source = join(this.store.root, directoryPath, id);
+      for (const source of [join(candidates, id), join(artifacts, id), join(artifacts, id + '.docx')]) {
         if (existsSync(source)) retained = this.quarantine(source, id);
       }
       this.store.db.prepare(SQL.quarantinePublication).run(retained, utcNow(), id);
@@ -349,10 +349,12 @@ export class ArtifactPublication {
     const knownArtifacts = new Set<string>();
     for (const row of this.store.db.prepare(SQL.selectArtifactIntegrity).all()) {
       const id = String(row.id),
-        expectedPath = join(artifacts, id);
+        expectedPath = join(artifacts, row.content_type ===
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document' &&
+          String(row.path).endsWith('.docx') ? id + '.docx' : id);
       if (String(row.path) !== expectedPath || !/^[a-f0-9-]{36}$/.test(id))
         throw new Error('INVALID_ARTIFACT_PATH');
-      knownArtifacts.add(id);
+      knownArtifacts.add(basename(expectedPath));
       let status = 'MISSING';
       if (existsSync(expectedPath)) {
         if (!lstatSync(expectedPath).isFile() || lstatSync(expectedPath).isSymbolicLink())

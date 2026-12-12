@@ -19,9 +19,15 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
     'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
     'apps/agent/src/store/migrations/003-work-audit.sql', 'apps/agent/src/store/migrations/004-verification-reports.sql',
     'apps/agent/src/store/migrations/005-revision-requests.sql',
-    'apps/agent/src/store/migrations/007-inbox.sql', 'apps/agent/src/sources/import-inbox.ts', 'apps/agent/src/engine/scheduler.ts',
+    'apps/agent/src/store/migrations/008-school.sql', 'apps/agent/src/store/migrations/007-inbox.sql',
+    ...['adapter', 'http', 'index', 'normalize', 'sync', 'types'].map(name => 'apps/agent/src/sources/classroom/' + name + '.ts'), 'apps/agent/src/sources/import-inbox.ts', 'apps/agent/src/engine/scheduler.ts',
     'apps/agent/src/store/migrations/006-local-intake.sql', 'apps/agent/src/transport/intake.ts', 'packages/contracts/src/intake.ts',
     'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts', 'apps/agent/src/transport/queries.ts',
+    'apps/agent/src/engine/preparation.ts', 'packages/contracts/schemas/progress.schema.json',
+    'packages/contracts/schemas/references.schema.json',
+    ...['pdf.mjs', 'pdf.worker.mjs', 'pdfjs-LICENSE', 'canvas/package.json', 'canvas/LICENSE',
+      'canvas/index.js', 'canvas/geometry.js', 'canvas/js-binding.js', 'canvas/load-image.js',
+      'canvas/skia.win32-x64-msvc.node', 'canvas/icudtl.dat'].map(file => 'apps/agent/src/engine/vendor/' + file),
     'engine.cmd', 'manifest.json', 'package.json', 'packages/contracts/src/index.ts',
     'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts', 'runtime/node.exe',
   ].sort());
@@ -31,6 +37,18 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
   assert.equal(manifest.productionProvenanceVerified, false);
   assert.equal(manifest.runtimeSha256, createHash('sha256').update(readFileSync(process.execPath)).digest('hex'));
   assert.equal(existsSync(resolve(stage, 'node_modules')), false);
+  const dependencies = spawnSync(resolve(stage, 'runtime/node.exe'), ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { prepareLocal } from './apps/agent/src/engine/preparation.ts';
+    import { syncClassroom } from './apps/agent/src/sources/classroom/sync.ts';
+    import { createCanvas } from './apps/agent/src/engine/vendor/canvas/index.js';
+    import { getDocument } from './apps/agent/src/engine/vendor/pdf.mjs';
+    assert.equal(typeof prepareLocal, 'function');
+    assert.equal(typeof syncClassroom, 'function');
+    assert.equal(typeof getDocument, 'function');
+    assert.equal(createCanvas(2, 2).toBuffer('image/png').toString('ascii', 1, 4), 'PNG');
+  `], { cwd: stage, encoding: 'utf8', timeout: 30000 });
+  assert.equal(dependencies.status, 0, dependencies.stderr);
   const env: NodeJS.ProcessEnv = { ...process.env, ACADEMIC_AGENT_TEST_STAGE_ROOT: stage };
   // Node suppresses nested test discovery when this runner-private flag is inherited.
   delete env.NODE_TEST_CONTEXT;

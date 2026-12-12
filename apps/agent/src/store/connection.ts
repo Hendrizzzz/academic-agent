@@ -64,7 +64,11 @@ export class StoreConnection {
         this.transaction(() =>
           this.db.exec(readFileSync(new URL('./migrations/007-inbox.sql', import.meta.url), 'utf8')),
         );
-      if (this.schemaVersion() !== 7) throw new Error('UNSUPPORTED_SCHEMA');
+      if (this.schemaVersion() === 7)
+        this.transaction(() =>
+          this.db.exec(readFileSync(new URL('./migrations/008-school.sql', import.meta.url), 'utf8')),
+        );
+      if (this.schemaVersion() !== 8) throw new Error('UNSUPPORTED_SCHEMA');
     } catch (error) {
       this.close();
       throw error;

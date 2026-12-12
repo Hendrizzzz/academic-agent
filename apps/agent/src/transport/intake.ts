@@ -18,6 +18,9 @@ export function saveSettings(store: Store, value: unknown, version: unknown) {
     store.db.prepare(`INSERT INTO preferences(profile_id, version, confirmed_at, payload) VALUES (?, ?, ?, ?)
       ON CONFLICT(profile_id) DO UPDATE SET version=excluded.version, confirmed_at=excluded.confirmed_at, payload=excluded.payload`)
       .run(store.profileId, current.version + 1, confirmed, JSON.stringify(input));
+    store.db.prepare(`UPDATE work_orders SET retry_at=NULL WHERE profile_id=? AND state='WAITING_MODEL'
+      AND requirement_revision_id IN (SELECT revision_id FROM local_assignments WHERE profile_id=?)`)
+      .run(store.profileId, store.profileId);
     return getSettings(store);
   });
 }

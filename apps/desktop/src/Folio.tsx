@@ -97,7 +97,8 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
       {folio.assignment && (
         <section className="source-brief" aria-label="Assignment instructions">
           <h3>{folio.assignment.course || 'Assignment'} · Instructions</h3>
-          <p>{folio.assignment.instructions}</p>
+          {folio.assignment.source && <p>{folio.assignment.source} · {folio.assignment.coverage}</p>}
+          <p>{folio.assignment.instructions || 'No written instructions were supplied.'}</p>
           {folio.assignment.rubric && <><h3>Rubric</h3><p>{folio.assignment.rubric}</p></>}
         </section>
       )}

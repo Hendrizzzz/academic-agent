@@ -24,6 +24,22 @@ export class WorkAttempts {
       .get(projectId, revisionId, action) as unknown as WorkRow;
   }
 
+  waitForSource(id: string) {
+    const work = this.getWork(id);
+    if (!work || !this.store.db.isTransaction) throw new Error('INVALID_TRANSITION');
+    const result = this.store.db.prepare(`UPDATE work_orders SET state='WAITING_SOURCE', reason='INCOMPLETE_SOURCE',
+      next_action='CHECK_CLASSROOM_MATERIALS', updated_at=?, record_version=record_version+1
+      WHERE id=? AND profile_id=? AND state IN ('READY_TO_PREPARE','RETRYING') AND current_attempt_id IS NULL`)
+      .run(utcNow(), id, this.store.profileId);
+    if (result.changes !== 1) throw new Error('INVALID_TRANSITION');
+    this.audit(id, work.state, 'WAITING_SOURCE', 'INCOMPLETE_SOURCE', null);
+  }
+
+  private isSchoolRevision(revision: string) {
+    return !!this.store.db.prepare('SELECT 1 FROM school_work WHERE revision_id=? AND profile_id=?')
+      .get(revision, this.store.profileId);
+  }
+
   waitForProvider(id: string) {
     const work = this.getWork(id);
     if (!work || !this.store.db.isTransaction) throw new Error('INVALID_TRANSITION');
@@ -262,7 +278,8 @@ export class WorkAttempts {
       const result = this.store.db.prepare(SQL.resumePaused).run(utcNow(), workId);
       if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
       this.audit(workId, 'PAUSED', 'RETRYING', 'USER_RESUME', null);
-      if (this.isLocalRevision(this.getWork(workId)!.requirement_revision_id))
+      if (this.isSchoolRevision(this.getWork(workId)!.requirement_revision_id)) this.waitForSource(workId);
+      else if (this.isLocalRevision(this.getWork(workId)!.requirement_revision_id))
         this.waitForProvider(workId);
     });
   }
@@ -288,6 +305,10 @@ export class WorkAttempts {
       this.store.db
         .prepare(SQL.insertRevisionRequest)
         .run(randomUUID(), created.id, sourceWorkId, parent?.id ?? null, notes, this.store.profileId, utcNow());
+      if (this.isSchoolRevision(source.requirement_revision_id)) {
+        this.waitForSource(created.id);
+        return this.getWork(created.id)!;
+      }
       if (this.isLocalRevision(source.requirement_revision_id)) {
         this.waitForProvider(created.id);
         return this.getWork(created.id)!;

@@ -318,7 +318,7 @@ export const SQL = {
   `,
   resumePaused: `
     UPDATE work_orders
-    SET state='RETRYING', reason='USER_RESUME', next_action='REVALIDATE_AND_RETRY',
+    SET state='RETRYING', retry_at=NULL, reason='USER_RESUME', next_action='REVALIDATE_AND_RETRY',
         updated_at=?, record_version=record_version+1
     WHERE id=? AND state='PAUSED' AND current_attempt_id IS NULL
   `,
@@ -414,7 +414,7 @@ export const SQL = {
     WHERE id=?
   `,
   selectArtifactIntegrity: `
-    SELECT id, path, sha256
+    SELECT id, path, sha256, content_type
     FROM artifacts
   `,
   updateArtifactIntegrity: `
