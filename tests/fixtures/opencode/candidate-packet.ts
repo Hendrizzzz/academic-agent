@@ -24,8 +24,9 @@ const sha = (bytes: Buffer | string) => createHash('sha256').update(bytes).diges
 export function packetFixture(
   workOrderId = 'work',
   live?: { root: string; evidence: RouteEvidence; providerId: string; modelId: string },
+  syntheticRoot?: string,
 ) {
-  const root = live?.root ?? mkdtempSync(join(tmpdir(), 'academic-candidate-'));
+  const root = live?.root ?? syntheticRoot ?? mkdtempSync(join(tmpdir(), 'academic-candidate-'));
   const profileId = profileLocation(root).profileId;
   const sourceRoot = join(root, 'projects', 'project', 'sources');
   mkdirSync(join(sourceRoot, 'references'), { recursive: true });
@@ -70,33 +71,37 @@ export function packetFixture(
       includeOriginal: false,
     })),
   };
-  const grant = issueDocumentGrant(authorization);
-  const evidence = live?.evidence ?? routeEvidence();
-  const request = {
-    providerId: live?.providerId ?? 'fixture',
-    modelId: live?.modelId ?? 'free',
-    material: 'SYNTHETIC_PUBLIC' as const,
-    publicSyntheticGrant: issueSyntheticPublicGrant({
-      authority: 'OWNER_AUTHORIZED_SYNTHETIC_PUBLIC',
-      authorizationId: 'public-candidate-fixture',
-      scope: scopeForGrant(grant),
-      expiresAt: authorization.expiresAt,
-    }),
-    documentScope: scopeForGrant(grant),
-    requiredInput: ['text'],
-    requiredContext: 100000,
-    evidence,
-  };
-  const route = checkRoute(request);
-  if (route.status !== 'ELIGIBLE') throw new Error('fixture route: ' + route.reason);
-  const broker = new PacketBroker({
-    profileRoot: root,
-    profileId,
-    source: live ? 'LIVE_METADATA' : 'SANITIZED_FIXTURE',
-    workOrder: (id) => (id === workOrderId ? grant : undefined),
-    route: (id) => (id === route.id ? { route, evidence, request } : undefined),
-  });
-  const packet = broker.buildPacket(workOrderId, route.id);
+  function issue(authorization: DocumentAuthorization) {
+    const grant = issueDocumentGrant(authorization);
+    const evidence = live?.evidence ?? routeEvidence();
+    const request = {
+      providerId: live?.providerId ?? 'fixture',
+      modelId: live?.modelId ?? 'free',
+      material: 'SYNTHETIC_PUBLIC' as const,
+      publicSyntheticGrant: issueSyntheticPublicGrant({
+        authority: 'OWNER_AUTHORIZED_SYNTHETIC_PUBLIC',
+        authorizationId: 'public-candidate-fixture',
+        scope: scopeForGrant(grant),
+        expiresAt: authorization.expiresAt,
+      }),
+      documentScope: scopeForGrant(grant),
+      requiredInput: ['text'],
+      requiredContext: 100000,
+      evidence,
+    };
+    const route = checkRoute(request);
+    if (route.status !== 'ELIGIBLE') throw new Error('fixture route: ' + route.reason);
+    const broker = new PacketBroker({
+      profileRoot: root,
+      profileId,
+      source: live ? 'LIVE_METADATA' : 'SANITIZED_FIXTURE',
+      workOrder: (id) => (id === workOrderId ? grant : undefined),
+      route: (id) => (id === route.id ? { route, evidence, request } : undefined),
+    });
+    const packet = broker.buildPacket(workOrderId, route.id);
+    return { route, request, packet };
+  }
+  const { route, request, packet } = issue(authorization);
   const outline = manifest.expectedSections.map(({ id, title }: any) => ({ id, title }));
   const sections = manifest.expectedSections.map((section: any) => ({
     id: section.id,
@@ -111,8 +116,12 @@ export function packetFixture(
     outline,
     sections,
     context: () => candidateContextFromPacket(packet, { requirementRevisionId: 'synthetic-report-v1', outline }, live ? 'LIVE_METADATA' : 'SANITIZED_FIXTURE'),
+    renewFixture() {
+      if (live) throw new Error('LIVE_EVIDENCE_REQUIRED');
+      return issue({ ...authorization, expiresAt: new Date(Date.now() + 120000).toISOString() });
+    },
     dispose: () => {
-      if (!live) rmSync(root, { recursive: true, force: true });
+      if (!live && !syntheticRoot) rmSync(root, { recursive: true, force: true });
     },
   };
 }

@@ -51,6 +51,7 @@ function setup(workAction = 'prepare') {
   store.createRevision('project', 'synthetic-report-v1');
   const work = store.enqueueWork('project', 'synthetic-report-v1', workAction);
   const f = packetFixture(work.id);
+  let binding: Pick<typeof f, "route" | "packet"> = f;
   const answers = new Map<string, string>(f.sections.map((section: any) => [section.id, section.markdown]));
   const calls: string[] = [];
   const worker: SectionWorker = {
@@ -63,9 +64,9 @@ function setup(workAction = 'prepare') {
     store,
     profileRoot: f.root,
     workId: work.id,
-    route: f.route,
-    recheckRoute: () => f.route,
-    packet: f.packet,
+    route: binding.route,
+    recheckRoute: () => binding.route,
+    packet: binding.packet,
     packetSource: 'SANITIZED_FIXTURE',
     plan: { requirementRevisionId: 'synthetic-report-v1', outline: f.outline },
     worker,
@@ -88,6 +89,8 @@ function setup(workAction = 'prepare') {
     // Manual relaunch: the old process is gone; a new one opens the same profile.
     relaunch() {
       store.close();
+      // A new process must acquire fresh authority. Keep the same snapshots and candidate.
+      binding = f.renewFixture();
       store = new Store(storeRoot, profile);
       return store;
     },
