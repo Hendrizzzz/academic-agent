@@ -74,9 +74,21 @@ export function modelAccess(profileRoot: string) {
   try {
     if (existsSync(directory) && !lstatSync(directory).isSymbolicLink())
       for (const name of readdirSync(directory)) {
-        if (!/^[a-f0-9-]{36}\.json$/.test(name)) continue;
+        const ref = name.slice(0, -5);
+        if (!name.endsWith('.json') || !uuidPattern.test(ref)) continue;
         try {
-          if ((JSON.parse(readFileSync(join(directory, name), 'utf8')) as Row).provider === 'opencode') references++;
+          const path = join(directory, name);
+          const info = lstatSync(path);
+          if (!info.isFile() || info.size > 65536) continue;
+          const record = JSON.parse(readFileSync(path, 'utf8')) as Row;
+          if (record.schemaVersion !== 1 || record.ref !== ref || record.providerId !== 'opencode') continue;
+          const sealed = join(directory, ref + '.dpapi');
+          const blob = lstatSync(sealed);
+          if (!blob.isFile() || blob.size === 0 || blob.size > 65536) continue;
+          if (createHash('sha256').update(readFileSync(sealed)).digest('hex') === record.blobSha256) {
+            references++;
+            break;
+          }
         } catch {
           // an unreadable reference is not a connection
         }
@@ -106,6 +118,17 @@ function command(store: Store, request: Row, run: (workId: string) => unknown) {
   return run(workId);
 }
 
+function assignment(store: Store, revisionId: string) {
+  const revision = store.getRevision(revisionId)?.data;
+  const first = revision?.observationIds[0];
+  const identity = first ? store.getObservation(first)?.data.identity : undefined;
+  const label = identity?.kind === 'import' ? identity.originLabel.trim() : '';
+  return {
+    title: label && !/[\\/\r\n]/.test(label) ? label.slice(0, 200) : null,
+    due: revision?.due.instant ?? revision?.due.dateOnly ?? null,
+  };
+}
+
 export function handleQuery(store: Store, profileRoot: string, request: Row): unknown {
   switch (request.op) {
     case 'today.list':
@@ -114,6 +137,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           workId: row.id,
           projectId: row.project_id,
           requirementRevisionId: row.requirement_revision_id,
+          ...assignment(store, row.requirement_revision_id),
           action: row.action,
           state: row.state,
           reason: row.reason,
@@ -138,6 +162,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           reason: work.reason,
           nextAction: work.next_action,
           requirementRevisionId: work.requirement_revision_id,
+          ...assignment(store, String(work.requirement_revision_id)),
           recordVersion: work.record_version,
         },
         revision: store.revisionNotes(workId) ?? null,

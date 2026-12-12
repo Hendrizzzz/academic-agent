@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { modelAccess } from '../../apps/agent/src/transport/queries.ts';
+
+test('onboarding providerId indicates a stored credential only', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'model-access-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'secrets'));
+  const ref = randomUUID();
+  const file = join(root, 'secrets', ref + '.json');
+  writeFileSync(file, JSON.stringify({ providerId: 'different' }));
+  assert.equal(modelAccess(root).connection, 'UNCONNECTED');
+  const blob = join(root, 'secrets', ref + '.dpapi');
+  const blobSha256 = createHash('sha256').update('opaque').digest('hex');
+  writeFileSync(file, JSON.stringify({ schemaVersion: 1, ref, providerId: 'opencode', blobSha256 }));
+  assert.equal(modelAccess(root).connection, 'UNCONNECTED');
+  writeFileSync(blob, 'wrong');
+  assert.equal(modelAccess(root).connection, 'UNCONNECTED');
+  writeFileSync(blob, 'opaque');
+  const view = modelAccess(root);
+  assert.equal(view.connection, 'CREDENTIAL_PRESENT_UNVERIFIED');
+  assert.equal(view.freeRoute, 'NOT_VERIFIED');
+  assert.equal(view.billing, 'UNKNOWN');
+  assert.equal(view.dataTerms, 'UNKNOWN');
+  assert.ok(!JSON.stringify(view).includes('opaque'));
+});
