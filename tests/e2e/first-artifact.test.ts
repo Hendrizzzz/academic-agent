@@ -93,6 +93,34 @@ test('real-persisted-preview', async () => {
   }
 });
 
+test('narrow-window-no-clipped-actions', async () => {
+  const { app, page } = await launchApp(shared.root);
+  try {
+    await page.setViewportSize({ width: 360, height: 780 });
+    const work = page.getByTestId('work-item').getByRole('button');
+    await expect(work).toBeVisible();
+    for (const screen of ['today', 'folio']) {
+      if (screen === 'folio') {
+        await work.click();
+        await expect(page.getByTestId('preview-page').first()).toBeVisible();
+      }
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        const clipped = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('button, textarea, summary'))
+            .filter(element => {
+              const box = element.getBoundingClientRect();
+              return box.left < 0 || box.right > document.documentElement.clientWidth;
+            }).map(element => element.textContent));
+        expect(clipped).toEqual([]);
+        await page.screenshot({ path: join(repository, 'test-results', screen + '-' + colorScheme + '.png'), fullPage: true });
+      }
+    }
+  } finally {
+    await app.close();
+  }
+});
+
 test('review-is-optional', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
