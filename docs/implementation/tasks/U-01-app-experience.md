@@ -1,6 +1,19 @@
 # U-01: Convenient, redesigned app
 
-**State:** Ready. **Requested by:** the owner, 2026-12-10, who described the current interface as ugly and asked for an app
+## Checkpoint 2026-12-12
+
+In progress at 2791526. Today groups persisted work and shows deadlines for the next seven
+calendar days plus undated assignments. The first import label is used when available.
+Records without a label display “Untitled assignment”. No course name is inferred.
+Folio prioritizes previews, sorts issues first and collapses technical details.
+Navigation discards stale preview responses. The revision test now locates the visible
+revision label per this brief's rule against internal identifiers.
+
+All eight Electron cases through f548786 passed using synthetic content and real LibreOffice rendering.
+Unit tests cover deadline boundaries and Folio disclosures. The 360px light and dark screenshots of Today and Folio were inspected and the control bounds passed. Owner feedback, setup, settings, source status and file import remain open.
+
+
+**State:** In progress. **Requested by:** the owner, 2026-12-10, who described the current interface as ugly and asked for an app
 that is convenient to use. **Related:** milestone tasks M4-01 and M4-02; this brings their essential parts forward.
 
 ## Goal

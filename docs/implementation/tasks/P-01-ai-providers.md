@@ -1,6 +1,25 @@
 # P-01: Swappable AI providers
 
-**State:** Ready. **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All steps can be built and tested now.
+## Checkpoint 2026-12-12
+
+In progress at 2a687b9 and 6faf75a. The shared runner, process control, section worker,
+deadlines and provider selection are in workers/shared. The OpenCode smoke path uses
+the adapter with the existing live gate and audit. The status query checks matching
+onboarding metadata and sealed bytes without exposing credentials.
+
+Deterministic tests cover single-provider roles, disabled IDs, priority order, context
+refusal, unknown costs, metered refusal, unknown coursework terms, inherited billing
+variables, invalid sections, late writing and review replies, and fixture rejection.
+See [adapter guide](../PROVIDER_ADAPTERS.md). No live request was made.
+
+Next implement provider-specific evidence at the document broker boundary and supported
+adapters. Remaining work includes provider configuration and order persistence, budget
+enforcement, engine dispatch, safe custom connections, compatibility checks, and
+cross-provider continuation with renewed grants and consistent citations. No multi-provider
+execution has been demonstrated. See the [live blocker](../blockers/M1-07-subscription-route.md).
+
+
+**State:** In progress. **Requested by:** the owner, 2026-12-10. **Depends on:** nothing. All steps can be built and tested now.
 
 ## Goal
 
