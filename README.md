@@ -20,6 +20,8 @@ local engine running until it stops or its session expires.
 
 The app saves assignments locally in **Waiting for a model**. Settings can store preferences and check CLI status.
 Those checks do not send assignment content. Live drafting and Classroom access are unavailable.
+The developer command `npm run smoke:codex` checks the current subscription without sending a prompt.
+A blocked result exits with code 1. See [provider checks](docs/implementation/subscription-adapters.md).
 
 ## Planned capabilities
 
@@ -44,8 +46,9 @@ submission, or allow automatic submission to specific destinations.
 | Shared types | TypeScript | `packages/contracts` |
 | Tests and developer tools | Node test runner, Playwright | `tests`, `tools` |
 
-The engine runs separately, so work continues when the window is closed. The only AI worker today is OpenCode. Support
-for any AI model, including Claude, Gemini and ChatGPT, is [planned as P-01](docs/implementation/tasks/P-01-ai-providers.md).
+The engine runs separately, so work continues when the window is closed. The shared worker supports a gated
+OpenCode path and a separate Codex test for a fixed synthetic report. Read the
+[provider task](docs/implementation/tasks/P-01-ai-providers.md) for verification limits.
 
 ## Documentation
 

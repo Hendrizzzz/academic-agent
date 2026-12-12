@@ -1,5 +1,16 @@
 # P-01: Swappable AI providers
 
+## Verification update 2026-12-12
+
+b174cd0 adds a read-only Codex status check and an in-memory route restricted to the
+fixed public report. The broker requires a scoped public grant, fresh account binding
+and an issued route. The preflight returned PLAN_NOT_VERIFIED. No paid route, model
+prompt, local download or account change was used. See [provider evidence](../subscription-adapters.md).
+Next establish provider-enforced billing and tool restrictions before live testing.
+
+## Earlier notes
+
+
 ## Local dispatch checkpoint 2026-12-12
 
 46f4a73 and 6325d03 persist ordered provider preferences, role choices and versioned

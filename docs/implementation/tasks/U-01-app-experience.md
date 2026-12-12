@@ -1,5 +1,15 @@
 # U-01: Convenient, redesigned app
 
+## Verification update 2026-12-12
+
+b174cd0 adds plan-specific explanations for Codex sign-in checks. 93ec6f4 surfaces
+school metadata and known gaps in Folio when the engine has stored them. Live sign-in
+for Classroom and live drafting remain unavailable. Next verify enrollment and coverage
+on an authorized account once the read capability is configured.
+
+## Earlier notes
+
+
 ## Desktop intake checkpoint 2026-12-12
 
 46f4a73 and 6325d03 added local assignment entry, file selection and drop, persisted

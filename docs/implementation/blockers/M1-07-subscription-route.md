@@ -1,5 +1,17 @@
 # M1-07 live subscription route
 
+## Verification update 2026-12-12
+
+The Codex status-only preflight at b174cd0 returned PLAN_NOT_VERIFIED. The available
+sign-in does not establish included-only use. The fixed public test now has a separate
+Codex route, with no prompt sent during preflight. Google documents Antigravity
+[headless mode](https://antigravity.google/docs/cli/headless/) and a
+[credit preference](https://antigravity.google/docs/cli/credits/). Effective per-call
+billing and tool restrictions remain unverified. No settings were changed.
+
+## Earlier notes
+
+
 Open on 2026-12-12. The approved plan is 99b47e9. Work began from 5b08a81 on
 feature/provider-workers. See P-01 and BUILD_STATUS for the implementation checkpoint.
 
