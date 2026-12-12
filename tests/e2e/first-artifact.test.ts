@@ -1,8 +1,8 @@
-import { _electron as electron, expect, test } from '@playwright/test';
-import type { ElectronApplication, Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { launchApp, startEngine, stopEngine } from './desktop.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EngineClient, ensureEngine } from '../../apps/desktop/electron/engine-client.ts';
+import { EngineClient } from '../../apps/desktop/electron/engine-client.ts';
 import { needsRenderer, seeded } from '../fixtures/desktop/seed.ts';
 
 // Desktop acceptance against a REAL persisted artifact: mock section-worker text (synthetic
@@ -11,39 +11,6 @@ import { needsRenderer, seeded } from '../fixtures/desktop/seed.ts';
 
 type Seed = Awaited<ReturnType<typeof seeded>>;
 const repository = process.cwd();
-
-async function launchApp(profileRoot: string): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await electron.launch({
-    args: [join(repository, 'dist', 'desktop', 'main.js')],
-    env: {
-      ...process.env,
-      ACADEMIC_AGENT_PROFILE_ROOT: profileRoot,
-      ACADEMIC_AGENT_ENGINE_ROOT: join(repository, 'dist', 'engine'),
-    },
-  });
-  const page = await app.firstWindow();
-  await page.waitForLoadState('domcontentloaded');
-  return { app, page };
-}
-
-// Playwright gives the Electron process inheritable stdio pipes that a child engine would inherit,
-// making app.close() wait on them; the harness therefore starts the independent engine itself and the
-// app attaches (the app's own start path is covered by the ensureEngine node:test case).
-async function startEngine(profileRoot: string) {
-  const stage = join(repository, 'dist', 'engine');
-  const { client } = await ensureEngine({ node: join(stage, 'runtime', 'node.exe'), entry: join(stage, 'apps', 'agent', 'src', 'main.ts'), profileRoot });
-  client.close();
-}
-
-async function stopEngine(profileRoot: string) {
-  try {
-    const client = await EngineClient.attach(profileRoot);
-    await client.request({ op: 'engine.stop' }).catch(() => undefined);
-    client.close();
-  } catch {
-    // already gone
-  }
-}
 
 test.skip(!!needsRenderer.skip, String(needsRenderer.skip ?? ''));
 
@@ -156,6 +123,10 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
     // Keyboard only: Tab reaches the work item, Enter opens its folio.
     await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeFocused();
+    for (const name of ['Add assignment', 'Settings']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     await expect(page.getByTestId('work-item').getByRole('button')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -166,7 +137,7 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
       hasRequire: typeof (window as unknown as { require?: unknown }).require,
       hasProcess: typeof (window as unknown as { process?: unknown }).process,
     }));
-    expect(surface.keys).toEqual(['abort', 'folioGet', 'modelAccess', 'openArtifact', 'pause', 'preview', 'requestRevision', 'resume', 'todayList']);
+    expect(surface.keys).toEqual(['abort', 'checkProvider', 'folioGet', 'importAssignment', 'modelAccess', 'openArtifact', 'pause', 'preview', 'requestRevision', 'resume', 'settingsGet', 'settingsSave', 'todayList']);
     expect(surface.hasRequire).toBe('undefined');
     expect(surface.hasProcess).toBe('undefined');
     // Arbitrary paths and hostile identifiers are refused before anything is opened.

@@ -3,6 +3,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { EngineClient, ensureEngine } from './engine-client.ts';
 import type { EngineLaunch } from './engine-client.ts';
+import { checkSubscription } from './subscription-status.ts';
 import { CHANNELS, engineRequest } from './ipc.ts';
 import type { Channel } from './ipc.ts';
 
@@ -42,6 +43,14 @@ function register() {
     ipcMain.handle(channel, async (event, args: unknown) => {
       // Only the app's own page may call; anything else (a navigated or embedded frame) is refused.
       if (event.senderFrame?.url !== rendererUrl) throw new Error('UNTRUSTED_SENDER');
+      if (channel === 'provider:check') return checkSubscription(args);
+      if (channel === 'assignment:import') {
+        const request = engineRequest(channel, args)!;
+        await engine();
+        const transfer = await EngineClient.attach(profileRoot);
+        try { return await transfer.importAssignment(request.input); }
+        finally { transfer.close(); }
+      }
       if (channel === 'artifact:open') {
         const request = { op: 'artifact.location', artifactId: (args as { artifactId?: unknown }).artifactId };
         engineRequest(channel as Channel, args); // validates the identifier shape

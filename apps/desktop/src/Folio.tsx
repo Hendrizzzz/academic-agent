@@ -72,7 +72,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
           <p className="folio-work-reason">{dueLabel(work.due ?? null)}</p>
           {work.reason && !artifact ? (
             <p className="folio-work-reason" data-testid="work-reason">
-              {work.reason}
+              {work.reason === 'NO_VERIFIED_PROVIDER' ? 'Saved privately. Waiting for a verified AI connection.' : formatNextAction(work.reason)}
             </p>
           ) : null}
         </div>
@@ -93,6 +93,13 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
         </p>
       ) : null}
 
+      {folio.assignment && (
+        <section className="source-brief" aria-label="Assignment instructions">
+          <h3>{folio.assignment.course || 'Assignment'} · Instructions</h3>
+          <p>{folio.assignment.instructions}</p>
+          {folio.assignment.rubric && <><h3>Rubric</h3><p>{folio.assignment.rubric}</p></>}
+        </section>
+      )}
       {artifact ? (
         <div className="folio-workspace">
           <section aria-label="Preview" className="preview folio-preview">

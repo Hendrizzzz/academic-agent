@@ -33,6 +33,11 @@ main {
   margin: 0 auto;
   padding: 24px 16px 64px;
 }
+.top nav, .top { flex-wrap: wrap; }
+.top nav { display: flex; gap: 8px; padding-bottom: 12px; }
+.top button[aria-current="page"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+.source-brief p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.source-brief h3:first-child { margin-top: 0; }
 .top {
   display: flex;
   align-items: baseline;

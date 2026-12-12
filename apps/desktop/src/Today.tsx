@@ -38,7 +38,7 @@ export function Today({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: 
     <div className="day-layout">
       <section aria-label="Today">
         <h2>Today</h2>
-        {items.length === 0 && <p className="empty" data-testid="today-empty">Nothing is being prepared yet.</p>}
+        {items.length === 0 && <p className="empty" data-testid="today-empty">Use Add assignment to paste instructions or import a text file.</p>}
         {groups.filter(group => group.items.length).map(group => (
           <section key={group.name}>
             <h3>{group.name}</h3>
@@ -53,7 +53,7 @@ export function Today({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: 
         {upcoming.map(item => (
           <button type="button" key={item.workId} onClick={() => onOpen(item.workId)}>
             <strong>{assignmentName(item.title, item.action)}</strong>
-            <span>{dueLabel(item.due)}</span>
+            <span>{item.course ? item.course + ' · ' : ''}{dueLabel(item.due)}</span>
           </button>
         ))}
       </aside>
@@ -69,7 +69,7 @@ function WorkList({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: stri
           <button type="button" onClick={() => onOpen(item.workId)}>
             <span className="title">
               {assignmentName(item.title, item.action)}
-              <small>{dueLabel(item.due)}</small>
+              <small>{item.course ? item.course + ' · ' : ''}{dueLabel(item.due)}</small>
             </span>
             <span className={`chip state-${item.state}`} data-testid="state-chip">
               {STATE_LABEL[item.state] ?? item.state}

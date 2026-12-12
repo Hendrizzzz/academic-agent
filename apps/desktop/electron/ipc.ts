@@ -2,12 +2,18 @@
 // argument shape. There is no generic request channel, no path argument and no shell access:
 // the renderer names records by identifier and the trusted main process resolves everything else.
 
+import { assignmentInput, preferences, type AssignmentInput, type Preferences, type SavedPreferences } from '../../../packages/contracts/src/intake.ts';
+
 export const CHANNELS = [
   'today:list',
   'folio:get',
   'artifact:preview',
   'artifact:open',
   'model:access',
+  'assignment:import',
+  'settings:get',
+  'provider:check',
+  'settings:save',
   'work:pause',
   'work:resume',
   'work:abort',
@@ -48,6 +54,10 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
       if (!Number.isSafeInteger(a.page) || (a.page as number) < 1 || (a.page as number) > 500) throw new Error('INVALID_REQUEST');
       return { op: 'artifact.preview', artifactId: artifactId(a.artifactId), page: a.page };
     }
+    case 'assignment:import': return { op: 'assignment.import', input: assignmentInput(args) };
+    case 'provider:check': return undefined; // main process only
+    case 'settings:get': return { op: 'settings.get' };
+    case 'settings:save': return { op: 'settings.save', input: preferences(record(args).input), version: version(record(args).version) };
     case 'model:access':
       return { op: 'model.access' };
     case 'work:pause':
@@ -68,6 +78,10 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
 }
 
 export interface AcademicApi {
+  importAssignment(input: AssignmentInput): Promise<{ workId: string; duplicate: boolean }>;
+  checkProvider(service: string): Promise<string>;
+  settingsGet(): Promise<SavedPreferences>;
+  settingsSave(input: Preferences, version: number): Promise<SavedPreferences>;
   todayList(): Promise<unknown>;
   folioGet(workId: string): Promise<unknown>;
   preview(artifactId: string, page: number): Promise<unknown>;

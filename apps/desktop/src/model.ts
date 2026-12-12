@@ -1,6 +1,7 @@
 // Shapes of the engine read models the UI renders. Presentational components take these as props.
 
 export interface TodayItem {
+  course?: string;
   title: string | null;
   due: string | null;
   workId: string;
@@ -24,6 +25,7 @@ export interface CriterionView {
 }
 
 export interface FolioView {
+  assignment?: import('../../../packages/contracts/src/intake.ts').AssignmentInput | null;
   work: {
     title?: string | null;
     due?: string | null;

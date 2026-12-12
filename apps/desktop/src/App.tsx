@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AddAssignment } from './AddAssignment.tsx';
+import { Settings } from './Settings.tsx';
+import type { SavedPreferences } from '../../../packages/contracts/src/intake.ts';
 import { Folio } from './Folio.tsx';
 import { ModelAccess, Today } from './Today.tsx';
 import type { FolioView, ModelAccessView, TodayItem } from './model.ts';
@@ -11,6 +14,8 @@ declare global {
 }
 
 export function App() {
+  const [screen, setScreen] = useState<'work' | 'add' | 'settings'>('work');
+  const [settings, setSettings] = useState<SavedPreferences>();
   const [items, setItems] = useState<TodayItem[] | undefined>();
   const [access, setAccess] = useState<ModelAccessView | undefined>();
   const [error, setError] = useState<string | undefined>();
@@ -22,12 +27,28 @@ export function App() {
   const activeWork = useRef<string | undefined>(undefined);
 
   function navigate(workId?: string) {
+    setScreen('work');
     generation.current++;
     activeWork.current = workId;
     setFolio(undefined);
     setNotice(undefined);
     setPreviews([]);
     setSelected(workId);
+  }
+
+  function openSettings() {
+    navigate();
+    setSettings(undefined);
+    setScreen('settings');
+    const current = generation.current;
+    void window.academic.settingsGet().then(value => {
+      if (current === generation.current) setSettings(value);
+    }).catch(() => {
+      if (current === generation.current) {
+        navigate();
+        setNotice('Settings could not be loaded. Reopen Settings to retry.');
+      }
+    });
   }
 
   const refresh = useCallback(async () => {
@@ -84,9 +105,13 @@ export function App() {
       <header className="top">
         <h1>Academic Agent</h1>
         <nav aria-label="Sections">
-          <button type="button" aria-current={selected ? undefined : 'page'} onClick={() => navigate()}>
+          <button type="button" aria-current={selected || screen !== 'work' ? undefined : 'page'} onClick={() => navigate()}>
             Today
           </button>
+          <button type="button" aria-current={screen === 'add' ? 'page' : undefined}
+            onClick={() => { navigate(); setScreen('add'); }}>Add assignment</button>
+          <button type="button" aria-current={screen === 'settings' ? 'page' : undefined}
+            onClick={openSettings}>Settings</button>
         </nav>
       </header>
       {error ? (
@@ -94,7 +119,26 @@ export function App() {
           {error}
         </p>
       ) : null}
-      {selected && !folio ? (
+      {screen === 'add' ? (
+        <AddAssignment onCancel={() => navigate()} onSubmit={async input => {
+          const current = generation.current;
+          const result = await window.academic.importAssignment(input);
+          await refresh();
+          if (current === generation.current) {
+            navigate();
+            setNotice(result.duplicate ? 'This assignment is already saved.' : 'Assignment saved privately.');
+          }
+        }} />
+      ) : screen === 'settings' ? settings ? (
+        <Settings value={settings} onCheck={window.academic.checkProvider} onCancel={() => navigate()} onSave={async input => {
+          const current = generation.current;
+          await window.academic.settingsSave(input, settings.version);
+          if (current === generation.current) {
+            navigate();
+            setNotice('Settings saved. Your work stays private.');
+          }
+        }} />
+      ) : <p role="status">Loading settings…</p> : selected && !folio ? (
         <p role="status">Opening assignment…</p>
       ) : selected && folio ? (
         <Folio
@@ -109,6 +153,7 @@ export function App() {
         />
       ) : (
         <>
+          {notice && <p role="status" className="notice">{notice}</p>}
           {items ? <Today items={items} onOpen={navigate} /> : <p role="status">Loading assignments…</p>}
           <ModelAccess access={access} />
         </>
