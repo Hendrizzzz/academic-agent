@@ -21,12 +21,7 @@ const sha = (bytes: Buffer | string) => createHash('sha256').update(bytes).diges
 // Synthetic public packet built from the committed report fixture (not coursework).
 // `live` builds the SAME packet through the SAME gates from engine-observed LIVE_METADATA evidence (used by
 // the authorized smoke tool); without it everything is synthetic and SANITIZED_FIXTURE.
-export function packetFixture(
-  workOrderId = 'work',
-  live?: { root: string; evidence: RouteEvidence; providerId: string; modelId: string },
-  syntheticRoot?: string,
-) {
-  const root = live?.root ?? syntheticRoot ?? mkdtempSync(join(tmpdir(), 'academic-candidate-'));
+export function reportAuthorization(root: string, workOrderId: string, providerId: string, accountId: string, live: boolean) {
   const profileId = profileLocation(root).profileId;
   const sourceRoot = join(root, 'projects', 'project', 'sources');
   mkdirSync(join(sourceRoot, 'references'), { recursive: true });
@@ -53,8 +48,8 @@ export function packetFixture(
     projectId: 'project',
     requirementRevisionId: 'synthetic-report-v1',
     workOrderId,
-    providerId: live?.providerId ?? 'fixture',
-    accountId: live?.evidence.account.accountId ?? 'synthetic-account',
+    providerId: providerId,
+    accountId: accountId,
     material: 'SYNTHETIC_PUBLIC',
     expiresAt: new Date(Date.now() + (live ? 3_000_000 : 120000)).toISOString(),
     destination: { mode: 'LOCAL_ONLY', projectId: 'project' },
@@ -71,6 +66,18 @@ export function packetFixture(
       includeOriginal: false,
     })),
   };
+  return authorization;
+}
+
+export function packetFixture(
+  workOrderId = 'work',
+  live?: { root: string; evidence: RouteEvidence; providerId: string; modelId: string },
+  syntheticRoot?: string,
+) {
+  const root = live?.root ?? syntheticRoot ?? mkdtempSync(join(tmpdir(), 'academic-candidate-'));
+  const authorization = reportAuthorization(root, workOrderId, live?.providerId ?? 'fixture',
+    live?.evidence.account.accountId ?? 'synthetic-account', !!live);
+  const { profileId } = authorization;
   function issue(authorization: DocumentAuthorization) {
     const grant = issueDocumentGrant(authorization);
     const evidence = live?.evidence ?? routeEvidence();

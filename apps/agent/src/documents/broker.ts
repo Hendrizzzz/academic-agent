@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { TextDecoder } from 'node:util';
 import { profileLocation } from '../transport/profile.ts';
+import { assertSubscriptionRoute } from '../workers/subscriptions/route.ts';
 import { assertCurrentRoute, digest } from '../workers/opencode/eligibility.ts';
 import type { RouteEvidence } from '../workers/opencode/eligibility.ts';
 import type { DocumentScope } from './grants.ts';
@@ -345,7 +346,10 @@ export class PacketBroker {
           current.route.requiredInput.includes('text') &&
           digest(current.route.documentScope) === digest(scope),
       );
-      assertCurrentRoute(current.route, current.evidence, current.request, dependencies.source);
+      if ('subscription' in current) {
+        requireDocument(dependencies.source === 'LIVE_METADATA' && authorization.material === 'SYNTHETIC_PUBLIC');
+        assertSubscriptionRoute(current.route);
+      } else assertCurrentRoute(current.route, current.evidence, current.request, dependencies.source);
       return current;
     };
     validate();

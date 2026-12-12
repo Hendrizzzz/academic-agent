@@ -74,6 +74,7 @@ export interface PacketBrokerDependencies {
   source?: RouteEvidence['source'];
   workOrder: (workOrderId: string) => DocumentGrant | undefined;
   route: (routeId: string) =>
+    | { route: EligibleRoute; subscription: true }
     | {
         route: EligibleRoute;
         evidence: RouteEvidence;

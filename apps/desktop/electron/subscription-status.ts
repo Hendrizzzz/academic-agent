@@ -4,8 +4,11 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { workerEnvironment } from '../../agent/src/workers/shared/environment.ts';
 
+import { createCodexStatusReader } from '../../agent/src/workers/subscriptions/codex-status.ts';
+import { evaluateCodexStatus, type CodexStatusSnapshot } from '../../agent/src/workers/subscriptions/codex-evidence.ts';
+
 type Service = 'claude' | 'codex' | 'gemini';
-type Status = 'SIGNED_IN' | 'INSTALLED' | 'NOT_FOUND' | 'UNVERIFIED';
+type Status = 'PLAN_UNVERIFIED' | 'CREDITS_PRESENT' | 'LIMIT_REACHED' | 'SIGNED_IN' | 'INSTALLED' | 'NOT_FOUND' | 'UNVERIFIED';
 
 // Status is deliberately separate from route eligibility. Never return CLI text,
 // account labels or diagnostics to the renderer.
@@ -20,6 +23,22 @@ export function parseStatus(service: Service, text: string): Status {
   if (service === 'codex' && text.trim() === 'Logged in using ChatGPT') return 'SIGNED_IN';
   if (service === 'gemini' && /^\d+\.\d+\.\d+$/.test(text.trim())) return 'INSTALLED';
   return 'UNVERIFIED';
+}
+
+export function codexStatus(snapshot: CodexStatusSnapshot): Status {
+  const account = (snapshot.account as { account?: { type?: string } } | null)?.account;
+  if (account?.type !== 'chatgpt') return 'UNVERIFIED';
+  const models = (snapshot.models as { data?: Array<{ id?: string; isDefault?: boolean }> } | null)?.data;
+  const model = Array.isArray(models) ? models.find(m => m?.isDefault)?.id : undefined;
+  const result = evaluateCodexStatus(snapshot, {
+    model: model ?? '', ttlMs: 30000, now: Date.now(), confirmations: {},
+  });
+  if (result.status === 'BLOCKED') {
+    if (result.reason === 'PLAN_NOT_VERIFIED') return 'PLAN_UNVERIFIED';
+    if (result.reason === 'CREDITS_AVAILABLE') return 'CREDITS_PRESENT';
+    if (result.reason === 'USAGE_LIMIT_REACHED') return 'LIMIT_REACHED';
+  }
+  return 'SIGNED_IN';
 }
 
 const pending = new Map<Service, Promise<Status>>();
@@ -46,6 +65,10 @@ async function probe(service: Service): Promise<Status> {
   try {
     if (!lstatSync(file).isFile()) return 'NOT_FOUND';
   } catch { return 'NOT_FOUND'; }
+  if (service === 'codex') {
+    try { return codexStatus(await createCodexStatusReader(file)()); }
+    catch { /* A failed status read can still establish login alone. */ }
+  }
   const cwd = mkdtempSync(join(tmpdir(), 'academic-provider-check-'));
   try {
     return await new Promise<Status>(resolve => {

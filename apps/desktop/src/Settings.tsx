@@ -135,6 +135,9 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
     setChecks(prev => ({ ...prev, [id]: 'Checking…' }));
     const status = await onCheck(id).catch(() => 'UNVERIFIED');
     const message = status === 'SIGNED_IN' ? 'Signed in. Included usage is unverified.'
+      : status === 'PLAN_UNVERIFIED' ? 'Signed in. The app cannot rule out extra charges on this plan. Drafting is off.'
+      : status === 'CREDITS_PRESENT' ? 'Signed in. Codex could use paid credits, so drafting is off.'
+      : status === 'LIMIT_REACHED' ? 'Signed in. The usage limit has been reached. Check again after it resets.'
       : status === 'INSTALLED' ? 'Antigravity CLI installed. Sign-in and usage are unverified.'
       : status === 'NOT_FOUND' ? 'CLI missing from the default Windows location.'
       : 'Could not verify sign-in. Check the provider app.';
