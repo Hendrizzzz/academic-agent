@@ -119,8 +119,11 @@ test('model-access-unconnected-visible', async () => {
 test('keyboard-navigation-and-narrow-renderer-surface', async () => {
   const { app, page } = await launchApp(shared.root);
   try {
+    // DOMContentLoaded precedes the first asynchronous today.list response.
+    await expect(page.getByTestId('work-item').getByRole('button')).toBeVisible();
     // Keyboard only: Tab reaches the work item, Enter opens its folio.
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Today', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.getByTestId('work-item').getByRole('button')).toBeFocused();
     await page.keyboard.press('Enter');

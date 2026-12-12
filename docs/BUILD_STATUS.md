@@ -38,8 +38,7 @@ Run on 2026-12-10 from a fresh clone of commit `16f716d`:
 
 **Known failures**
 
-- `keyboard-navigation-and-narrow-renderer-surface` in `tests/e2e/first-artifact.test.ts` failed in all four runs: after
-  two Tab presses the work item is not focused. The cause is not known. It passed when last recorded on 2026-11-01.
+- On 2026-12-12 the keyboard test reproduced, then passed in isolation after waiting for the asynchronous assignment list and asserting both keyboard stops. Full rerun pending.
 - `tests/superpowers-bootstrap.test.mjs` had one Windows permission failure (EPERM) when last recorded. It covers
   developer tooling, not the app, and was not rerun on 2026-12-10.
 
@@ -49,7 +48,7 @@ Work from the top and take the first task that is not blocked.
 
 | Order | Task | State |
 |---|---|---|
-| 1 | Find and fix the failing keyboard test. No separate brief; see "Known failures" above | Ready |
+| 1 | Find and fix the failing keyboard test. No separate brief; see "Known failures" above | Focused Electron test passed |
 | 2 | [P-01: Use any AI model](implementation/tasks/P-01-ai-providers.md) | Ready |
 | 3 | [U-01: Convenient, redesigned app](implementation/tasks/U-01-app-experience.md) | Ready; connect the provider screen after P-01 |
 | 4 | [M1-07: First real AI run](implementation/tasks/M1-07.md) | Blocked: needs a connected provider |
