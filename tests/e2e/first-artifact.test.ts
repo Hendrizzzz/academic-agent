@@ -63,9 +63,13 @@ test('real-persisted-preview', async () => {
   try {
     const item = page.getByTestId('work-item');
     await expect(item).toHaveCount(1);
+    await expect(item).not.toContainText('synthetic-report-v1');
+    await expect(page.getByRole('complementary', { name: 'Upcoming' })).toContainText('No due date');
     await expect(page.getByTestId('state-chip')).toHaveText('Prepared (private)');
     await item.getByRole('button').click();
     await expect(page.getByTestId('folio')).toBeVisible();
+    await expect(page.getByTestId('folio').getByRole('heading').first()).not.toContainText('synthetic-report-v1');
+    await expect(page.getByTestId('technical-details')).not.toHaveAttribute('open', '');
     // The UI shows the same artifact identity and hash the store published.
     await expect(page.getByTestId('artifact-id')).toHaveText(shared.outcome.artifact.artifactId);
     await expect(page.getByTestId('artifact-hash')).toHaveText(shared.outcome.artifact.sha256);
@@ -193,12 +197,13 @@ test('revision-sibling-order', async () => {
     await page.getByRole('button', { name: 'Today' }).click();
     await expect(page.getByTestId('work-item')).toHaveCount(2);
     // The sibling carries the notes and the parent artifact; the original stays prepared.
-    const sibling = page.getByTestId('work-item').filter({ hasText: 'revise-' });
+    const sibling = page.getByTestId('work-item').filter({ hasText: '· Revision' });
     await sibling.getByRole('button').click();
     await expect(page.getByTestId('revision-note')).toContainText('Shorten the introduction');
     await expect(page.getByTestId('no-artifact')).toBeVisible();
+    await expect(page.getByTestId('preview-page')).toHaveCount(0);
     await page.getByRole('button', { name: 'Today' }).click();
-    await expect(page.getByTestId('work-item').filter({ hasNotText: 'revise-' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
+    await expect(page.getByTestId('work-item').filter({ hasNotText: '· Revision' })).toHaveAttribute('data-state', 'PREPARED_PRIVATE');
     expect(existsSync(own.outcome.artifact.path)).toBe(true);
   } finally {
     await app.close();

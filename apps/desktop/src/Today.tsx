@@ -1,4 +1,5 @@
 import { STATE_LABEL } from './model.ts';
+import { agenda, assignmentName, dueLabel } from './agenda.ts';
 import type { ModelAccessView, TodayItem } from './model.ts';
 
 export function ModelAccess({ access }: { access: ModelAccessView | undefined }) {
@@ -6,7 +7,9 @@ export function ModelAccess({ access }: { access: ModelAccessView | undefined })
   const connected = access.connection !== 'UNCONNECTED';
   return (
     <section className="model-access" aria-label="Model access" data-testid="model-access">
-      <h2>Model access</h2>
+      <h2>{connected ? 'Verify your AI connection' : 'Connect an AI to begin'}</h2>
+      <details>
+      <summary>Connection details</summary>
       <dl>
         <dt>Connection</dt>
         <dd data-testid="model-connection">{connected ? 'Credential stored, not verified' : 'Not connected'}</dd>
@@ -18,25 +21,55 @@ export function ModelAccess({ access }: { access: ModelAccessView | undefined })
         <dd>{access.dataTerms === 'UNKNOWN' ? 'Unknown' : access.dataTerms}</dd>
       </dl>
       <p>{access.detail}</p>
+      </details>
     </section>
   );
 }
 
 export function Today({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: string) => void }) {
-  if (items.length === 0)
-    return (
-      <p className="empty" data-testid="today-empty">
-        Nothing is being prepared yet.
-      </p>
-    );
+  const upcoming = agenda(items.filter(item => !['CANCELLED', 'STALE'].includes(item.state)));
+  const groups = [
+    { name: 'Needs you', items: items.filter(item => ['FAILED', 'WAITING_MODEL', 'PAUSED', 'DRAFT_INCOMPLETE'].includes(item.state)) },
+    { name: 'Ready', items: items.filter(item => item.state === 'PREPARED_PRIVATE') },
+  ];
+  const listed = new Set(groups.flatMap(group => group.items));
+  groups.push({ name: 'Other work', items: items.filter(item => !listed.has(item)) });
   return (
-    <ul className="work-list" aria-label="Today">
+    <div className="day-layout">
+      <section aria-label="Today">
+        <h2>Today</h2>
+        {items.length === 0 && <p className="empty" data-testid="today-empty">Nothing is being prepared yet.</p>}
+        {groups.filter(group => group.items.length).map(group => (
+          <section key={group.name}>
+            <h3>{group.name}</h3>
+            <WorkList items={group.items} onOpen={onOpen} />
+          </section>
+        ))}
+      </section>
+      <aside aria-label="Upcoming">
+        <h2>Upcoming</h2>
+        <p>Next seven days and undated work</p>
+        {upcoming.length === 0 && <p>No upcoming assignments.</p>}
+        {upcoming.map(item => (
+          <button type="button" key={item.workId} onClick={() => onOpen(item.workId)}>
+            <strong>{assignmentName(item.title, item.action)}</strong>
+            <span>{dueLabel(item.due)}</span>
+          </button>
+        ))}
+      </aside>
+    </div>
+  );
+}
+
+function WorkList({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: string) => void }) {
+  return (
+    <ul className="work-list">
       {items.map((item) => (
         <li key={item.workId} data-testid="work-item" data-state={item.state}>
-          <button type="button" onClick={() => onOpen(item.workId)} aria-label={`Open ${item.requirementRevisionId} ${item.action}`}>
+          <button type="button" onClick={() => onOpen(item.workId)}>
             <span className="title">
-              {item.requirementRevisionId}
-              {item.action !== 'prepare' ? <small> · {item.action}</small> : null}
+              {assignmentName(item.title, item.action)}
+              <small>{dueLabel(item.due)}</small>
             </span>
             <span className={`chip state-${item.state}`} data-testid="state-chip">
               {STATE_LABEL[item.state] ?? item.state}

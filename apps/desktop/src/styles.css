@@ -182,3 +182,24 @@ textarea {
   border-radius: 6px;
   padding: 8px;
 }
+
+.day-layout { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 760px) {
+  .day-layout { grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }
+}
+.day-layout > * { min-width: 0; }
+.day-layout h2 { font-size: 1.35rem; }
+.day-layout aside { padding: 18px; background: var(--panel); border-radius: 14px; }
+.day-layout aside button {
+  width: 100%; display: grid; gap: 4px; text-align: left;
+  border: 0; border-top: 1px solid var(--line); padding: 14px 4px;
+}
+.day-layout button { overflow-wrap: anywhere; flex-wrap: wrap; text-align: left; gap: 12px; }
+.day-layout button:hover { color: var(--accent); background: var(--bg); }
+.day-layout aside p, .day-layout aside span, .day-layout small {
+  color: var(--muted); display: block; margin-top: 5px; font-size: .9rem;
+}
+.day-layout .title { font-weight: 600; }
+.day-layout small { font-weight: 400; }
+.model-access summary { margin-top: 8px; color: var(--accent); cursor: pointer; }
+.model-access summary:focus-visible { outline: 3px solid var(--accent); }

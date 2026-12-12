@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Folio } from './Folio.tsx';
 import { ModelAccess, Today } from './Today.tsx';
 import type { FolioView, ModelAccessView, TodayItem } from './model.ts';
@@ -18,6 +18,17 @@ export function App() {
   const [folio, setFolio] = useState<FolioView | undefined>();
   const [previews, setPreviews] = useState<(string | undefined)[]>([]);
   const [notice, setNotice] = useState<string | undefined>();
+  const generation = useRef(0);
+  const activeWork = useRef<string | undefined>(undefined);
+
+  function navigate(workId?: string) {
+    generation.current++;
+    activeWork.current = workId;
+    setFolio(undefined);
+    setNotice(undefined);
+    setPreviews([]);
+    setSelected(workId);
+  }
 
   const refresh = useCallback(async () => {
     try {
@@ -31,13 +42,17 @@ export function App() {
   }, []);
 
   const load = useCallback(async (workId: string) => {
+    if (activeWork.current !== workId) return;
+    const request = ++generation.current;
     const view = (await window.academic.folioGet(workId)) as FolioView;
+    if (request !== generation.current) return;
     setFolio(view);
     const count = view.artifact?.previewPages ?? 0;
     setPreviews(Array.from({ length: count }, () => undefined));
     if (view.artifact)
       for (let page = 1; page <= count; page++) {
         const response = (await window.academic.preview(view.artifact.artifactId, page)) as { base64: string };
+        if (request !== generation.current) return;
         setPreviews((current) => current.map((src, index) => (index === page - 1 ? `data:image/png;base64,${response.base64}` : src)));
       }
   }, []);
@@ -55,8 +70,9 @@ export function App() {
   const command = async (run: () => Promise<unknown>, done: string) => {
     try {
       await run();
-      setNotice(done);
+      if (activeWork.current === selected) setNotice(done);
     } catch (reason) {
+      if (activeWork.current !== selected) return;
       setNotice((reason as Error).message.includes('STALE_COMMAND') ? 'This item changed in the meantime; it was refreshed. Try again.' : 'That action was refused.');
     }
     await refresh();
@@ -68,7 +84,7 @@ export function App() {
       <header className="top">
         <h1>Academic Agent</h1>
         <nav aria-label="Sections">
-          <button type="button" aria-current={selected ? undefined : 'page'} onClick={() => setSelected(undefined)}>
+          <button type="button" aria-current={selected ? undefined : 'page'} onClick={() => navigate()}>
             Today
           </button>
         </nav>
@@ -78,7 +94,9 @@ export function App() {
           {error}
         </p>
       ) : null}
-      {selected && folio ? (
+      {selected && !folio ? (
+        <p role="status">Opening assignment…</p>
+      ) : selected && folio ? (
         <Folio
           folio={folio}
           previewSrc={previews}
@@ -91,7 +109,7 @@ export function App() {
         />
       ) : (
         <>
-          <Today items={items ?? []} onOpen={setSelected} />
+          {items ? <Today items={items} onOpen={navigate} /> : <p role="status">Loading assignments…</p>}
           <ModelAccess access={access} />
         </>
       )}

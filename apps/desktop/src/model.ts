@@ -1,6 +1,8 @@
 // Shapes of the engine read models the UI renders. Presentational components take these as props.
 
 export interface TodayItem {
+  title: string | null;
+  due: string | null;
   workId: string;
   projectId: string;
   requirementRevisionId: string;
@@ -23,6 +25,8 @@ export interface CriterionView {
 
 export interface FolioView {
   work: {
+    title?: string | null;
+    due?: string | null;
     workId: string;
     state: string;
     reason: string | null;
