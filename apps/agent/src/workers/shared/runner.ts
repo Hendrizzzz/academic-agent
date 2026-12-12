@@ -1,8 +1,9 @@
+import { withDeadline } from './deadline.ts';
 import { readPacket } from '../../documents/broker.ts';
 import type { PacketDocument, PacketManifest } from '../../documents/packet.ts';
 import { candidateContextFromPacket } from '../../documents/candidate-context.ts';
 import { candidateStore, commitSection, loadCandidate } from '../../documents/candidate-io.ts';
-import type { EligibleRoute, RouteBlocked } from './eligibility.ts';
+import type { EligibleRoute, RouteBlocked } from './routes.ts';
 import type { Store } from '../../store/database.ts';
 import type { AttemptFence } from '../../../../../packages/contracts/src/index.ts';
 import type { ReferencesDocument } from '../../../../../packages/contracts/src/candidate.ts';
@@ -14,6 +15,7 @@ import type { ReferencesDocument } from '../../../../../packages/contracts/src/c
 // untrusted candidate: only candidate-io's trusted parser/validator can accept it.
 
 export interface SectionRequest {
+  readonly correction?: string;
   readonly sectionId: string;
   readonly title: string;
   readonly documents: readonly PacketDocument[];
@@ -92,23 +94,22 @@ export async function runCandidate(request: RunRequest): Promise<RunOutcome> {
         request.store.park(fence, 'ROUTE_NOT_CURRENT', 'REFRESH_ROUTE_AND_RESUME');
         return { status: 'WAITING_MODEL', reason: 'ROUTE_NOT_CURRENT' };
       }
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
       let produced: { markdown: string; references: ReferencesDocument } | undefined;
       try {
-        produced = await request.worker.generateSection({
+        produced = await withDeadline(timeoutMs, signal => request.worker.generateSection({
+          ...(attempt > 1 && lastCode !== 'WORKER_TIMEOUT' && lastCode !== 'WORKER_ERROR'
+            ? { correction: 'Your previous section failed validation. Use the exact requested heading, nonempty Markdown and the references marker followed by a valid JSON array. Cite only supplied sources.' }
+            : {}),
           sectionId: section.id,
           title: section.title,
           documents,
           completedContent: loadCandidate(files, context)?.content ?? '',
           completedReferences: loadCandidate(files, context)?.references ?? { schemaVersion: 1, references: [] },
-          signal: controller.signal,
-        });
+          signal,
+        }));
       } catch (error) {
-        lastCode = controller.signal.aborted ? 'WORKER_TIMEOUT' : 'WORKER_ERROR';
-        void error;
-      } finally {
-        clearTimeout(timer);
+        lastCode = error instanceof Error && error.message === 'WORKER_TIMEOUT' ? 'WORKER_TIMEOUT'
+          : error instanceof Error && error.message === 'WORKER_OUTPUT_INVALID' ? 'WORKER_OUTPUT_INVALID' : 'WORKER_ERROR';
       }
       // The attempt may have been fenced (takeover, restart) while the worker ran.
       try {

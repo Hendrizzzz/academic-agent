@@ -109,7 +109,8 @@ export function createSectionWorker(options: {
         completedContent: request.completedContent,
         completedReferences: request.completedReferences,
       });
-      const output = await options.prompt(text, request.signal);
+      const prompt = request.correction ? request.correction + '\n\n' + text : text;
+      const output = await options.prompt(prompt, request.signal);
       return parseSectionOutput(output, request.title, request.completedReferences);
     },
   };

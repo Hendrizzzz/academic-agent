@@ -13,7 +13,9 @@ import { join, resolve } from 'node:path';
 import { Store } from '../../apps/agent/src/store/database.ts';
 import { profileLocation, secureProfile } from '../../apps/agent/src/transport/profile.ts';
 import { createPrivateRuntime, inspectExecutable, readPrivateMetadata } from '../../apps/agent/src/workers/opencode/private-server.ts';
-import { promptOnRoute, startPrivateServer, stopPrivateServer } from '../../apps/agent/src/workers/opencode/server.ts';
+import { openCodeProvider } from '../../apps/agent/src/workers/opencode/provider.ts';
+import { chooseProvider } from '../../apps/agent/src/workers/shared/providers.ts';
+import { startPrivateServer, stopPrivateServer } from '../../apps/agent/src/workers/opencode/server.ts';
 import { buildConfiguration, writeRuntimeConfiguration } from '../../apps/agent/src/workers/opencode/configuration.ts';
 import { classifyCost, modelKey, parseCatalog } from '../../apps/agent/src/workers/opencode/catalog.ts';
 import { prepareProviderInjection } from '../../apps/agent/src/workers/opencode/onboarding.ts';
@@ -21,7 +23,7 @@ import type { OwnerBillingAttestation } from '../../apps/agent/src/workers/openc
 import { readLiveEvidence } from '../../apps/agent/src/workers/opencode/live-evidence-reader.ts';
 import { assertCurrentRoute } from '../../apps/agent/src/workers/opencode/eligibility.ts';
 import type { RouteBlocked } from '../../apps/agent/src/workers/opencode/eligibility.ts';
-import { createSectionWorker } from '../../apps/agent/src/workers/opencode/section-worker.ts';
+import { createSectionWorker } from '../../apps/agent/src/workers/shared/section-worker.ts';
 import { createModelReviewer } from '../../apps/agent/src/artifacts/model-reviewer.ts';
 import { prepareArtifact } from '../../apps/agent/src/artifacts/pipeline.ts';
 import type { AuditedMessage } from '../../apps/agent/src/workers/opencode/inference.ts';
@@ -123,10 +125,15 @@ try {
       break;
     }
     const route = f.route;
-    const text = async (prompt: string, signal: AbortSignal) => {
-      const result = await promptOnRoute(server!, { route, current: () => evidence, dispatchRequest: f.request, text: prompt, signal });
-      audit.push({ sessionId: result.sessionId, messages: result.audit });
-      return result.text;
+    const adapter = openCodeProvider({
+      server, route, current: () => evidence, dispatchRequest: f.request, audit: entry => audit.push(entry),
+    });
+    const promptFor = (role: 'write' | 'check') => (text: string, signal: AbortSignal) => {
+      const selected = chooseProvider([adapter], [adapter.id], {
+        role, context: route.requiredContext, material: route.material,
+      });
+      if (!selected.provider) throw new Error(selected.blocked[0]?.reason ?? 'WAITING_MODEL');
+      return selected.provider.prompt(text, signal);
     };
     const outcome = await prepareArtifact({
       store,
@@ -144,12 +151,12 @@ try {
       packet: f.packet,
       packetSource: 'LIVE_METADATA',
       plan: { requirementRevisionId: 'synthetic-report-v1', outline: f.outline },
-      worker: createSectionWorker({ packet: f.packet, prompt: text }),
+      worker: createSectionWorker({ packet: f.packet, prompt: promptFor('write') }),
       title: 'Format comparison',
       criteria: frozen,
       wordBand: { min: 900, max: 1100 },
       requiredTables: [{ sectionId: 'comparison', minBodyRows: 3 }],
-      reviewer: createModelReviewer({ identity: model, prompt: text }),
+      reviewer: createModelReviewer({ identity: model, prompt: promptFor('check') }),
       renderDirectory: join(location.root, 'render-scratch'),
       sectionAttempts: 3,
     });

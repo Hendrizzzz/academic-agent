@@ -1,11 +1,12 @@
+import { withDeadline } from '../workers/shared/deadline.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import type { AttemptFence } from '../../../../packages/contracts/src/index.ts';
 import { candidateContextFromPacket } from '../documents/candidate-context.ts';
 import { candidateStore, loadCandidate } from '../documents/candidate-io.ts';
-import { runCandidate } from '../workers/opencode/runner.ts';
-import type { RunOutcome, RunRequest } from '../workers/opencode/runner.ts';
+import { runCandidate } from '../workers/shared/runner.ts';
+import type { RunOutcome, RunRequest } from '../workers/shared/runner.ts';
 import { generateDocx } from './docx.ts';
 import { discoverRenderer, renderDocxToPdf } from './render.ts';
 import type { Renderer } from './render.ts';
@@ -123,19 +124,15 @@ async function verifyAndPublish(request: PrepareRequest, fence: AttemptFence): P
   }
 
   let reviews: readonly CriterionReview[] = [];
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), request.reviewTimeoutMs ?? 10 * 60 * 1000);
   try {
-    reviews = await request.reviewer({
+    reviews = await withDeadline(request.reviewTimeoutMs ?? 10 * 60 * 1000, signal => request.reviewer({
       content: state.content,
       criteria: request.criteria,
       outline: context.outline,
-      signal: controller.signal,
-    });
+      signal,
+    }));
   } catch {
     reviews = []; // no reviewer finding leaves each reviewed criterion UNKNOWN
-  } finally {
-    clearTimeout(timer);
   }
 
   const report = verifyArtifact({

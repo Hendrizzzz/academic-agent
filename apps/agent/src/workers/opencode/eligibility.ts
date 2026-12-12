@@ -1,3 +1,5 @@
+import type { EligibleRoute, Material, RouteBlocked, RouteSource } from '../shared/routes.ts';
+export type { EligibleRoute, RouteBlocked } from '../shared/routes.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { classifyCost, modelKey, parseCatalog } from './catalog.ts';
 import type { CatalogModel } from './catalog.ts';
@@ -22,7 +24,7 @@ export interface DataHandling {
 }
 
 export interface RouteEvidence {
-  source: 'SANITIZED_FIXTURE' | 'LIVE_METADATA';
+  source: RouteSource;
   checkedAt: string;
   expiresAt: string;
   executable: ExecutableIdentity;
@@ -86,38 +88,12 @@ export interface RouteEvidence {
 export interface RouteRequest {
   providerId: string;
   modelId: string;
-  material: 'COURSEWORK' | 'SYNTHETIC_PUBLIC';
+  material: Material;
   publicSyntheticGrant?: SyntheticPublicGrant;
   documentScope: DocumentScope;
   requiredInput: string[];
   requiredContext: number;
   evidence: RouteEvidence;
-}
-
-export interface EligibleRoute {
-  readonly status: 'ELIGIBLE';
-  readonly id: string;
-  readonly source: RouteEvidence['source'];
-  readonly evidenceDigest: string;
-  readonly requestDigest: string;
-  readonly documentScope: Readonly<DocumentScope>;
-  readonly material: RouteRequest['material'];
-  readonly grantDigest: string | null;
-  readonly requiredInput: readonly string[];
-  readonly requiredContext: number;
-  readonly providerId: string;
-  readonly modelId: string;
-  readonly accountId: string;
-  readonly executableHash: string;
-  readonly configDigest: string;
-  readonly catalogDigest: string;
-  readonly checkedAt: string;
-  readonly expiresAt: string;
-}
-
-export interface RouteBlocked {
-  status: 'BLOCKED' | 'WAITING_MODEL';
-  reason: string;
 }
 
 const issuedRoutes = new WeakMap<

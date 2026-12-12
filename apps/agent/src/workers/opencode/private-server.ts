@@ -1,3 +1,4 @@
+import { workerEnvironment } from '../shared/environment.ts';
 import {
   mkdirSync,
   lstatSync,
@@ -115,10 +116,7 @@ export function createPrivateRuntime(profileRoot: string): PrivateRuntime {
     }
   }
   const expectedConfiguration = trustedConfigurationHash(root, configPath);
-  const environment: NodeJS.ProcessEnv = {};
-  for (const key of ['SystemRoot', 'WINDIR', 'SystemDrive', 'ProgramData', 'ComSpec']) {
-    if (process.env[key] !== undefined) environment[key] = process.env[key];
-  }
+  const environment = workerEnvironment(process.env);
   Object.assign(environment, {
     HOME: paths.home,
     USERPROFILE: paths.home,

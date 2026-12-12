@@ -4,13 +4,50 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store } from '../../apps/agent/src/store/database.ts';
-import { runCandidate } from '../../apps/agent/src/workers/opencode/runner.ts';
-import type { RunRequest, SectionWorker } from '../../apps/agent/src/workers/opencode/runner.ts';
+import { runCandidate } from '../../apps/agent/src/workers/shared/runner.ts';
+import type { RunRequest, SectionWorker } from '../../apps/agent/src/workers/shared/runner.ts';
 import { packetFixture, references, expected } from '../fixtures/opencode/candidate-packet.ts';
 import { candidateStore, loadCandidate } from '../../apps/agent/src/documents/candidate-io.ts';
 import { candidateContextFromPacket } from '../../apps/agent/src/documents/candidate-context.ts';
 
 const profile = 'runner-profile';
+
+test('a worker returning valid text after cancellation cannot checkpoint it', async (t) => {
+  const s = setup();
+  t.after(s.cleanup);
+  const result = await runCandidate(s.request({
+    sectionAttempts: 1,
+    sectionTimeoutMs: 10,
+    worker: {
+      async generateSection(request) {
+        await new Promise<void>((resolve) => request.signal.addEventListener('abort', () => resolve(), { once: true }));
+        return s.worker.generateSection(request);
+      },
+    },
+  }));
+  assert.equal(result.status, 'WORKER_FAILED');
+  assert.equal(result.code, 'WORKER_TIMEOUT');
+  assert.deepEqual(result.completedSectionIds, []);
+});
+
+test('a rejected section prompts a scoped correction on retry', async (t) => {
+  const s = setup();
+  t.after(s.cleanup);
+  const feedback: (string | undefined)[] = [];
+  const result = await runCandidate(s.request({
+    worker: {
+      async generateSection(request) {
+        feedback.push(request.correction);
+        if (feedback.length === 1) return { markdown: '', references };
+        return s.worker.generateSection(request);
+      },
+    },
+  }));
+  assert.equal(result.status, 'CANDIDATE_COMPLETE');
+  assert.equal(feedback[0], undefined);
+  assert.match(feedback[1] ?? '', /heading/);
+  assert.equal(feedback[2], undefined);
+});
 
 function setup() {
   const storeRoot = mkdtempSync(join(tmpdir(), 'academic-runner-store-'));

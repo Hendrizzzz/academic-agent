@@ -9,7 +9,7 @@ import { prepareArtifact } from '../../apps/agent/src/artifacts/pipeline.ts';
 import type { PrepareRequest } from '../../apps/agent/src/artifacts/pipeline.ts';
 import { publishCandidate } from '../../apps/agent/src/artifacts/publish.ts';
 import { discoverRenderer } from '../../apps/agent/src/artifacts/render.ts';
-import type { SectionWorker } from '../../apps/agent/src/workers/opencode/runner.ts';
+import type { SectionWorker } from '../../apps/agent/src/workers/shared/runner.ts';
 import { packetFixture, references } from '../fixtures/opencode/candidate-packet.ts';
 import { frozen, supportedReviews } from '../fixtures/artifacts/verification.ts';
 
@@ -18,6 +18,21 @@ import { frozen, supportedReviews } from '../fixtures/artifacts/verification.ts'
 // LibreOffice and the store, packet, runner, verifier and publisher are the production paths.
 
 const profile = 'restart-profile';
+
+test('late reviewer findings cannot turn unknown criteria into passes', async (t) => {
+  const s = setup();
+  t.after(s.cleanup);
+  const outcome = await prepareArtifact(s.request({
+    renderer: { path: join(s.renderDirectory, 'missing.exe'), version: '0.0.0' },
+    reviewTimeoutMs: 10,
+    reviewer: async ({ signal }) => {
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+      return supportedReviews();
+    },
+  }));
+  assert.equal(outcome.status, 'PUBLISHED');
+  assert.ok(outcome.report.criteria.some(criterion => criterion.status === 'UNKNOWN'));
+});
 const sha = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 
 let renderer: ReturnType<typeof discoverRenderer> | undefined;
