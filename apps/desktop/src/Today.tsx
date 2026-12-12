@@ -7,7 +7,8 @@ export function ModelAccess({ access }: { access: ModelAccessView | undefined })
   const connected = access.connection !== 'UNCONNECTED';
   return (
     <section className="model-access" aria-label="Model access" data-testid="model-access">
-      <h2>{connected ? 'Verify your AI connection' : 'Connect an AI to begin'}</h2>
+      <h2>AI drafting is unavailable</h2>
+      <p>You can save assignments now and check provider sign-in in Settings. Drafting waits for verified access.</p>
       <details>
       <summary>Connection details</summary>
       <dl>

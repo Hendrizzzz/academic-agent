@@ -107,8 +107,8 @@ test('settings-renders-heading-preferences-only-notice-and-no-fake-connection-or
 
   assert.match(html, /<h2[^>]*>Settings<\/h2>/);
   assert.match(html, /preferences only/i);
-  assert.match(html, /unavailable for live dispatch/i);
-  assert.match(html, /pending verification/i);
+  assert.match(html, /assignments stay on this computer/i);
+  assert.match(html, /cannot verify that usage is included/i);
 
   // Never render fake test-connection buttons or claim a provider is connected/verified.
   assert.doesNotMatch(html, /<button[^>]*>[^<]*test\s+connection[^<]*<\/button>/i);

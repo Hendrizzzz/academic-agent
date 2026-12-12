@@ -97,6 +97,9 @@ textarea:focus-visible {
   background: transparent;
   padding: 14px 16px;
 }
+.work-list button:focus-visible {
+  outline-offset: -3px;
+}
 .next {
   margin: 0;
   padding: 0 16px 12px;

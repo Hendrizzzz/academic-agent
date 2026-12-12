@@ -147,6 +147,12 @@
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
+.add-assignment-input::placeholder,
+.add-assignment-textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 .add-assignment-textarea {
   resize: vertical;
   min-height: 108px;

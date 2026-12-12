@@ -201,8 +201,8 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
           </div>
 
           <p className="settings-banner settings-warn" data-testid="provider-status-notice">
-            These choices are stored as preferences only. Listed providers are unavailable for live dispatch pending
-            verification.
+            Assignments stay on this computer. The app cannot verify that usage is included in your plan.
+            Checking sign-in does not send an assignment.
           </p>
 
           <p className="settings-hint">
@@ -238,7 +238,7 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
                       <span className={`settings-rank ${enabled ? 'is-active' : 'is-off'}`}>
                         {enabled ? `Priority ${priorityIndex + 1}` : 'Off'}
                       </span>
-                      <span className="settings-provider-note">Unavailable for live dispatch</span>
+                      <span className="settings-provider-note">Drafting unavailable</span>
                     </div>
                     {onCheck && ['gemini', 'codex', 'claude'].includes(provider.id) && (
                       <div className="provider-check">
@@ -286,7 +286,7 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
             <legend>Role preferences</legend>
             <p className="settings-hint">
               Optionally prefer a specific enabled provider for writing or reviewing. Leave on Automatic to follow your
-              priority order. Preferences only; unavailable for live dispatch pending verification.
+              priority order when drafting becomes available.
             </p>
 
             <div className="settings-role-grid">
@@ -389,7 +389,7 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
               <span className="settings-radio-copy">
                 <span className="settings-radio-title">Keep private</span>
                 <span className="settings-hint">
-                  Work is prepared and saved privately on this computer. Nothing is submitted automatically.
+                  Work stays on this computer. Nothing is submitted automatically.
                 </span>
               </span>
             </label>

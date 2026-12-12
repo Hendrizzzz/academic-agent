@@ -78,3 +78,69 @@ test('long-running desktop rotates authenticated connections without losing read
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('keyboard-only-core-flow, no-internal-ids-on-main-screens and narrow-window-no-clipped-actions', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-keyboard-'));
+  try {
+    await startEngine(root);
+    const { app, page } = await launchApp(root);
+    try {
+      await page.setViewportSize({ width: 360, height: 780 });
+      const tabTo = async (target: ReturnType<typeof page.locator>) => {
+        await expect(target).toBeVisible();
+        for (let step = 0; step < 30; step++) {
+          if (await target.evaluate(node => node === document.activeElement)) return;
+          await page.keyboard.press('Tab');
+        }
+        await expect(target).toBeFocused();
+      };
+      const inspect = async (screen: string) => {
+        const text = await page.locator('body').innerText();
+        expect(text).not.toMatch(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|[a-f0-9]{64}/i);
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme });
+          const overflow = await page.evaluate(() => {
+            const width = document.documentElement.clientWidth;
+            return [...document.querySelectorAll('button, input, textarea, select, summary')]
+              .filter(el => {
+                const rect = el.getBoundingClientRect();
+                return rect.width > 1 && (rect.left < 0 || rect.right > width);
+              }).map(el => el.outerHTML.slice(0, 100));
+          });
+          expect(overflow).toEqual([]);
+          await page.screenshot({ animations: 'disabled', path: join(process.cwd(), 'test-results', screen + '-' + colorScheme + '.png'), fullPage: true });
+        }
+      };
+      await expect(page.getByTestId('today-empty')).toBeVisible();
+      await tabTo(page.getByRole('button', { name: 'Add assignment', exact: true }));
+      await page.keyboard.press('Enter');
+      await tabTo(page.getByLabel(/^Title/));
+      await page.keyboard.type('Water cycle');
+      await tabTo(page.getByRole('textbox', { name: /^Instructions/ }));
+      await page.keyboard.type('Describe evaporation and condensation.');
+      await inspect('add');
+      await tabTo(page.getByRole('button', { name: 'Save assignment' }));
+      await page.keyboard.press('Enter');
+      await tabTo(page.getByTestId('work-item').getByRole('button'));
+      await expect(page.getByTestId('model-access')).toContainText('AI drafting is unavailable');
+      await inspect('today');
+      const clearance = await page.getByTestId('work-item').evaluate(item => {
+        const button = item.querySelector('button')!;
+        const style = getComputedStyle(button);
+        return item.querySelector('.next')!.getBoundingClientRect().top - button.getBoundingClientRect().bottom
+          - parseFloat(style.outlineWidth) - parseFloat(style.outlineOffset);
+      });
+      expect(clearance).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('folio')).toContainText('Water cycle');
+      await inspect('folio');
+      await tabTo(page.getByRole('button', { name: 'Settings', exact: true }));
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId('settings')).toBeVisible();
+      await inspect('settings');
+    } finally { await app.close(); }
+  } finally {
+    await stopEngine(root);
+    rmSync(root, { recursive: true, force: true });
+  }
+});
