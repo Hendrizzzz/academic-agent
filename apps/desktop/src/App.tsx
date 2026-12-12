@@ -5,7 +5,7 @@ import type { SavedPreferences } from '../../../packages/contracts/src/intake.ts
 import { Folio } from './Folio.tsx';
 import { ModelAccess, Today } from './Today.tsx';
 import type { FolioView, ModelAccessView, TodayItem } from './model.ts';
-import type { AcademicApi } from '../electron/ipc.ts';
+import type { AcademicApi, InboxStatus } from '../electron/ipc.ts';
 
 declare global {
   interface Window {
@@ -16,6 +16,8 @@ declare global {
 export function App() {
   const [screen, setScreen] = useState<'work' | 'add' | 'settings'>('work');
   const [settings, setSettings] = useState<SavedPreferences>();
+  const [inbox, setInbox] = useState<InboxStatus>();
+  const [checking, setChecking] = useState(false);
   const [items, setItems] = useState<TodayItem[] | undefined>();
   const [access, setAccess] = useState<ModelAccessView | undefined>();
   const [error, setError] = useState<string | undefined>();
@@ -56,6 +58,7 @@ export function App() {
       const today = (await window.academic.todayList()) as { items: TodayItem[] };
       setItems(today.items);
       setAccess((await window.academic.modelAccess()) as ModelAccessView);
+      setInbox(await window.academic.inboxStatus());
       setError(undefined);
     } catch {
       setError('The engine is unavailable. Work continues in the engine; this window will reconnect.');
@@ -84,9 +87,13 @@ export function App() {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  const selectedVersion = items?.find(item => item.workId === selected)?.recordVersion;
   useEffect(() => {
-    if (selected) void load(selected).catch(() => setError('Could not load this item.'));
-  }, [selected, load]);
+    if (selected && (!folio || (selectedVersion !== undefined && selectedVersion > folio.work.recordVersion)))
+      void load(selected).catch(() => {
+        if (activeWork.current === selected) setError('Could not reload this assignment. Return to Today and try again.');
+      });
+  }, [selected, selectedVersion, folio, load]);
 
   const command = async (run: () => Promise<unknown>, done: string) => {
     try {
@@ -155,6 +162,30 @@ export function App() {
         <>
           {notice && <p role="status" className="notice">{notice}</p>}
           {items ? <Today items={items} onOpen={navigate} /> : <p role="status">Loading assignments…</p>}
+          <section className="inbox-panel" aria-label="Local assignment inbox">
+            <div>
+              <h2>Assignment Inbox</h2>
+              <p>Place a UTF-8 .txt or .md file in this folder to queue it privately. Limit 32 KiB and 24,000 characters.</p>
+              <p data-testid="inbox-status" role="status">
+                {inbox?.checkedAt ? 'Last checked ' + new Date(inbox.checkedAt).toLocaleString() : 'Waiting for the first check'}
+                {inbox?.skipped ? ' · ' + inbox.skipped + ' skipped. Check file format, size and permissions.' : ''}
+              </p>
+            </div>
+            <div className="inbox-actions">
+              <button type="button" onClick={async () => {
+                if (!await window.academic.openInbox().catch(() => false))
+                  setNotice('Could not open the inbox. Check the private folder permissions.');
+              }}>Open inbox folder</button>
+              <button type="button" disabled={checking} onClick={async () => {
+                setChecking(true);
+                try {
+                  setInbox(await window.academic.checkInbox());
+                  await refresh();
+                } catch { setNotice('The inbox check failed. Reconnect to the engine and retry.'); }
+                finally { setChecking(false); }
+              }}>{checking ? 'Checking…' : 'Check now'}</button>
+            </div>
+          </section>
           <ModelAccess access={access} />
         </>
       )}

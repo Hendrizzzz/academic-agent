@@ -137,7 +137,7 @@ test('keyboard-navigation-and-narrow-renderer-surface', async () => {
       hasRequire: typeof (window as unknown as { require?: unknown }).require,
       hasProcess: typeof (window as unknown as { process?: unknown }).process,
     }));
-    expect(surface.keys).toEqual(['abort', 'checkProvider', 'folioGet', 'importAssignment', 'modelAccess', 'openArtifact', 'pause', 'preview', 'requestRevision', 'resume', 'settingsGet', 'settingsSave', 'todayList']);
+    expect(surface.keys).toEqual(['abort', 'checkInbox', 'checkProvider', 'folioGet', 'importAssignment', 'inboxStatus', 'modelAccess', 'openArtifact', 'openInbox', 'pause', 'preview', 'requestRevision', 'resume', 'settingsGet', 'settingsSave', 'todayList']);
     expect(surface.hasRequire).toBe('undefined');
     expect(surface.hasProcess).toBe('undefined');
     // Arbitrary paths and hostile identifiers are refused before anything is opened.

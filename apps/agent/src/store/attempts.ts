@@ -198,15 +198,15 @@ export class WorkAttempts {
     workId: string,
     takeover: boolean,
     interruptionReason = 'PROCESS_RESTART',
-    terminal?: 'CANCELLED',
+    terminal?: 'CANCELLED' | 'STALE',
   ) {
     const work = this.store.getWork(workId);
     if (!work) throw new Error('NOT_FOUND');
-    if (takeover && work.state === 'CANCELLED') throw new Error('INVALID_TRANSITION');
-    if (terminal && work.state === 'PREPARED_PRIVATE') throw new Error('INVALID_TRANSITION');
+    if (takeover && ['CANCELLED', 'STALE'].includes(work.state)) throw new Error('INVALID_TRANSITION');
+    if (terminal === 'CANCELLED' && work.state === 'PREPARED_PRIVATE') throw new Error('INVALID_TRANSITION');
     const shouldRetry = ['PREPARING', 'VERIFYING'].includes(work.state);
     const nextState = terminal ?? (takeover ? 'PAUSED' : shouldRetry ? 'RETRYING' : work.state),
-      reason = terminal ? 'USER_CANCEL' : takeover ? 'USER_TAKEOVER' : interruptionReason;
+      reason = terminal === 'STALE' ? 'SOURCE_CHANGED' : terminal ? 'USER_CANCEL' : takeover ? 'USER_TAKEOVER' : interruptionReason;
     const time = utcNow();
     const sequence =
       Math.max(
@@ -229,12 +229,22 @@ export class WorkAttempts {
     this.audit(workId, work.state, nextState, reason, work.current_attempt_id);
   }
 
+  supersede(workId: string) {
+    if (!this.store.db.isTransaction) throw new Error('INVALID_TRANSITION');
+    this.endAttempt(workId, false, 'SOURCE_CHANGED', 'STALE');
+  }
+
   takeOver(workId: string) {
     this.store.transaction(() => this.endAttempt(workId, true));
   }
 
   // User controls (M1-06). pause = takeover fencing; resume only makes the work runnable (a new
   // attempt still needs the route/packet gates); abort fences and retains every record.
+  pauseImported(workId: string) {
+    if (!this.store.db.isTransaction) throw new Error('INVALID_TRANSITION');
+    this.endAttempt(workId, true);
+  }
+
   pause(workId: string) {
     this.store.transaction(() => {
       if (this.store.getWork(workId)?.state === 'PAUSED') throw new Error('INVALID_TRANSITION');
@@ -242,11 +252,18 @@ export class WorkAttempts {
     });
   }
 
+  private isLocalRevision(revisionId: string) {
+    return !!this.store.db.prepare('SELECT 1 FROM local_assignments WHERE revision_id=? AND profile_id=?')
+      .get(revisionId, this.store.profileId);
+  }
+
   resume(workId: string) {
     this.store.transaction(() => {
       const result = this.store.db.prepare(SQL.resumePaused).run(utcNow(), workId);
       if (Number(result.changes) !== 1) throw new Error('INVALID_TRANSITION');
       this.audit(workId, 'PAUSED', 'RETRYING', 'USER_RESUME', null);
+      if (this.isLocalRevision(this.getWork(workId)!.requirement_revision_id))
+        this.waitForProvider(workId);
     });
   }
 
@@ -261,6 +278,7 @@ export class WorkAttempts {
     return this.store.transaction(() => {
       const source = this.store.getWork(sourceWorkId);
       if (!source) throw new Error('NOT_FOUND');
+      if (['STALE', 'CANCELLED'].includes(source.state)) throw new Error('INVALID_TRANSITION');
       const created = this.enqueueWork(
         source.project_id,
         source.requirement_revision_id,
@@ -270,6 +288,10 @@ export class WorkAttempts {
       this.store.db
         .prepare(SQL.insertRevisionRequest)
         .run(randomUUID(), created.id, sourceWorkId, parent?.id ?? null, notes, this.store.profileId, utcNow());
+      if (this.isLocalRevision(source.requirement_revision_id)) {
+        this.waitForProvider(created.id);
+        return this.getWork(created.id)!;
+      }
       return created;
     });
   }

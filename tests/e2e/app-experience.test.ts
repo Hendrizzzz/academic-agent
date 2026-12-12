@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { launchApp, startEngine, stopEngine } from './desktop.ts';
@@ -10,6 +10,7 @@ test('first-run-to-queued-assignment and settings-persist-after-restart', async 
     await startEngine(root);
     const { app, page } = await launchApp(root);
     try {
+      await expect(page.getByTestId('inbox-status')).toContainText('Last checked');
       await page.getByRole('button', { name: 'Settings', exact: true }).click({ timeout: 6000 });
       await page.getByRole('checkbox', { name: /Gemini/ }).check();
       await page.getByLabel('Writer preference').selectOption('gemini');
@@ -32,7 +33,15 @@ test('first-run-to-queued-assignment and settings-persist-after-restart', async 
     await startEngine(root);
     const again = await launchApp(root);
     try {
-      await again.page.getByTestId('work-item').getByRole('button').click();
+      writeFileSync(join(root, 'Assignment Inbox', 'Field notes.txt'), 'Describe the valley.');
+      await again.page.getByRole('button', { name: 'Check now' }).click();
+      await expect(again.page.getByTestId('work-item')).toHaveCount(2);
+      await again.page.getByTestId('work-item').filter({ hasText: 'Field notes' }).getByRole('button').click();
+      await expect(again.page.getByTestId('folio')).toContainText('Describe the valley.');
+      writeFileSync(join(root, 'Assignment Inbox', 'Field notes.txt'), 'Describe the plateau.');
+      await expect(again.page.getByTestId('folio-state')).toHaveText('Out of date', { timeout: 12000 });
+      await again.page.getByRole('button', { name: 'Today', exact: true }).click();
+      await again.page.getByTestId('work-item').filter({ hasText: 'Research outline' }).getByRole('button').click();
       await expect(again.page.getByTestId('folio')).toContainText('Compare two river systems.');
       await expect(again.page.getByTestId('folio')).toContainText('Explain the differences.');
       await again.page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -43,5 +52,29 @@ test('first-run-to-queued-assignment and settings-persist-after-restart', async 
   } finally {
     await stopEngine(root);
     rmSync(root, { recursive: true, force: true, maxRetries: 8, retryDelay: 200 });
+  }
+});
+
+test('long-running desktop rotates authenticated connections without losing reads', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-poll-'));
+  try {
+    await startEngine(root);
+    const { app, page } = await launchApp(root);
+    try {
+      await expect(page.getByTestId('inbox-status')).toContainText('Last checked');
+      const count = await page.evaluate(async () => {
+        const api = (window as unknown as { academic: { inboxStatus(): Promise<unknown> } }).academic;
+        let completed = 0;
+        for (let i = 0; i < 25; i++) {
+          await Promise.all([api.inboxStatus(), api.inboxStatus(), api.inboxStatus()]);
+          completed += 3;
+        }
+        return completed;
+      });
+      expect(count).toBe(75);
+    } finally { await app.close(); }
+  } finally {
+    await stopEngine(root);
+    rmSync(root, { recursive: true, force: true });
   }
 });

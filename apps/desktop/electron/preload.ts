@@ -4,6 +4,9 @@ import type { AcademicApi } from './ipc.ts';
 // Narrow, fixed surface. Every call is an invoke on a named channel; nothing generic is exposed.
 const api: AcademicApi = {
   importAssignment: (input) => ipcRenderer.invoke('assignment:import', input),
+  openInbox: () => ipcRenderer.invoke('inbox:open'),
+  checkInbox: () => ipcRenderer.invoke('inbox:check'),
+  inboxStatus: () => ipcRenderer.invoke('inbox:status'),
   checkProvider: (service) => ipcRenderer.invoke('provider:check', service),
   settingsGet: () => ipcRenderer.invoke('settings:get', {}),
   settingsSave: (input, version) => ipcRenderer.invoke('settings:save', { input, version }),

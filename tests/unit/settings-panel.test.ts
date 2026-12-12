@@ -185,7 +185,7 @@ test('settings-renders-writer-and-reviewer-role-preferences-with-automatic-and-e
   assert.match(reviewerMatch[1]!, /Automatic/i);
 });
 
-test('settings-renders-ai-allowed-checkbox-interval-dropdown-no-sources-and-u01-submission-modes', async () => {
+test('settings-renders-ai-allowed-checkbox-interval-dropdown-local-inbox-and-u01-submission-modes', async () => {
   const { Settings } = await loadSettingsModule();
 
   const offHtml = renderSettings(Settings, defaultValue({ aiAllowed: false, intervalMinutes: 30 }));
@@ -202,8 +202,8 @@ test('settings-renders-ai-allowed-checkbox-interval-dropdown-no-sources-and-u01-
   assert.deepEqual(intervalValues, ['15', '30', '60', '1440']);
   assert.match(intervalMatch[1]!, /<option value="1440" selected=""/);
 
-  // Explains no connected sources yet.
-  assert.match(onHtml, /no connected sources yet/i);
+  assert.match(onHtml, /Assignment Inbox/i);
+  assert.match(onHtml, /Classroom is not connected/i);
 
   // Submission modes follow exact U-01 wording: Keep private selected; future modes disabled.
   assert.ok(onHtml.includes('Keep private'));

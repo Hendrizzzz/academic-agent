@@ -6,6 +6,7 @@ import { Store } from './store/database.ts';
 import { profileLocation, secureProfile, privacyFailureReason } from './transport/profile.ts';
 import { renameWithRetry } from './store/files.ts';
 import { listenPipe } from './transport/pipe-server.ts';
+import { startScheduler } from './engine/scheduler.ts';
 import { handleQuery } from './transport/queries.ts';
 import type { EndpointRecord } from './transport/handshake.ts';
 import type { AttemptFence } from '../../../packages/contracts/src/index.ts';
@@ -78,9 +79,11 @@ async function main() {
     writeFileSync(temporary, JSON.stringify(record), { flag: 'wx', mode: 0o600 });
     const fd = openSync(temporary, 'r+'); try { fsyncSync(fd); } finally { closeSync(fd); }
     renameWithRetry(temporary, join(location.root, 'endpoint.json'));
+    const scheduler = startScheduler(store);
     let stopping = false;
     const stop = async (reason = 'ENGINE_STOP') => {
       if (stopping) return; stopping = true;
+      scheduler.close();
       try { store!.fenceInterrupted(reason); process.exitCode = 0; }
       catch { process.exitCode = 1; }
       finally { store!.close(); await pipe.close(); }
@@ -91,6 +94,7 @@ async function main() {
         setImmediate(() => { void stop(); }); return { id: r.id, ok: true, result: { stopping: true } };
       }
       const response = dispatch(store!, location.root, request);
+      if (response.ok && r.op === 'settings.save') scheduler.reschedule();
       if (store!.closed) setImmediate(() => { void stop('STORE_UNAVAILABLE'); });
       return response;
     }, () => { void stop('IPC_CREDENTIAL_RETIRED'); });

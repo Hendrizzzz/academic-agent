@@ -8,7 +8,20 @@ A Windows desktop app that completes academic work on its own, while the student
 **Continuing this project?** Open the repository in your coding agent and say **"continue this project"**. The agent
 starts at [START_HERE.md](START_HERE.md).
 
-## What it does
+## Try the local desktop build
+
+On Windows with Node 24.19.0, run `npm ci`, `npm run build`, and `npm run build:desktop` once from the repository root.
+Run `npm start` to open the built app. Repeat both builds after changing the code.
+
+Choose **Add assignment** to enter instructions, a due date and a rubric. Alternatively, select **Open inbox folder**
+and put a UTF-8 `.txt` or `.md` file there (up to 32 KiB and 24,000 characters). The filename becomes the title.
+Editing that file creates a new version. Removing the file leaves saved work intact. Closing the window leaves the
+local engine running until it stops or its session expires.
+
+The app saves assignments locally in **Waiting for a model**. Settings can store preferences and check CLI status.
+Those checks do not send assignment content. Live drafting and Classroom access are unavailable.
+
+## Planned capabilities
 
 | The student wants to | The app will |
 |---|---|

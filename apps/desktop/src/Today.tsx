@@ -31,6 +31,7 @@ export function Today({ items, onOpen }: { items: TodayItem[]; onOpen: (workId: 
   const groups = [
     { name: 'Needs you', items: items.filter(item => ['FAILED', 'WAITING_MODEL', 'PAUSED', 'DRAFT_INCOMPLETE'].includes(item.state)) },
     { name: 'Ready', items: items.filter(item => item.state === 'PREPARED_PRIVATE') },
+    { name: 'Previous versions', items: items.filter(item => item.state === 'STALE') },
   ];
   const listed = new Set(groups.flatMap(group => group.items));
   groups.push({ name: 'Other work', items: items.filter(item => !listed.has(item)) });

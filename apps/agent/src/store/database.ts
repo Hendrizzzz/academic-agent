@@ -48,6 +48,14 @@ export class Store extends StoreConnection {
     return this.attempts.enqueueWork(projectId, revisionId, action);
   }
 
+  pauseImported(id: string) {
+    this.attempts.pauseImported(id);
+  }
+
+  supersede(id: string) {
+    this.attempts.supersede(id);
+  }
+
   waitForProvider(id: string) {
     this.attempts.waitForProvider(id);
   }

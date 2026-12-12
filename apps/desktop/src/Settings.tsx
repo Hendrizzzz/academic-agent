@@ -334,8 +334,8 @@ export function Settings({ value, onSave, onCancel, onCheck }: SettingsProps) {
         <section className="settings-card" aria-labelledby="settings-schedule-heading">
           <h3 id="settings-schedule-heading">Checking schedule</h3>
           <p className="settings-banner settings-info" data-testid="sources-status">
-            No connected sources yet. Your checking interval is saved as a preference for when you connect a school
-            source later. Nothing is checked while your computer is off or asleep.
+            The local Assignment Inbox is checked on startup, when files change, and at this interval.
+            Google Classroom is not connected. Nothing is checked while your computer is off or asleep.
           </p>
 
           <div className="settings-field settings-interval-field">

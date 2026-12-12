@@ -12,6 +12,7 @@
     "test:integration": "node --test tests/integration/*.test.ts",
     "build": "npm run typecheck && node tools/runtime/stage-engine.mjs",
     "dev": "node apps/agent/src/main.ts",
+    "start": "electron dist/desktop/main.js",
     "smoke:free": "node tools/runtime/smoke-free.mjs",
     "build:desktop": "node tools/desktop/build.mjs",
     "test:e2e": "npm run build && npm run build:desktop && playwright test"

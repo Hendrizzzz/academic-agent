@@ -1,5 +1,5 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
-import { existsSync, realpathSync } from 'node:fs';
+import { app, BrowserWindow, ipcMain, powerMonitor, shell } from 'electron';
+import { existsSync, realpathSync, lstatSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { EngineClient, ensureEngine } from './engine-client.ts';
 import type { EngineLaunch } from './engine-client.ts';
@@ -23,11 +23,33 @@ const rendererDirectory = join(__dirname, 'renderer');
 const rendererUrl = new URL('file:///' + join(rendererDirectory, 'index.html').replaceAll('\\', '/')).href;
 
 let client: EngineClient | undefined;
+let opening: Promise<EngineClient> | undefined;
 async function engine(): Promise<EngineClient> {
   if (client && !client.closed) return client;
   // Re-attach (or restart the engine with backoff) after the engine went away.
-  client = (await ensureEngine(launch)).client;
-  return client;
+  opening ??= ensureEngine(launch)
+    .then(started => (client = started.client))
+    .finally(() => { opening = undefined; });
+  return opening;
+}
+
+// Two handshake frames count toward the server's 64-frame limit. Reserve
+// synchronously after awaiting the connection, then drain in-flight requests
+// before closing. Never replay a write after a lost reply.
+const usage = new WeakMap<EngineClient, { sent: number; pending: number }>();
+async function request(payload: Record<string, unknown>): Promise<unknown> {
+  for (;;) {
+    const connection = await engine();
+    const state = usage.get(connection) ?? { sent: 0, pending: 0 };
+    if (state.sent >= 62) continue;
+    usage.set(connection, state);
+    state.pending++;
+    if (++state.sent === 62 && client === connection) client = undefined;
+    try { return await connection.request(payload); }
+    finally {
+      if (--state.pending === 0 && state.sent === 62) connection.close();
+    }
+  }
 }
 
 function insideArtifacts(path: string): boolean {
@@ -43,6 +65,14 @@ function register() {
     ipcMain.handle(channel, async (event, args: unknown) => {
       // Only the app's own page may call; anything else (a navigated or embedded frame) is refused.
       if (event.senderFrame?.url !== rendererUrl) throw new Error('UNTRUSTED_SENDER');
+      if (channel === 'inbox:open') {
+        await engine();
+        const dir = join(realpathSync.native(profileRoot), 'Assignment Inbox');
+        const info = lstatSync(dir);
+        if (!info.isDirectory() || info.isSymbolicLink() || realpathSync.native(dir) !== dir)
+          throw new Error('UNSAFE_INBOX');
+        return (await shell.openPath(dir)) === '';
+      }
       if (channel === 'provider:check') return checkSubscription(args);
       if (channel === 'assignment:import') {
         const request = engineRequest(channel, args)!;
@@ -52,14 +82,14 @@ function register() {
         finally { transfer.close(); }
       }
       if (channel === 'artifact:open') {
-        const request = { op: 'artifact.location', artifactId: (args as { artifactId?: unknown }).artifactId };
+        const locationQuery = { op: 'artifact.location', artifactId: (args as { artifactId?: unknown }).artifactId };
         engineRequest(channel as Channel, args); // validates the identifier shape
-        const location = (await (await engine()).request(request)) as { path: string };
+        const location = (await request(locationQuery)) as { path: string };
         if (!insideArtifacts(location.path)) throw new Error('ARTIFACT_PATH_REFUSED');
         const failure = await shell.openPath(location.path);
         return { opened: failure === '' };
       }
-      return (await engine()).request(engineRequest(channel as Channel, args)!);
+      return request(engineRequest(channel as Channel, args)!);
     });
   }
 }
@@ -88,6 +118,9 @@ async function createWindow() {
 
 app.whenReady().then(async () => {
   register();
+  powerMonitor.on('resume', () => {
+    void request({ op: 'inbox.check' }).catch(() => undefined);
+  });
   try {
     await engine();
   } catch {

@@ -188,6 +188,9 @@ textarea {
   padding: 8px;
 }
 
+.inbox-panel, .inbox-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.inbox-panel { margin-top: 20px; padding: 16px; border-radius: 12px; background: var(--panel); justify-content: space-between; }
+.inbox-panel p { font-size: .9rem; color: var(--muted); margin: 5px 0 0; }
 .day-layout { display: grid; gap: 24px; align-items: start; }
 @media (min-width: 760px) {
   .day-layout { grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }

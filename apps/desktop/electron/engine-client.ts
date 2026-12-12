@@ -181,15 +181,21 @@ export async function ensureEngine(launch: EngineLaunch, options: { attempts?: n
     stdio: 'ignore',
     windowsHide: true,
   });
+  let launchFailed = false;
+  child.once('error', () => { launchFailed = true; });
   child.unref();
   let delay = 100;
-  for (let attempt = 0; attempt < (options.attempts ?? 12); attempt++) {
+  // Cold Windows profile validation can run for 60s. Do not launch duplicate
+  // engines while the first one is still completing its privacy checks.
+  for (let attempt = 0; attempt < (options.attempts ?? 68); attempt++) {
     await new Promise((resolve) => setTimeout(resolve, delay));
     delay = Math.min(delay * 2, 1000);
     try {
       return { client: await EngineClient.attach(launch.profileRoot), started: true };
     } catch {
-      // not ready yet
+      if (launchFailed) throw new Error('ENGINE_START_FAILED');
+      // A competing engine can win singleton ownership. Keep attaching to
+      // its endpoint even when this launch exited first.
     }
   }
   throw new Error('ENGINE_START_TIMEOUT');

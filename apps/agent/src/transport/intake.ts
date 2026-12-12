@@ -32,32 +32,43 @@ export function localAssignment(store: Store, revision: string) {
   return assignmentInput(JSON.parse(snapshot));
 }
 
-export function importAssignment(store: Store, value: unknown) {
+export function importAssignment(store: Store, value: unknown, sourceKey: string | null = null) {
   const brief = assignmentInput(value);
   const snapshot = JSON.stringify(brief);
   const digest = hash(snapshot);
   return store.transaction(() => {
-    const prior = store.db.prepare('SELECT work_id FROM local_assignments WHERE digest=? AND profile_id=?')
-      .get(digest, store.profileId);
-    if (prior) return { workId: String(prior.work_id), duplicate: true };
-    const project = randomUUID();
+    const prior = sourceKey
+      ? store.db.prepare('SELECT work_id, digest FROM local_assignments WHERE source_key=? AND profile_id=? ORDER BY rowid DESC LIMIT 1').get(sourceKey, store.profileId)
+      : store.db.prepare('SELECT work_id, digest FROM local_assignments WHERE digest=? AND profile_id=? AND source_key IS NULL').get(digest, store.profileId);
+    if (prior?.digest === digest) return { workId: String(prior.work_id), duplicate: true };
+    const previous = prior && store.getWork(String(prior.work_id));
+    const project = previous?.project_id ?? randomUUID();
     const revision = randomUUID();
     const observation = store.ingestObservation({
-      identity: { kind: 'import', importId: digest, originLabel: brief.title },
+      identity: { kind: 'import', importId: sourceKey ?? digest, originLabel: brief.title },
       url: null, snapshot: { path: 'sqlite:local_assignments/' + digest, sha256: digest },
       observedAt: new Date().toISOString(), permission: 'LOCAL_ONLY', freshness: 'current',
       pagination: { complete: true }, coverage: ['instructions', ...(brief.rubric ? ['rubric'] : [])], parentIds: [],
     });
-    store.createProject(project);
+    if (!previous) store.createProject(project);
+    else {
+      for (const sibling of store.todayRows()) {
+        if (sibling.requirement_revision_id === previous.requirement_revision_id &&
+            !['CANCELLED', 'STALE'].includes(sibling.state)) store.supersede(sibling.id);
+      }
+    }
     store.createRevision(project, revision, {
       origin: 'formal', observationIds: [observation.id], sourceSpans: [{ observationId: observation.id }],
       criteria: brief.rubric ? [brief.rubric] : [], due: { instant: null, dateOnly: brief.due || null, timeZone: null },
       confidence: null, conflicts: [], policyRequirements: [], humanRequirements: [],
     });
     const work = store.enqueueWork(project, revision);
-    store.db.prepare('INSERT INTO local_assignments(digest,revision_id,work_id,profile_id,snapshot) VALUES (?,?,?,?,?)')
-      .run(digest, revision, work.id, store.profileId, snapshot);
+    store.db.prepare('INSERT INTO local_assignments(digest,revision_id,work_id,profile_id,snapshot,source_key) VALUES (?,?,?,?,?,?)')
+      .run(digest, revision, work.id, store.profileId, snapshot, sourceKey);
     store.waitForProvider(work.id);
+    if (previous && ['PAUSED', 'CANCELLED'].includes(previous.state)) {
+      store.pauseImported(work.id);
+    }
     return { workId: work.id, duplicate: false };
   });
 }

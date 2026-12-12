@@ -72,7 +72,8 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
           <p className="folio-work-reason">{dueLabel(work.due ?? null)}</p>
           {work.reason && !artifact ? (
             <p className="folio-work-reason" data-testid="work-reason">
-              {work.reason === 'NO_VERIFIED_PROVIDER' ? 'Saved privately. Waiting for a verified AI connection.' : formatNextAction(work.reason)}
+              {work.state === 'STALE' ? 'A newer version of this assignment is available in Today.'
+                : work.reason === 'NO_VERIFIED_PROVIDER' ? 'Saved privately. Waiting for a verified AI connection.' : formatNextAction(work.reason)}
             </p>
           ) : null}
         </div>
@@ -165,7 +166,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
               </section>
 
               <section aria-label="Controls" className="controls folio-controls">
-                <button type="button" onClick={onPause} disabled={['PAUSED', 'CANCELLED'].includes(work.state)}>
+                <button type="button" onClick={onPause} disabled={['PAUSED', 'CANCELLED', 'STALE'].includes(work.state)}>
                   Pause
                 </button>
                 <button type="button" onClick={onResume} disabled={work.state !== 'PAUSED'}>
@@ -175,7 +176,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
                   type="button"
                   className="folio-btn-danger"
                   onClick={onAbort}
-                  disabled={['CANCELLED'].includes(work.state)}
+                  disabled={['CANCELLED', 'STALE', 'PREPARED_PRIVATE'].includes(work.state)}
                 >
                   Abort
                 </button>
@@ -268,7 +269,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
                 rows={3}
                 placeholder="Describe what you want changed in the next version…"
               />
-              <button type="submit" disabled={!notes.trim()}>
+              <button type="submit" disabled={!notes.trim() || ['STALE', 'CANCELLED'].includes(work.state)}>
                 Create revision order
               </button>
             </form>
@@ -313,7 +314,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
               </p>
             </section>
             <section aria-label="Controls" className="controls folio-controls">
-              <button type="button" onClick={onPause} disabled={['PAUSED', 'CANCELLED'].includes(work.state)}>
+              <button type="button" onClick={onPause} disabled={['PAUSED', 'CANCELLED', 'STALE'].includes(work.state)}>
                 Pause
               </button>
               <button type="button" onClick={onResume} disabled={work.state !== 'PAUSED'}>
@@ -323,7 +324,7 @@ export function Folio({ folio, previewSrc, onOpenFile, onRevision, onPause, onRe
                 type="button"
                 className="folio-btn-danger"
                 onClick={onAbort}
-                disabled={['CANCELLED'].includes(work.state)}
+                disabled={['CANCELLED', 'STALE', 'PREPARED_PRIVATE'].includes(work.state)}
               >
                 Abort
               </button>

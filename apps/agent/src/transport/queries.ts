@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { inboxStatus, scanInbox } from '../sources/import-inbox.ts';
 import { getSettings, importAssignment, localAssignment, saveSettings } from './intake.ts';
 import type { Store } from '../store/database.ts';
 
@@ -134,6 +135,8 @@ function assignment(store: Store, revisionId: string) {
 
 export function handleQuery(store: Store, profileRoot: string, request: Row): unknown {
   switch (request.op) {
+    case 'inbox.status': return inboxStatus(store);
+    case 'inbox.check': return scanInbox(store);
     case 'settings.get': return getSettings(store);
     case 'settings.save': return saveSettings(store, request.input, request.version);
     case 'assignment.import': return importAssignment(store, request.input);

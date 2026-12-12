@@ -11,6 +11,9 @@ export const CHANNELS = [
   'artifact:open',
   'model:access',
   'assignment:import',
+  'inbox:open',
+  'inbox:check',
+  'inbox:status',
   'settings:get',
   'provider:check',
   'settings:save',
@@ -55,6 +58,9 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
       return { op: 'artifact.preview', artifactId: artifactId(a.artifactId), page: a.page };
     }
     case 'assignment:import': return { op: 'assignment.import', input: assignmentInput(args) };
+    case 'inbox:open': return undefined;
+    case 'inbox:check': return { op: 'inbox.check' };
+    case 'inbox:status': return { op: 'inbox.status' };
     case 'provider:check': return undefined; // main process only
     case 'settings:get': return { op: 'settings.get' };
     case 'settings:save': return { op: 'settings.save', input: preferences(record(args).input), version: version(record(args).version) };
@@ -77,7 +83,11 @@ export function engineRequest(channel: Channel, args: unknown): Record<string, u
   }
 }
 
+export interface InboxStatus { checkedAt: string | null; added: number; skipped: number }
 export interface AcademicApi {
+  openInbox(): Promise<boolean>;
+  checkInbox(): Promise<InboxStatus>;
+  inboxStatus(): Promise<InboxStatus>;
   importAssignment(input: AssignmentInput): Promise<{ workId: string; duplicate: boolean }>;
   checkProvider(service: string): Promise<string>;
   settingsGet(): Promise<SavedPreferences>;
