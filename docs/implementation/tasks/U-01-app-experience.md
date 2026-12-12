@@ -1,6 +1,25 @@
 # U-01: Convenient, redesigned app
 
-## Checkpoint 2026-12-12
+## Desktop intake checkpoint 2026-12-12
+
+46f4a73 and 6325d03 added local assignment entry, file selection and drop, persisted
+rubrics, course labels, due dates and provider preferences. At bb373e3 the private inbox also
+imports text automatically. Today separates older versions, and an open Folio marks
+a superseded assignment out of date. Settings stores provider priority, role choices,
+the checking interval and the class AI confirmation. Only private submission is available.
+
+Electron tests cover a first import, settings after restart, an observed change in an
+open Folio and 75 reads across authenticated connection renewal. 7855abb adds keyboard-only entry,
+checks for visible internal identifiers and verifies control bounds at 360 pixels. The
+first screenshot showed a focus outline crossing the next action. The new clearance
+assertion failed before the CSS correction and passed afterward. Light and dark
+screenshots of Today, Folio, Add assignment and Settings were inspected with synthetic
+input. Use the app-experience test to regenerate them under test-results.
+
+Next connect the settings to a verified adapter when P-01 has an eligible route.
+Provider setup, live preparation, Classroom source status, installation and owner feedback remain open.
+
+## Earlier checkpoint 2026-12-12
 
 In progress at 2791526. Today groups persisted work and shows deadlines for the next seven
 calendar days plus undated assignments. The first import label is used when available.

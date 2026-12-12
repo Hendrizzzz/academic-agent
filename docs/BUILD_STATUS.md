@@ -5,9 +5,9 @@
 
 ## Summary
 
-The local foundation works: the app opens, stores work, survives restarts, and turns drafted text into a checked Word
-document with a page preview. **It cannot do real schoolwork yet.** No real AI model has been run, nothing in the app
-starts an AI job, students cannot add an assignment, and Google Classroom is not connected.
+Students can add private assignments, watch a local inbox, and save settings. Work waits
+for a verified model. The document pipeline produced editable Word files with real previews
+from simulated content. No live AI assignment has run. Google Classroom remains disconnected.
 
 ## What works
 
@@ -19,28 +19,24 @@ starts an AI job, students cannot add an assignment, and Google Classroom is not
 | Rubric checks and safe publishing | Working | Tested with a simulated reviewer |
 | AI worker | OpenCode adapter and shared selection | Simulated replies only. Other providers and engine dispatch remain open |
 | Starting AI jobs from the app | Missing | Only `tools/smoke/free-artifact.ts` calls the document pipeline |
-| Adding an assignment | Missing | No import screen or watched folder |
-| Choosing an AI provider | Missing | No settings screen; see P-01 |
+| Adding an assignment | Working locally | Paste, choose or drop text, or use the watched Assignment Inbox |
+| Choosing an AI provider | Preferences only | Ordered selection, writer/reviewer and limited CLI status probes |
 | Google Classroom | Not started | Milestone 3 |
 | Slides, spreadsheets, code projects | Not started | Milestone 4 |
 | School submission | Not started | Milestone 6; off by default |
 
 ## Test results
 
-Checkpoint f548786 on Windows, Node 24.19.0, 2026-12-12. Synthetic work, simulated AI and real LibreOffice rendering.
+Through 7855abb on Windows, Node 24.19.0, 2026-12-12. Synthetic work, simulated AI and real LibreOffice rendering.
 
 | Check | Result |
 |---|---|
-| npm run typecheck | Pass |
-| npm run test:unit | 117 of 117 pass |
-| node --test --test-concurrency=1 tests/integration/*.test.ts | 140 of 140 pass |
-| npm run test:e2e | 8 of 8 pass |
-| node --test tests/superpowers-bootstrap.test.mjs | 4 of 4 pass |
+| Type checking and unit tests | Passed, 131 unit cases |
+| Full serial integration | 151 passed with no skips, including all seven restart cases and staged engine checks |
+| Desktop | 11 passed together, including keyboard entry, crash recovery and revision history |
 
-The keyboard test now waits for persisted work before testing both Tab stops.
-The developer-only wrong-link fixture uses the installer's Windows junction type.
-Run integration and Electron suites separately. Both rebuild dist/engine.
-Running them together produced a staging conflict and timeouts.
+The restart test now renews an expired test grant over the same snapshots before resuming.
+Run integration and Electron suites separately because both rebuild dist/engine.
 
 ## Task queue
 
@@ -50,10 +46,10 @@ Work from the top and take the first task that is not blocked.
 |---|---|---|
 | 1 | Keyboard navigation | Fixed and verified |
 | 2 | [P-01: Use any AI model](implementation/tasks/P-01-ai-providers.md) | In progress, next add provider-specific route evidence |
-| 3 | [U-01: Convenient, redesigned app](implementation/tasks/U-01-app-experience.md) | In progress, setup and import still open |
+| 3 | [U-01: Convenient, redesigned app](implementation/tasks/U-01-app-experience.md) | In progress, local intake available, live setup and owner review pending |
 | 4 | [M1-07: First real AI run](implementation/tasks/M1-07.md) | Blocked on verified subscription route |
 | 5 | Independent review of M1-02 to M1-07 ([prompt 1](implementation/reviews/M1-02-03-codex-review-prompt.md), [prompt 2](implementation/reviews/M1-04-07-codex-review-prompt.md)) | Ready; use a different model family from the author |
-| 6 | [Milestone 2: Continuous autonomous work](implementation/MILESTONES/02-autonomous-continuity.md) | Blocked by task 4 |
+| 6 | [Milestone 2: Continuous autonomous work](implementation/MILESTONES/02-autonomous-continuity.md) | [Local inbox groundwork](implementation/tasks/M2-01.md) only. Autonomous preparation requires task 4 |
 | 7 | Milestones [3](implementation/MILESTONES/03-sources-and-understanding.md), [4](implementation/MILESTONES/04-desktop-and-formats.md), [5](implementation/MILESTONES/05-supported-workforce.md) and [6](implementation/MILESTONES/06-submission-and-release.md) | Follow the [dependency table](implementation/MASTER_PLAN.md#dependency-graph-and-milestones) |
 
 ## Decisions and access needed

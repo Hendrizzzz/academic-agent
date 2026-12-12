@@ -9,6 +9,11 @@ authentication. No account tokens were opened. No live assignment was dispatched
 no provider was charged by this test and there is no live artifact to reconcile.
 The development harness and the student app have separate credentials and permissions.
 
+The owner limited the test to existing Claude, Gemini and ChatGPT accounts. The Claude
+Code status command also reported subscription sign-in. The Gemini check verifies the
+Antigravity CLI installation only. No account settings were changed. The owner's comment
+about checking status concerns the probe itself and does not authorize extra usage.
+
 ## What prevents the run
 
 The existing live tool verifies an OpenCode route only. A CLI on PATH and a successful

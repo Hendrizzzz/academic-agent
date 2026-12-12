@@ -1,6 +1,20 @@
 # P-01: Swappable AI providers
 
-## Checkpoint 2026-12-12
+## Local dispatch checkpoint 2026-12-12
+
+46f4a73 and 6325d03 persist ordered provider preferences, role choices and versioned
+settings. The app probes Claude and ChatGPT sign-in and Gemini CLI installation only.
+9a07ba5 adds shared dispatch to the gated smoke tool. Three integration cases exercise
+simulated adapters, including switching with distinct grants over the same sources,
+revocation and unavailable routes. The fallback test writes a document but deliberately
+omits a renderer. It does not establish final readiness or real provider compatibility.
+
+The desktop engine has no verified binding for the owner's providers. It queues local
+work without inference. Remaining work includes supported adapters, account-specific
+authorization and billing evidence, budget enforcement, autonomous engine dispatch,
+custom connections and live continuation. See the [live blocker](../blockers/M1-07-subscription-route.md).
+
+## Earlier checkpoint 2026-12-12
 
 In progress at 2a687b9 and 6faf75a. The shared runner, process control, section worker,
 deadlines and provider selection are in workers/shared. The OpenCode smoke path uses
