@@ -40,6 +40,7 @@ export async function listenPipe(endpoint: string) {
       clientNonce = '',
       serverNonce = '',
       messageCount = 0;
+    let parts: string[] = [];
     const decoder = new StringDecoder('utf8');
     const handshakeDeadline = setTimeout(() => socket.destroy(), 5000);
     handshakeDeadline.unref();
@@ -121,7 +122,36 @@ export async function listenPipe(endpoint: string) {
           send({ type: 'authenticated' });
         } else {
           // Errors are allowlisted by the dispatcher; no SQL, paths or stacks cross IPC.
-          send(handleRequest(message));
+          if (message.op === 'assignment.part') {
+            const { id, data, index, final } = message;
+            if (typeof id !== 'string' || id.length > 256 || index !== parts.length ||
+                parts.length >= 12 || typeof data !== 'string' || data.length > 12000 ||
+                typeof final !== 'boolean' || (!final && data.length !== 12000) ||
+                !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+              parts = [];
+              send({ id, ok: false, error: 'INVALID_REQUEST' });
+              continue;
+            }
+            parts.push(data);
+            if (!final) {
+              send({ id, ok: true, result: { received: parts.length } });
+              continue;
+            }
+            const encoded = parts.join('');
+            parts = [];
+            let input: unknown;
+            try {
+              const bytes = Buffer.from(encoded, 'base64');
+              if (bytes.toString('base64') !== encoded) throw new Error();
+              input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+            } catch {
+              send({ id, ok: false, error: 'INVALID_REQUEST' });
+              continue;
+            }
+            send(handleRequest({ op: 'assignment.import', id, input }));
+          } else {
+            send(handleRequest(message));
+          }
         }
       }
     });

@@ -25,6 +25,7 @@ export class EngineClient {
     this.socket = socket;
     this.pid = record.pid;
     this.launchId = record.launchId;
+    socket.setEncoding('utf8');
     socket.on('data', (chunk) => this.onData(String(chunk)));
     socket.on('close', () => this.onClose());
     socket.on('error', () => undefined);
@@ -139,6 +140,20 @@ export class EngineClient {
       });
       this.socket.write(JSON.stringify({ ...payload, id }) + '\n');
     });
+  }
+
+  // Use a dedicated authenticated connection for one import. Each acknowledgement
+  // provides backpressure and keeps the next frame below the pipe's 16 KiB limit.
+  async importAssignment(input: unknown) {
+    const data = Buffer.from(JSON.stringify(input)).toString('base64');
+    if (data.length > 144000) throw new Error('INVALID_REQUEST');
+    for (let offset = 0; offset < data.length; offset += 12000) {
+      const final = offset + 12000 >= data.length;
+      const result = await this.request({ op: 'assignment.part', index: offset / 12000,
+        data: data.slice(offset, offset + 12000), final });
+      if (final) return result;
+    }
+    throw new Error('INVALID_REQUEST');
   }
 
   close() {

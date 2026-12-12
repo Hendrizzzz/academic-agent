@@ -24,6 +24,17 @@ export class WorkAttempts {
       .get(projectId, revisionId, action) as unknown as WorkRow;
   }
 
+  waitForProvider(id: string) {
+    const work = this.getWork(id);
+    if (!work || !this.store.db.isTransaction) throw new Error('INVALID_TRANSITION');
+    const result = this.store.db.prepare(`UPDATE work_orders SET state='WAITING_MODEL', reason='NO_VERIFIED_PROVIDER',
+      next_action='CONNECT_A_VERIFIED_PROVIDER', updated_at=?, record_version=record_version+1
+      WHERE id=? AND profile_id=? AND state IN ('READY_TO_PREPARE','RETRYING') AND current_attempt_id IS NULL`)
+      .run(utcNow(), id, this.store.profileId);
+    if (result.changes !== 1) throw new Error('INVALID_TRANSITION');
+    this.audit(id, work.state, 'WAITING_MODEL', 'NO_VERIFIED_PROVIDER', null);
+  }
+
   getWork(id: string) {
     return this.store.db.prepare(SQL.selectWork).get(id, this.store.profileId) as unknown as
       | WorkRow

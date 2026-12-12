@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { getSettings, importAssignment, localAssignment, saveSettings } from './intake.ts';
 import type { Store } from '../store/database.ts';
 
 // Read models and user commands served over the authenticated pipe (M1-06). The renderer asks
@@ -119,6 +120,8 @@ function command(store: Store, request: Row, run: (workId: string) => unknown) {
 }
 
 function assignment(store: Store, revisionId: string) {
+  const local = localAssignment(store, revisionId);
+  if (local) return { title: local.title, course: local.course, due: local.due || null };
   const revision = store.getRevision(revisionId)?.data;
   const first = revision?.observationIds[0];
   const identity = first ? store.getObservation(first)?.data.identity : undefined;
@@ -131,6 +134,9 @@ function assignment(store: Store, revisionId: string) {
 
 export function handleQuery(store: Store, profileRoot: string, request: Row): unknown {
   switch (request.op) {
+    case 'settings.get': return getSettings(store);
+    case 'settings.save': return saveSettings(store, request.input, request.version);
+    case 'assignment.import': return importAssignment(store, request.input);
     case 'today.list':
       return {
         items: store.todayRows().map((row) => ({
@@ -165,6 +171,7 @@ export function handleQuery(store: Store, profileRoot: string, request: Row): un
           ...assignment(store, String(work.requirement_revision_id)),
           recordVersion: work.record_version,
         },
+        assignment: localAssignment(store, String(work.requirement_revision_id)),
         revision: store.revisionNotes(workId) ?? null,
         artifact: artifact
           ? {

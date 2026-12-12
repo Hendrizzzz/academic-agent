@@ -19,6 +19,7 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
     'apps/agent/src/store/migrations/001-initial.sql', 'apps/agent/src/store/migrations/002-compatible-records.sql',
     'apps/agent/src/store/migrations/003-work-audit.sql', 'apps/agent/src/store/migrations/004-verification-reports.sql',
     'apps/agent/src/store/migrations/005-revision-requests.sql',
+    'apps/agent/src/store/migrations/006-local-intake.sql', 'apps/agent/src/transport/intake.ts', 'packages/contracts/src/intake.ts',
     'apps/agent/src/transport/handshake.ts', 'apps/agent/src/transport/pipe-server.ts', 'apps/agent/src/transport/profile.ts', 'apps/agent/src/transport/queries.ts',
     'engine.cmd', 'manifest.json', 'package.json', 'packages/contracts/src/index.ts',
     'packages/contracts/src/records.ts', 'packages/contracts/src/states.ts', 'runtime/node.exe',
@@ -37,5 +38,6 @@ test('build-stages-self-contained-headless-engine-without-developer-tooling', { 
   });
   assert.equal(smoke.status, 0, smoke.stdout + smoke.stderr);
   assert.match(smoke.stdout, /headless-persist-reopen-and-reject-old-attempt/);
-  assert.match(smoke.stdout, /tests 18\b/);
+  assert.match(smoke.stdout, /large imports cross authenticated frames/);
+  assert.match(smoke.stdout, /tests 19\b/);
 });

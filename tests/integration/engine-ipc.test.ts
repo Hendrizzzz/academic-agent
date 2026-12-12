@@ -161,7 +161,7 @@ test('headless-persist-reopen-and-reject-old-attempt', async t => {
     const duplicate = await call('work.enqueue', { projectId: 'synthetic-project', revisionId: 'synthetic-revision' });
     assert.equal(duplicate.id, work.id);
     const status = await call('ping');
-    assert.equal(status.schemaVersion, 5); assert.equal(status.journalMode, 'wal');
+    assert.equal(status.schemaVersion, 6); assert.equal(status.journalMode, 'wal');
     c.send({ id: 'stale', op: 'checkpoint.write', fence, payload: {} });
     assert.equal((await c.receive())?.error, 'STALE_ATTEMPT');
     c.send({ id: 'unknown', op: 'shell', command: 'whoami' });
@@ -348,7 +348,7 @@ test('main-attaches-to-running-engine', async () => {
   try {
     const attached = await EngineClient.attach(root);
     assert.equal(attached.pid, engine.record.pid);
-    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    assert.deepEqual(await attached.request({ op: 'ping' }), { schemaVersion: 6, journalMode: 'wal' });
     // ensureEngine reuses the listening engine and never starts a second one.
     const again = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     assert.equal(again.started, false);
@@ -393,6 +393,21 @@ test('prebound-pipe-not-trusted', async () => {
   } finally { await new Promise<void>(resolve => server.close(() => resolve())); rmSync(root, { recursive: true, force: true }); }
 });
 
+test('large imports cross authenticated frames without partial writes or command injection', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
+  const engine = await launch(root);
+  const client = await EngineClient.attach(root);
+  try {
+    const input = { title: 'Brief', course: '', due: '', instructions: '界'.repeat(24000), rubric: 'a'.repeat(8000) };
+    await assert.rejects(client.request({ op: 'assignment.part', index: 2, data: 'AAAA', final: true }), /INVALID_REQUEST/);
+    const made = await client.importAssignment(input) as { workId: string };
+    const view = await client.request({ op: 'folio.get', workId: made.workId }) as { assignment: unknown };
+    assert.deepEqual(view.assignment, input);
+    await assert.rejects(client.importAssignment({ ...input, instructions: ' ', op: 'engine.stop' }), /INVALID_REQUEST/);
+    assert.equal((await client.request({ op: 'today.list' }) as { items: unknown[] }).items.length, 1);
+  } finally { client.close(); await engine.stop(); rmSync(root, { recursive: true, force: true }); }
+});
+
 test('renderer-cannot-open-arbitrary-path', async () => {
   const root = mkdtempSync(join(tmpdir(), 'academic-ipc-'));
   const engine = await launch(root);
@@ -425,7 +440,7 @@ test('ensure-engine-starts-a-detached-engine-when-none-is-listening', async () =
     const started = await ensureEngine({ node: engineNode, entry: fileURLToPath(main), profileRoot: root });
     client = started.client;
     assert.equal(started.started, true);
-    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 5, journalMode: 'wal' });
+    assert.deepEqual(await client.request({ op: 'ping' }), { schemaVersion: 6, journalMode: 'wal' });
     // It is a separate process that outlives this client.
     assert.notEqual(client.pid, process.pid);
     const pid = client.pid;

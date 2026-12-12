@@ -48,6 +48,10 @@ export class Store extends StoreConnection {
     return this.attempts.enqueueWork(projectId, revisionId, action);
   }
 
+  waitForProvider(id: string) {
+    this.attempts.waitForProvider(id);
+  }
+
   getWork(id: string) {
     return this.attempts.getWork(id);
   }
