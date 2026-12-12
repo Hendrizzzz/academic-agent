@@ -35,7 +35,7 @@ test('conflicting local skills are never overwritten or partly installed', () =>
 test('missing and wrong links fail verification', () => {
   const { vendor, project } = fixture();
   assert.throws(() => checkLinkedSkills(vendor, project), /Missing or mismatched/);
-  symlinkSync(path.join(vendor, 'skills/using-superpowers'), path.join(project, 'systematic-debugging'), 'dir');
+  symlinkSync(path.join(vendor, 'skills/using-superpowers'), path.join(project, 'systematic-debugging'), process.platform === 'win32' ? 'junction' : 'dir');
   assert.throws(() => checkLinkedSkills(vendor, project), /Missing or mismatched/);
 });
 test('official plugin specification selects correct OpenCode V1 and V2 keys', () => {
